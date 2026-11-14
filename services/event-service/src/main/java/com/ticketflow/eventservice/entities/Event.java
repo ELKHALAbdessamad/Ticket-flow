@@ -127,11 +127,13 @@ public class Event {
     }
 
     public void addTicketTier(TicketTier ticketTier) {
+        ticketTier.assignTo(this);
         ticketTiers.add(ticketTier);
     }
 
     public void removeTicketTier(TicketTier ticketTier) {
         ticketTiers.remove(ticketTier);
+        ticketTier.assignTo(null);
     }
 
     public void refreshUpdatedAt() {

@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -66,6 +67,9 @@ public class BookingService {
         }
 
         EventServiceEventResponse event = catalogService.getEvent(request.eventId());
+        if (event == null || !request.eventId().equals(event.id())) {
+            throw new ResourceNotFoundException("Event " + request.eventId() + " not found");
+        }
         if (!"PUBLISHED".equals(event.status())) {
             throw new BookingRuleException("The event is not published and open for booking");
         }
@@ -76,8 +80,8 @@ public class BookingService {
         Map<Long, EventServiceTicketTierResponse> tiers = new HashMap<>();
         for (BookingLineRequest line : request.lines()) {
             EventServiceTicketTierResponse tier = catalogService.getTicketTier(request.eventId(), line.ticketTierId());
-            validateTier(event, tier, now);
-            tiers.put(tier.id(), tier);
+            validateTier(request.eventId(), line.ticketTierId(), event, tier, now);
+            tiers.put(line.ticketTierId(), tier);
         }
         try {
             return creationTransaction.create(request, hash, event, tiers);
@@ -137,9 +141,12 @@ public class BookingService {
         }
     }
 
-    private void validateTier(EventServiceEventResponse event, EventServiceTicketTierResponse tier, Instant now) {
-        if (!event.id().equals(tier.eventId())) {
-            throw new ResourceNotFoundException("Ticket tier " + tier.id() + " does not belong to the event");
+    private void validateTier(Long eventId, Long requestedTierId, EventServiceEventResponse event,
+                              EventServiceTicketTierResponse tier, Instant now) {
+        if (tier == null || !Objects.equals(requestedTierId, tier.id())
+                || !Objects.equals(eventId, tier.eventId())
+                || !Objects.equals(event.id(), tier.eventId())) {
+            throw new ResourceNotFoundException("Ticket tier " + requestedTierId + " does not belong to the event");
         }
         if (tier.price() == null || tier.price().compareTo(BigDecimal.ZERO) < 0
                 || tier.quantity() <= 0 || tier.salesStartDate() == null || tier.salesEndDate() == null
