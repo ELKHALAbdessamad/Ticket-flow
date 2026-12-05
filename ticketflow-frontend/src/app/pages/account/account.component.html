@@ -1,0 +1,52 @@
+<main id="main-content" class="account-page container" tabindex="-1">
+  <header class="account-heading">
+    <p class="eyebrow">VOTRE ESPACE TICKETFLOW</p>
+    <h1>Bonjour, {{ fullName }} 👋</h1>
+    <p>Retrouvez vos billets, vos événements et les outils qui vous accompagnent.</p>
+  </header>
+
+  <!-- Profil utilisateur -->
+  <section class="profile-section" aria-labelledby="profile-heading">
+    <h2 id="profile-heading">Mon profil</h2>
+    <div class="profile-card">
+      <div class="profile-info">
+        <div class="info-row">
+          <span class="info-label">Nom complet</span>
+          <span class="info-value">{{ fullName }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value">{{ auth.email }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Identifiant</span>
+          <span class="info-value">{{ auth.username }}</span>
+        </div>
+      </div>
+      <p class="profile-notice">
+        Pour modifier vos informations personnelles, rendez-vous sur votre compte Keycloak.
+      </p>
+    </div>
+  </section>
+
+  <section class="account-grid" aria-label="Espaces TicketFlow">
+    <a class="account-card featured" routerLink="/billets">
+      <span class="card-index">01</span>
+      <h2>Mes billets</h2>
+      <p>Accédez à vos billets et préparez votre prochaine entrée.</p>
+      <span class="card-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="account-card" routerLink="/organisateur">
+      <span class="card-index">02</span>
+      <h2>Espace organisateur</h2>
+      <p>Gérez vos événements et suivez votre billetterie.</p>
+      <span class="card-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="account-card" routerLink="/administration">
+      <span class="card-index">03</span>
+      <h2>Administration</h2>
+      <p>Retrouvez les outils de gestion de la plateforme.</p>
+      <span class="card-arrow" aria-hidden="true">↗</span>
+    </a>
+  </section>
+</main>

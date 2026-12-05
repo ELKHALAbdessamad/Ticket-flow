@@ -14,21 +14,31 @@ import com.ticketflow.bookingservice.clients.dto.EventServiceEventResponse;
 import com.ticketflow.bookingservice.clients.dto.EventServiceTicketTierResponse;
 import com.ticketflow.bookingservice.service.BookingExpirationService;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+@ActiveProfiles("test")
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "ticketflow.booking.hold-duration=PT0.2S",
@@ -45,7 +55,25 @@ class BookingApiTest {
     EventServiceClient events;
 
     @Autowired
+    TestClock clock;
+
+    @Autowired
     BookingExpirationService expirationService;
+
+    @BeforeEach
+    void setClock() {
+        clock.now.set(Instant.now());
+    }
+
+    @Autowired
+    org.springframework.core.env.Environment environment;
+
+    @Test
+    void loadsCircuitBreakerIgnoredExceptions() {
+        assertThat(environment.getProperty(
+                "resilience4j.circuitbreaker.configs.default.ignore-exceptions[0]"))
+                .isEqualTo("feign.FeignException$FeignClientException");
+    }
 
     private long prepareCatalog(int quantity) {
         long eventId = IDS.incrementAndGet();
@@ -128,6 +156,12 @@ class BookingApiTest {
                 .andExpect(jsonPath("$.reservedQuantity").value(0))
                 .andExpect(jsonPath("$.soldQuantity").value(2));
 
+        mockMvc.perform(get("/api/v1/bookings/customer/{customerId}/statistics", 55))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.confirmedBookings").value(1))
+                .andExpect(jsonPath("$.distinctBookedEvents").value(1))
+                .andExpect(jsonPath("$.totalSpentByCurrency.EUR").value(251.0));
+
         long event2 = prepareCatalog(4);
         long tier2 = event2 + 100_000;
         int failedId = com.jayway.jsonpath.JsonPath.read(create(event2, tier2, 1, 56, key()), "$.id");
@@ -150,7 +184,7 @@ class BookingApiTest {
         long eventId = prepareCatalog(2);
         long tierId = eventId + 100_000;
         int id = com.jayway.jsonpath.JsonPath.read(create(eventId, tierId, 1, 77, key()), "$.id");
-        Thread.sleep(300);
+        clock.now.updateAndGet(now -> now.plusSeconds(1));
 
         assertThat(expirationService.expire((long) id)).isTrue();
         mockMvc.perform(patch("/api/v1/internal/bookings/{id}/confirm", id))
@@ -221,5 +255,33 @@ class BookingApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].reservedQuantity").value(3))
                 .andExpect(jsonPath("$[0].availableQuantity").value(0));
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ClockTestConfiguration {
+        @Bean
+        @Primary
+        TestClock testClock() {
+            return new TestClock();
+        }
+    }
+
+    static class TestClock extends Clock {
+        private final AtomicReference<Instant> now = new AtomicReference<>(Instant.now());
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(instant(), zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return now.get();
+        }
     }
 }

@@ -1,5 +1,9 @@
 package com.ticketflow.customerservice.exceptions;
 
+import feign.FeignException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,5 +25,28 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DuplicateEmailException.class)
     ProblemDetail handleDuplicate(DuplicateEmailException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleConcurrentUpdate() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "The customer was updated concurrently. Reload the profile and try again.");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail handleIntegrityFailure(DataIntegrityViolationException ex) {
+        if (ex.getCause() instanceof ConstraintViolationException constraint
+                && ("23505".equals(constraint.getSQLState())
+                    || constraint.getErrorCode() == 1062)) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                    "The update conflicts with an existing customer record.");
+        }
+        throw ex;
+    }
+
+    @ExceptionHandler(FeignException.class)
+    ProblemDetail handleBookingUnavailable() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Booking Service is temporarily unavailable");
     }
 }

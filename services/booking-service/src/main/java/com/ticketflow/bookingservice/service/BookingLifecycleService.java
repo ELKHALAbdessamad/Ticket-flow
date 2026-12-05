@@ -4,11 +4,14 @@ import com.ticketflow.bookingservice.entities.Booking;
 import com.ticketflow.bookingservice.entities.BookingLine;
 import com.ticketflow.bookingservice.entities.BookingStatus;
 import com.ticketflow.bookingservice.exceptions.ResourceNotFoundException;
+import com.ticketflow.bookingservice.exceptions.BookingRuleException;
+import com.ticketflow.bookingservice.exceptions.UpstreamUnavailableException;
 import com.ticketflow.bookingservice.repos.BookingRepo;
 import com.ticketflow.bookingservice.repos.InventoryRepo;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -17,11 +20,17 @@ public class BookingLifecycleService {
     private final BookingRepo bookingRepo;
     private final InventoryRepo inventoryRepo;
     private final Clock clock;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final ObjectProvider<BookingOutbox> outbox;
 
-    public BookingLifecycleService(BookingRepo bookingRepo, InventoryRepo inventoryRepo, Clock clock) {
+    public BookingLifecycleService(BookingRepo bookingRepo, InventoryRepo inventoryRepo, Clock clock,
+                                   ObjectProvider<BookingOutbox> outbox,
+                                   org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.bookingRepo = bookingRepo;
         this.inventoryRepo = inventoryRepo;
         this.clock = clock;
+        this.outbox = outbox;
+        this.jdbc = jdbc;
     }
 
     @Transactional
@@ -33,15 +42,57 @@ public class BookingLifecycleService {
             requireInventoryUpdate(inventoryRepo.confirm(
                     line.getEventId(), line.getTicketTierId(), line.getQuantity()));
         }
+        recordEvent(bookingId, "BookingConfirmed");
         return booking;
     }
 
     @Transactional
     public Booking cancel(Long bookingId) {
         Booking booking = findLocked(bookingId);
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            requestConfirmedCancellation(bookingId);
+            return booking;
+        }
+        if (booking.getStatus() == BookingStatus.CANCELLED && booking.getConfirmedAt() != null) {
+            return booking;
+        }
         booking.cancel(Instant.now(clock));
         releaseInventory(booking);
+        recordEvent(bookingId, "BookingCancelled");
         return booking;
+    }
+
+    private void requestConfirmedCancellation(long bookingId) {
+        BookingOutbox events = outbox.getIfAvailable();
+        if (events == null) {
+            throw new UpstreamUnavailableException("Ticket cancellation workflow", null);
+        }
+        var states = jdbc.queryForList(
+                "SELECT status FROM booking_cancellation_requests WHERE booking_id = ?", String.class, bookingId);
+        if (states.contains("REJECTED")) {
+            throw new BookingRuleException("A ticket for this reservation has already been used");
+        }
+        if (states.isEmpty()) {
+            jdbc.update("INSERT INTO booking_cancellation_requests VALUES (?, 'PENDING')", bookingId);
+            events.record(bookingId, "BookingCancellationRequested");
+        }
+    }
+
+    @Transactional
+    public void resolveConfirmedCancellation(long bookingId, boolean accepted) {
+        Booking booking = findLocked(bookingId);
+        int updated = jdbc.update("""
+                UPDATE booking_cancellation_requests SET status = ?
+                WHERE booking_id = ? AND status = 'PENDING'
+                """, accepted ? "ACCEPTED" : "REJECTED", bookingId);
+        if (updated == 0 || !accepted) {
+            return;
+        }
+        booking.cancelConfirmed(Instant.now(clock));
+        for (BookingLine line : booking.getLines()) {
+            requireInventoryUpdate(inventoryRepo.releaseSold(line.getEventId(), line.getTicketTierId(), line.getQuantity()));
+        }
+        recordEvent(bookingId, "BookingCancelled");
     }
 
     @Transactional
@@ -61,7 +112,12 @@ public class BookingLifecycleService {
         }
         booking.expire(Instant.now(clock));
         releaseInventory(booking);
+        recordEvent(bookingId, "BookingExpired");
         return true;
+    }
+
+    private void recordEvent(Long bookingId, String type) {
+        outbox.ifAvailable(events -> events.record(bookingId, type));
     }
 
     private Booking findLocked(Long bookingId) {

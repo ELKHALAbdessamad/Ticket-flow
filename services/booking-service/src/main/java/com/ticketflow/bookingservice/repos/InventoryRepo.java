@@ -46,4 +46,11 @@ public interface InventoryRepo extends JpaRepository<Inventory, Long> {
             + "and inventory.reservedQuantity >= :quantity")
     int confirm(@Param("eventId") Long eventId, @Param("ticketTierId") Long ticketTierId,
                 @Param("quantity") int quantity);
+
+    @Modifying
+    @Query("update Inventory inventory set inventory.soldQuantity = inventory.soldQuantity - :quantity, "
+            + "inventory.version = inventory.version + 1 "
+            + "where inventory.eventId = :eventId and inventory.ticketTierId = :ticketTierId "
+            + "and inventory.soldQuantity >= :quantity")
+    int releaseSold(Long eventId, Long ticketTierId, int quantity);
 }

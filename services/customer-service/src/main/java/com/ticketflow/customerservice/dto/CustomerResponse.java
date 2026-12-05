@@ -9,10 +9,11 @@ public record CustomerResponse(
         String lastName,
         String email,
         String phone,
-        Instant createdAt) {
+        Instant createdAt,
+        boolean active) {
 
     public static CustomerResponse from(Customer c) {
         return new CustomerResponse(c.getId(), c.getFirstName(), c.getLastName(),
-                c.getEmail(), c.getPhone(), c.getCreatedAt());
+                c.getEmail(), c.getPhone(), c.getCreatedAt(), c.isActive());
     }
 }

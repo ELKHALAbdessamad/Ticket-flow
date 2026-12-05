@@ -1,0 +1,20 @@
+<main id="main-content" class="container access" tabindex="-1">
+  <div class="access-grid surface">
+    <div class="access-content">
+      @if (eventId) {
+        <a class="btn btn-back" [routerLink]="['/events', eventId]">← Retour à l’événement</a>
+      } @else {
+        <a class="btn btn-back" routerLink="/" fragment="catalogue">← Catalogue</a>
+      }
+      <h1>{{ page.title }}</h1>
+      <p class="access-description">{{ page.description }}</p>
+      <div class="access-status">
+        <h2>Accès indisponible</h2>
+        <p>{{ page.notice }}</p>
+      </div>
+    </div>
+    <div class="access-art" aria-hidden="true">
+      <img src="assets/ticketflow-live-768.webp" width="768" height="393" alt="" loading="lazy" decoding="async">
+    </div>
+  </div>
+</main>

@@ -2,6 +2,7 @@ package com.ticketflow.bookingservice.controllers;
 
 import com.ticketflow.bookingservice.dto.request.CreateBookingRequest;
 import com.ticketflow.bookingservice.dto.response.BookingResponse;
+import com.ticketflow.bookingservice.dto.response.BookingStatisticsResponse;
 import com.ticketflow.bookingservice.dto.response.PageResponse;
 import com.ticketflow.bookingservice.service.BookingCancellationService;
 import com.ticketflow.bookingservice.service.BookingService;
@@ -93,14 +94,24 @@ public class BookingController {
         return PageResponse.from(bookingService.listForCustomer(customerId, page, size).map(BookingResponse::from));
     }
 
+    @GetMapping("/customer/{customerId}/statistics")
+    @Operation(summary = "Summarize a customer's confirmed bookings")
+    public BookingStatisticsResponse statisticsForCustomer(@PathVariable @Positive Long customerId) {
+        return bookingService.statisticsForCustomer(customerId);
+    }
+
     @PatchMapping("/{id}/cancel")
-    @Operation(summary = "Cancel a pending booking",
+    @Operation(summary = "Cancel a booking",
             description = "Pending bookings are cancelled and their held inventory is released atomically. "
-                    + "Confirmed bookings are not refundable through this API.")
+                    + "Confirmed bookings require an asynchronous check for unused tickets.")
+    @ApiResponse(responseCode = "202", description = "Confirmed booking cancellation requested")
     @ApiResponse(responseCode = "200", description = "Booking cancelled")
     @ApiResponse(responseCode = "404", description = "Booking not found")
     @ApiResponse(responseCode = "409", description = "Booking is not pending payment")
-    public BookingResponse cancel(@PathVariable @Positive Long id) {
-        return BookingResponse.from(cancellationService.cancel(id));
+    public ResponseEntity<BookingResponse> cancel(@PathVariable @Positive Long id) {
+        var booking = cancellationService.cancel(id);
+        var response = BookingResponse.from(booking);
+        return booking.getStatus() == com.ticketflow.bookingservice.entities.BookingStatus.CONFIRMED
+                ? ResponseEntity.accepted().body(response) : ResponseEntity.ok(response);
     }
 }
