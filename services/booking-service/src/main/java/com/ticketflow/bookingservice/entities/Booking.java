@@ -112,6 +112,15 @@ public class Booking {
         updatedAt = now;
     }
 
+    public void cancelConfirmed(Instant now) {
+        if (status != BookingStatus.CONFIRMED) {
+            throw new BookingRuleException("Only a confirmed reservation can complete cancellation");
+        }
+        status = BookingStatus.CANCELLED;
+        cancelledAt = now;
+        updatedAt = now;
+    }
+
     public void failPayment(Instant now) {
         requirePending();
         status = BookingStatus.PAYMENT_FAILED;

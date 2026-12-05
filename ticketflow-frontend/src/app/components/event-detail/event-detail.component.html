@@ -1,0 +1,108 @@
+<main id="main-content" class="container event-detail-container" tabindex="-1">
+  <div *ngIf="loading" class="loading" role="status">
+    <div class="spinner"></div>
+    <p>Chargement...</p>
+  </div>
+
+  <div *ngIf="error" class="error" role="alert">
+    <p>{{ error }}</p>
+    <button [routerLink]="['/']" class="btn btn-secondary">Retour à l'accueil</button>
+  </div>
+
+  <div *ngIf="!loading && !error && event" class="event-detail">
+    <div class="event-header">
+      <a routerLink="/" fragment="catalogue" class="btn btn-back">← Retour au catalogue</a>
+      
+      <div class="event-main-info">
+        <span class="event-category-badge">{{ event.category.name }}</span>
+        <h1 class="event-title">{{ event.title }}</h1>
+        
+        <div class="event-metadata">
+          <div class="metadata-item">
+            <div>
+              <strong>Date et heure</strong>
+              <p>{{ formatDateTime(event.startDateTime) }}</p>
+              <p class="end-time">Fin : {{ formatDateTime(event.endDateTime) }}</p>
+            </div>
+          </div>
+
+          <div class="metadata-item">
+            <div>
+              <strong>Lieu</strong>
+              <p>{{ event.venue.name }}</p>
+              <p class="address">{{ event.venue.address }}, {{ event.venue.city }}</p>
+              <p class="capacity">Capacité : {{ event.venue.capacity }} places</p>
+            </div>
+          </div>
+        </div>
+        <div class="event-image-large" *ngIf="event.imageUrl">
+          <img [src]="event.imageUrl" alt="" decoding="async">
+        </div>
+      </div>
+    </div>
+
+    <div class="event-body">
+      <div class="event-about">
+        <section class="description-section surface">
+          <h2>Description</h2>
+          <p class="description">{{ event.description }}</p>
+        </section>
+
+        <section class="venue-section surface" *ngIf="event.venue.description">
+          <h2>À propos du lieu</h2>
+          <p>{{ event.venue.description }}</p>
+        </section>
+
+      </div>
+      <section class="tickets-section surface" *ngIf="event.ticketTiers.length > 0">
+        <h2>Choisir des billets</h2>
+        <div class="ticket-tiers">
+          <div *ngFor="let tier of event.ticketTiers" class="ticket-tier">
+            <div class="tier-info">
+              <h3 class="tier-name">{{ tier.name }}</h3>
+              <p class="tier-description" *ngIf="tier.description">{{ tier.description }}</p>
+              <div class="tier-sales-period">
+                <small>Vente du {{ formatDate(tier.salesStartDate) }} au {{ formatDate(tier.salesEndDate) }}</small>
+              </div>
+            </div>
+            
+            <div class="tier-pricing">
+              <div class="price">{{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }}</div>
+              <button *ngIf="isOnSale(tier)" type="button" class="btn btn-secondary tier-action"
+                [attr.aria-label]="'Sélectionner le tarif ' + tier.name"
+                [attr.aria-pressed]="selectedTier?.id === tier.id" (click)="selectTier(tier)">
+                {{ selectedTier?.id === tier.id ? 'Sélectionné' : 'Sélectionner' }}
+              </button>
+              <small *ngIf="!isOnSale(tier)">Hors vente</small>
+            </div>
+          </div>
+        </div>
+
+        <aside *ngIf="selectedTier as tier" class="ticket-summary" aria-labelledby="summary-title">
+          <h3 id="summary-title">Votre sélection</h3>
+          <p>{{ tier.name }}</p>
+          <div class="summary-row">
+            <span>Places</span>
+            <div class="quantity-control">
+              <button type="button" class="btn btn-secondary" aria-label="Retirer une place"
+                [disabled]="quantity === 1" (click)="changeQuantity(-1)">−</button>
+              <output aria-live="polite">{{ quantity }}</output>
+              <button type="button" class="btn btn-secondary" aria-label="Ajouter une place"
+                [disabled]="quantity >= tier.quantity" (click)="changeQuantity(1)">+</button>
+            </div>
+          </div>
+          <div class="summary-row">
+            <strong>Total estimé</strong>
+            <strong aria-live="polite">{{ tier.price * quantity | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong>
+          </div>
+          <p class="summary-note">La disponibilité et le prix final sont confirmés lors de la réservation.</p>
+        </aside>
+        <a class="btn btn-back" [routerLink]="['/events', event.id, 'checkout']">Disponibilité de la réservation <span aria-hidden="true">↗</span></a>
+      </section>
+
+      <section class="no-tickets-section surface" *ngIf="event.ticketTiers.length === 0">
+        <p class="no-tickets">Aucune offre de billets n'est actuellement disponible pour cet événement.</p>
+      </section>
+    </div>
+  </div>
+</main>

@@ -1,0 +1,91 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Event, TicketTier } from '../../models/event.model';
+import { EventService } from '../../services/event.service';
+
+@Component({
+  selector: 'app-event-detail',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './event-detail.component.html',
+  styleUrls: ['./event-detail.component.scss']
+})
+export class EventDetailComponent implements OnInit {
+  event: Event | null = null;
+  loading = false;
+  selectedTier?: TicketTier;
+  quantity = 1;
+
+  isOnSale(tier: TicketTier): boolean {
+    const now = Date.now();
+    return this.event?.status === 'PUBLISHED' && now < Date.parse(this.event.startDateTime)
+      && now >= Date.parse(tier.salesStartDate) && now < Date.parse(tier.salesEndDate)
+      && tier.quantity > 0;
+  }
+
+  selectTier(tier: TicketTier): void {
+    this.selectedTier = tier;
+    this.quantity = 1;
+  }
+
+  changeQuantity(delta: number): void {
+    if (this.selectedTier) {
+      this.quantity = Math.max(1, Math.min(this.quantity + delta, this.selectedTier.quantity));
+    }
+  }
+  error: string | null = null;
+
+  constructor(
+    private route: ActivatedRoute,
+    private eventService: EventService
+  ) {}
+
+  ngOnInit(): void {
+    this.route.params.subscribe(params => {
+      const id = +params['id'];
+      if (id) {
+        this.loadEvent(id);
+      }
+    });
+  }
+
+  loadEvent(id: number): void {
+    this.selectedTier = undefined;
+    this.loading = true;
+    this.error = null;
+
+    this.eventService.getEvent(id).subscribe({
+      next: (event) => {
+        this.event = event;
+        this.loading = false;
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement de l\'événement:', error);
+        this.error = 'Impossible de charger cet événement. Il n\'existe peut-être pas ou n\'est pas publié.';
+        this.loading = false;
+      }
+    });
+  }
+
+  formatDateTime(dateString: string): string {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('fr-FR', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(date);
+  }
+
+  formatDate(dateString: string): string {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('fr-FR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    }).format(date);
+  }
+}

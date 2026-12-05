@@ -1,0 +1,15 @@
+<main id="main-content" class="container checkout" tabindex="-1">
+  <a class="btn btn-back" [routerLink]="event ? ['/events', event.id] : ['/evenements']">← Retour à l’événement</a>
+  @if (loading) { <div class="loading" role="status">Chargement de la réservation…</div> }
+  @else if (error && !event) { <div class="error" role="alert">{{ error }}</div> }
+  @else if (event && tier) {
+    <section class="checkout-card surface" aria-labelledby="checkout-title">
+      <div><p class="eyebrow">TICKETFLOW · RÉSERVATION</p><h1 id="checkout-title">{{ event.title }}</h1><p class="checkout-muted">{{ tier.name }} · {{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }} par place</p></div>
+      <div class="checkout-summary"><div class="summary-row"><span>Places</span><div class="quantity"><button class="btn btn-secondary" type="button" aria-label="Retirer une place" [disabled]="quantity === 1" (click)="changeQuantity(-1)">−</button><output>{{ quantity }}</output><button class="btn btn-secondary" type="button" aria-label="Ajouter une place" [disabled]="quantity >= tier.quantity" (click)="changeQuantity(1)">+</button></div></div><div class="summary-row total"><strong>Total</strong><strong>{{ total | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong></div></div>
+      <p class="checkout-muted">Le paiement de démonstration est traité par Payment Service.</p>
+      <button class="btn btn-primary" type="button" [disabled]="submitting" (click)="submit()">{{ submitting ? 'Traitement…' : 'Réserver et payer' }} ↗</button>
+      @if (success) { <p class="success" role="status">{{ success }} <a routerLink="/billets">Voir mes billets</a></p> }
+      @if (error) { <p class="error" role="alert">{{ error }}</p> }
+    </section>
+  } @else { <div class="empty-state">Aucune offre disponible pour cet événement.</div> }
+</main>

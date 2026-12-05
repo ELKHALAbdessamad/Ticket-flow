@@ -1,0 +1,48 @@
+.account-page { padding-block: clamp(2.5rem, 7vw, 6rem); }
+.account-heading { max-width: 48rem; margin-bottom: 2.5rem; }
+.eyebrow { color: var(--primary-color); font-size: .73rem; font-weight: 800; letter-spacing: .14em; }
+.account-heading h1 { max-width: 20ch; margin-top: .55rem; font-size: clamp(2.2rem, 5vw, 3.5rem); }
+.account-heading p:last-child { margin-top: 1rem; color: var(--text-secondary); font-size: 1.1rem; }
+
+/* Section profil */
+.profile-section { margin-bottom: 3rem; }
+.profile-section h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+.profile-card { 
+  max-width: 600px;
+  padding: 2rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+}
+.profile-info { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+.info-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-subtle); }
+.info-row:last-child { border-bottom: none; padding-bottom: 0; }
+.info-label { color: var(--text-secondary); font-size: .9rem; font-weight: 600; }
+.info-value { color: var(--text-primary); font-size: 1rem; font-weight: 500; word-break: break-word; text-align: right; }
+.profile-notice { 
+  margin-top: 1.5rem; 
+  padding: 1rem; 
+  background: var(--bg-secondary); 
+  border-radius: var(--radius-sm); 
+  color: var(--text-secondary); 
+  font-size: .9rem; 
+}
+
+.account-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.account-card { position: relative; min-height: 18rem; padding: clamp(1.15rem, 3vw, 2rem); border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-primary); color: inherit; text-decoration: none; transition: transform 160ms, box-shadow 160ms; }
+.account-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.account-card.featured { background: var(--plum); color: var(--on-plum); }
+.card-index { color: var(--primary-color); font-weight: 800; }
+.featured .card-index { color: var(--pink); }
+.account-card h2 { margin-top: 4.5rem; font-size: clamp(1.5rem, 3vw, 2.25rem); }
+.account-card p { max-width: 25ch; margin-top: .65rem; color: var(--text-secondary); }
+.featured p { color: #ead4e7; }
+.card-arrow { position: absolute; right: 1.5rem; bottom: 1.35rem; color: var(--primary-hover); font-size: 1.35rem; }
+.featured .card-arrow { color: var(--pink); }
+@media (max-width: 760px) { 
+  .account-grid { grid-template-columns: 1fr; } 
+  .account-card { min-height: 13rem; } 
+  .account-card h2 { margin-top: 2.5rem; }
+  .info-row { flex-direction: column; align-items: flex-start; }
+  .info-value { text-align: left; }
+}

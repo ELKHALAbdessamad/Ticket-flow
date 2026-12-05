@@ -1,0 +1,123 @@
+spring:
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  profiles:
+    default: mysql
+  application:
+    name: booking-service
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+
+  flyway:
+    enabled: true
+
+  cloud:
+    config:
+      enabled: ${CONFIG_SERVER_ENABLED:false}
+      uri: http://localhost:8888
+      fail-fast: false
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 5000
+            read-timeout: 5000
+          event-service:
+            connect-timeout: 3000
+            read-timeout: 3000
+
+server:
+  port: ${SERVER_PORT:8083}
+  error:
+    include-message: always
+    include-binding-errors: always
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:${EUREKA_ENABLED:false}}
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.value}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  tracing:
+    sampling:
+      probability: 1.0
+
+# Resilience4j Configuration
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        ignore-exceptions:
+          - feign.FeignException$FeignClientException
+    instances:
+      event-service:
+        base-config: default
+        sliding-window-size: 20
+        minimum-number-of-calls: 5
+
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 1s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - feign.RetryableException
+    instances:
+      event-service:
+        base-config: default
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  show-actuator: true
+
+# TicketFlow Booking Configuration
+ticketflow:
+  booking:
+    currency: ${TICKETFLOW_BOOKING_CURRENCY:EUR}
+    hold-duration: ${TICKETFLOW_BOOKING_HOLD_DURATION:PT15M}
+    maximum-quantity-per-line: ${TICKETFLOW_BOOKING_MAXIMUM_QUANTITY_PER_LINE:10}
+    expiration-scan-interval: ${TICKETFLOW_BOOKING_EXPIRATION_SCAN_INTERVAL:PT1M}
+  clients:
+    event-service:
+      url: ${EVENT_SERVICE_URL:http://localhost:8082}
+
+logging:
+  level:
+    com.ticketflow.bookingservice: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    feign: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %logger{36} - %msg%n"

@@ -1,56 +1,53 @@
-# customer-service
+# Customer Service
 
-> Customer profiles: the first business microservice of TicketFlow.
+Customer Service gère les profils, les préférences et le statut des comptes. Booking
+Service fournit l’historique des réservations et les statistiques d’achat.
 
-## Concept illustrated
-A standalone Spring Boot REST service with its own database. It owns customer
-data (name, email, phone). Authentication will be delegated to Keycloak later;
-this service only manages the business profile.
+## API
 
-## Overview
-- **Port:** 8081
-- **Database:** H2 in-memory (recreated on every start)
-- **Depends on:** nothing
+Base `/api/v1/customers`. Les routes CRUD restent aussi accessibles sous `/api/customers`.
 
-| Method | Path | Description |
+| Méthode | Chemin relatif | Action |
 |---|---|---|
-| POST | `/api/customers` | Create a customer (201 + Location) |
-| GET | `/api/customers/{id}` | Get one customer |
-| GET | `/api/customers` | List customers |
-| PUT | `/api/customers/{id}` | Update a customer |
-| DELETE | `/api/customers/{id}` | Delete a customer |
+| POST | `/` | Créer un profil |
+| GET | `/` | Lister les profils |
+| GET, PUT, DELETE | `/{id}` | Consulter, modifier ou supprimer logiquement un profil |
+| GET, PUT | `/{id}/preferences` | Consulter ou remplacer les préférences |
+| PATCH | `/{id}/activate`, `/{id}/deactivate` | Modifier le statut du compte |
+| GET | `/{id}/bookings?page=0&size=20` | Consulter l’historique paginé |
+| GET | `/{id}/statistics` | Compter les réservations confirmées et les événements distincts, puis sommer les achats par devise |
 
-Errors follow RFC 9457 (`ProblemDetail`): 400 validation, 404 not found, 409 duplicate email.
+Les préférences comprennent `emailNotifications`, `smsNotifications`, `preferredLanguage`,
+`favoriteCategoryIds` et `favoriteCities`. Le profil initial active les notifications
+par email et utilise le français. La suppression logique conserve l’identifiant et
+l’adresse email en base. Un compte supprimé est masqué et son email reste réservé.
 
-## Package layout
-    controllers/   REST endpoints
-    service/       business logic
-    repos/         Spring Data repositories
-    entities/      JPA entities
-    dto/           request/response records (the API contract)
-    exceptions/    domain exceptions and their HTTP mapping
+Les statistiques comptent les événements réservés. La mesure de présence dépendra du
+scan des billets. Les routes qui dépendent de Booking renvoient HTTP 503 si ce service
+est indisponible.
 
-## Run locally
-    ./mvnw -pl services/customer-service spring-boot:run
+## Démarrage et vérification
 
-    curl -i -X POST localhost:8081/api/customers \
-      -H 'Content-Type: application/json' \
-      -d '{"firstName":"Sara","lastName":"Idrissi","email":"sara@example.com"}'
+Avec Java 21 et MySQL 8.4, depuis la racine du dépôt.
 
-## Run with Docker
-    docker compose -f infra/docker-compose.yml up --build customer-service
+```bash
+./mvnw -pl services/customer-service spring-boot:run
+./mvnw -pl services/customer-service test
+```
 
-## Run the tests
-    ./mvnw -pl services/customer-service test
+Flyway applique les migrations au démarrage. Pour configurer MySQL, utiliser
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` et `DB_PASSWORD`.
+Le port par défaut est `8081`. Booking est joint via `BOOKING_SERVICE_URL`, qui vaut
+`http://localhost:8083` par défaut. Swagger est accessible à `/swagger-ui.html` et
+le document OpenAPI à `/v3/api-docs`.
 
-## Exercise
-1. Add a `GET /api/customers?email=...` search endpoint with a test.
-2. Restart the service and list customers. Why is the list empty? What would
-   you change to keep the data?
+Pour démarrer Customer avec un PostgreSQL dédié dans Docker.
 
-## Common pitfalls
-- Exposing JPA entities directly in the API couples your contract to your
-  database schema: that is why we use `CustomerResponse`.
-- `open-in-view` is disabled on purpose to avoid lazy-loading surprises.
-- An in-memory database is fine for learning but never shared between
-  services: each service owns its data.
+```bash
+docker compose -f infra/docker-compose.yml up --build customer-service
+```
+
+Le profil par défaut est `mysql`. Définir `DB_USERNAME` et `DB_PASSWORD`.
+Le port MySQL local par défaut est 3307. Les fichiers PostgreSQL historiques sont
+conservés. Les tests `CustomerMySqlTest` se lancent avec `TICKETFLOW_MYSQL_TEST=true`
+et les variables `DB_*` vers une base dédiée aux tests.

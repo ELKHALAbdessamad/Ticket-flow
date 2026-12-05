@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: booking-service-test
+
+  datasource:
+    url: jdbc:h2:mem:bookingtest;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: false
+
+  flyway:
+    enabled: false
+
+  cloud:
+    config:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+
+ticketflow:
+  booking:
+    currency: EUR
+    hold-duration: PT10M
+    maximum-quantity-per-line: 10
+    expiration-scan-interval: PT30S
+  clients:
+    event-service:
+      url: http://localhost:8082
+
+logging:
+  level:
+    com.ticketflow.bookingservice: INFO
+    org.springframework: WARN
+    org.hibernate: WARN

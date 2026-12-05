@@ -1,0 +1,15 @@
+services:
+  event-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      CONFIG_SERVER_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: "false"
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_event
+      DB_USERNAME: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      # Remove discovery and config-server dependencies for standalone testing

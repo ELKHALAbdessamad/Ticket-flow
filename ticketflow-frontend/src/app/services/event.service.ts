@@ -1,0 +1,50 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { Event, PageResponse, EventSearchParams, Category, Venue } from '../models/event.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class EventService {
+  private readonly apiUrl = `${environment.apiUrl}/api/v1`;
+
+  constructor(private http: HttpClient) {}
+
+  searchEvents(params: EventSearchParams): Observable<PageResponse<Event>> {
+    let httpParams = new HttpParams();
+    
+    if (params.keyword) httpParams = httpParams.set('keyword', params.keyword);
+    if (params.categoryId) httpParams = httpParams.set('categoryId', params.categoryId.toString());
+    if (params.city) httpParams = httpParams.set('city', params.city);
+    if (params.venue) httpParams = httpParams.set('venue', params.venue);
+    if (params.dateFrom) httpParams = httpParams.set('dateFrom', this.toInstant(params.dateFrom));
+    if (params.dateTo) httpParams = httpParams.set('dateTo', this.toInstant(params.dateTo, true));
+    if (params.minPrice !== undefined) httpParams = httpParams.set('minPrice', params.minPrice.toString());
+    if (params.maxPrice !== undefined) httpParams = httpParams.set('maxPrice', params.maxPrice.toString());
+    if (params.page !== undefined) httpParams = httpParams.set('page', params.page.toString());
+    if (params.size) httpParams = httpParams.set('size', params.size.toString());
+    if (params.sort) httpParams = httpParams.set('sort', params.sort);
+    if (params.direction) httpParams = httpParams.set('direction', params.direction);
+
+    return this.http.get<PageResponse<Event>>(`${this.apiUrl}/events`, { params: httpParams });
+  }
+
+  getEvent(id: number): Observable<Event> {
+    return this.http.get<Event>(`${this.apiUrl}/events/${id}`);
+  }
+
+  getCategories(): Observable<Category[]> {
+    return this.http.get<Category[]>(`${this.apiUrl}/categories`);
+  }
+
+  getVenues(): Observable<Venue[]> {
+    return this.http.get<Venue[]>(`${this.apiUrl}/venues`);
+  }
+
+  private toInstant(date: string, endOfDay = false): string {
+    const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
+    return new Date(`${date}${time}`).toISOString();
+  }
+}

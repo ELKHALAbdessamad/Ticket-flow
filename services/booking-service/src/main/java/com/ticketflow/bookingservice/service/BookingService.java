@@ -4,7 +4,9 @@ import com.ticketflow.bookingservice.clients.dto.EventServiceEventResponse;
 import com.ticketflow.bookingservice.clients.dto.EventServiceTicketTierResponse;
 import com.ticketflow.bookingservice.dto.request.BookingLineRequest;
 import com.ticketflow.bookingservice.dto.request.CreateBookingRequest;
+import com.ticketflow.bookingservice.dto.response.BookingStatisticsResponse;
 import com.ticketflow.bookingservice.entities.Booking;
+import com.ticketflow.bookingservice.entities.BookingStatus;
 import com.ticketflow.bookingservice.entities.Inventory;
 import com.ticketflow.bookingservice.exceptions.BookingRuleException;
 import com.ticketflow.bookingservice.exceptions.IdempotencyConflictException;
@@ -25,9 +27,11 @@ import java.util.Objects;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -108,6 +112,15 @@ public class BookingService {
     public Booking getByReference(String reference) {
         return bookingRepo.findByBookingReference(reference)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking reference " + reference + " not found"));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public BookingStatisticsResponse statisticsForCustomer(Long customerId) {
+        BookingStatus status = BookingStatus.CONFIRMED;
+        var totals = bookingRepo.sumTotalsByCurrency(customerId, status).stream()
+                .collect(Collectors.toMap(BookingRepo.CurrencyTotal::getCurrency, BookingRepo.CurrencyTotal::getTotal));
+        return new BookingStatisticsResponse(bookingRepo.countByCustomerIdAndStatus(customerId, status),
+                bookingRepo.countDistinctEvents(customerId, status), totals);
     }
 
     @Transactional(readOnly = true)

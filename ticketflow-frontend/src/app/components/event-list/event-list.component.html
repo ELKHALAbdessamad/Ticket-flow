@@ -1,0 +1,68 @@
+<div class="event-list-container">
+  <div *ngIf="loading" class="loading" role="status">
+    <div class="spinner"></div>
+    <p>Chargement des événements...</p>
+  </div>
+
+  <div *ngIf="error" class="error" role="alert">
+    <p>{{ error }}</p>
+    <button (click)="loadEvents()" class="btn btn-primary">Réessayer</button>
+  </div>
+
+  <div *ngIf="!loading && !error && events.length === 0" class="empty-state">
+    <p>Aucun événement trouvé avec ces critères.</p>
+    <p class="hint">Essayez de modifier vos filtres de recherche.</p>
+  </div>
+
+  <div *ngIf="!loading && !error && events.length > 0">
+    <div class="event-grid">
+      <a *ngFor="let event of events; trackBy: trackEvent" class="event-card" [routerLink]="['/events', event.id]">
+        <div class="event-image" aria-hidden="true">
+          <span class="image-mark">✦</span>
+          <img *ngIf="event.imageUrl" [src]="event.imageUrl" alt="" loading="lazy" decoding="async">
+        </div>
+
+        <div class="event-content">
+          <div class="event-category">{{ event.category.name }}</div>
+          <h3 class="event-title">{{ event.title }}</h3>
+          
+          <div class="event-info">
+            <time class="info-row" [attr.datetime]="event.startDateTime">{{ formatDate(event.startDateTime) }}</time>
+            <div class="info-row">
+              <span>{{ event.venue.name }}, {{ event.venue.city }}</span>
+            </div>
+
+          </div>
+          <div class="card-footer">
+            <strong *ngIf="event.ticketTiers.length > 0">À partir de {{ getMinPrice(event) }} €</strong>
+            <span class="card-arrow" aria-hidden="true">↗</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <div class="pagination" *ngIf="pageResponse && pageResponse.totalPages > 1">
+      <button 
+        (click)="onPageChange(pageResponse.page - 1)"
+        [disabled]="pageResponse.first"
+        class="btn btn-secondary">
+        Précédent
+      </button>
+      
+      <span class="page-info">
+        Page {{ pageResponse.page + 1 }} sur {{ pageResponse.totalPages }}
+      </span>
+      
+      <button 
+        (click)="onPageChange(pageResponse.page + 1)"
+        [disabled]="pageResponse.last"
+        class="btn btn-secondary">
+        Suivant
+      </button>
+    </div>
+
+    <div class="result-info" role="status">
+      {{ pageResponse?.totalElements }} événement(s) trouvé(s)
+    </div>
+  </div>
+</div>

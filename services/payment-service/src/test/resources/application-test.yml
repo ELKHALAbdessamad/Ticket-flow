@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: payment-service-test
+  
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+  
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    clean-disabled: true
+
+  cloud:
+    config:
+      enabled: false
+    openfeign:
+      client:
+        config:
+          booking-service:
+            url: http://localhost:8083
+
+server:
+  port: 0
+
+services:
+  booking-service:
+    url: http://localhost:8083
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      booking-service:
+        registerHealthIndicator: false
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+
+logging:
+  level:
+    root: INFO
+    com.ticketflow.paymentservice: DEBUG
+    org.hibernate.SQL: DEBUG
+
+payment:
+  gateway:
+    deterministic: true
+
+eureka:
+  client:
+    enabled: false
+
+payment.confirmation.retry-delay: PT1H

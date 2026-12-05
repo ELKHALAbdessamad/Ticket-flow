@@ -2,7 +2,9 @@ package com.ticketflow.customerservice.controllers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,10 +14,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+@ActiveProfiles("test")
 @SpringBootTest
 @AutoConfigureMockMvc
 class CustomerControllerTest {
@@ -73,5 +77,59 @@ class CustomerControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(email)))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void findsCustomerByEmail() throws Exception {
+        String email = uniqueEmail();
+        mockMvc.perform(post("/api/v1/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(email)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/customers/by-email").param("email", email))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email));
+
+        mockMvc.perform(get("/api/v1/customers/by-email").param("email", "missing@example.com"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void persistsPreferencesAndHandlesAccountLifecycle() throws Exception {
+        String location = mockMvc.perform(post("/api/v1/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(uniqueEmail())))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mockMvc.perform(get(URI.create(location + "/preferences")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailNotifications").value(true));
+        mockMvc.perform(put(URI.create(location + "/preferences"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"emailNotifications":false,"smsNotifications":true,"preferredLanguage":"ar-MA",
+                                 "favoriteCategoryIds":[12],"favoriteCities":["Casablanca"]}
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(URI.create(location + "/preferences")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.smsNotifications").value(true))
+                .andExpect(jsonPath("$.preferredLanguage").value("ar-MA"))
+                .andExpect(jsonPath("$.favoriteCategoryIds[0]").value(12))
+                .andExpect(jsonPath("$.favoriteCities[0]").value("Casablanca"));
+
+        mockMvc.perform(put(URI.create(location + "/preferences"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patch(URI.create(location + "/deactivate")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+        mockMvc.perform(patch(URI.create(location + "/activate")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+        mockMvc.perform(delete(URI.create(location))).andExpect(status().isNoContent());
+        mockMvc.perform(patch(URI.create(location + "/activate"))).andExpect(status().isNotFound());
     }
 }

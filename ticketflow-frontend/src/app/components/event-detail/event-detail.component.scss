@@ -1,0 +1,39 @@
+.event-detail-container { padding-block: 1.25rem 4rem; }
+.event-header > a { margin-bottom: .65rem; }
+.event-main-info {
+  padding: clamp(1.15rem, 5vw, 3.5rem);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 85% 0, #591746, transparent 65%), var(--plum);
+  color: var(--on-plum);
+}
+.event-category-badge { color: var(--pink); font-weight: 750; }
+.event-title { margin-block: .45rem 1.45rem; font-size: clamp(2.45rem, 6vw, 5rem); }
+.event-metadata, .event-body { display: grid; gap: 1rem; }
+.event-metadata { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.metadata-item p { color: #edd5eb; }
+.event-image-large { margin-top: 1.5rem; }
+.event-image-large img {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.event-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); margin-top: 1rem; align-items: start; }
+.surface { padding: clamp(.9rem, 3vw, 1.6rem); }
+.event-about section + section { margin-top: 1rem; }
+.event-body h2 { margin-bottom: .75rem; font-size: 1.4rem; }
+.event-about p { white-space: pre-line; color: var(--text-secondary); }
+.ticket-tier, .summary-row, .quantity-control { display: flex; justify-content: space-between; align-items: center; gap: .65rem; }
+.ticket-tier { border-top: 1px dashed var(--border-color); padding-block: .9rem; }
+.tier-info { min-width: 0; }
+.tier-info small { color: var(--text-secondary); }
+.tier-pricing { text-align: end; flex-shrink: 0; }
+.price { color: var(--primary-hover); font-size: 1.25rem; font-weight: 800; }
+.tier-action[aria-pressed='true'] { background: #f6e5f1; color: var(--primary-hover); border-color: var(--primary-color); }
+.ticket-summary { background: var(--plum); color: var(--on-plum); border-radius: var(--radius-md); padding: 1rem; }
+.summary-row, .summary-note { margin-top: .6rem; }
+.summary-note { color: #edd5eb; font-size: .85rem; }
+.quantity-control button { min-width: 44px; padding: .25rem; }
+.tickets-section > a { margin-top: .5rem; }
+@media (max-width: 760px) { .event-body { grid-template-columns: 1fr; } }
+@media (max-width: 400px) { .ticket-tier { flex-wrap: wrap; } .tier-pricing { text-align: start; } }

@@ -1,0 +1,5 @@
+<main id="main-content" class="events-page container" tabindex="-1">
+  <header class="events-heading"><p class="eyebrow">LE PROGRAMME</p><h1>Choisissez votre prochaine scène.</h1><p>Concerts, festivals et spectacles à vivre maintenant.</p></header>
+  <app-event-search (searchChange)="onSearchChanged($event)"></app-event-search>
+  <app-event-list [searchParams]="searchParams" (pageChange)="onPageChanged($event)"></app-event-list>
+</main>

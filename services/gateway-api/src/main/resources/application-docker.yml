@@ -1,0 +1,34 @@
+server:
+  port: 8080
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_TOKEN_ISSUER:http://127.0.0.1:8180/realms/ticketflow}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://host.docker.internal:8180/realms/ticketflow/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: customers
+              uri: lb://customer-service
+              predicates:
+                - Path=/api/customers/**,/api/v1/customers/**
+            - id: bookings
+              uri: lb://booking-service
+              predicates:
+                - Path=/api/v1/bookings/**,/api/v1/inventory/**
+            - id: events
+              uri: lb://event-service
+              predicates:
+                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/management/events/**
+            - id: payments
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/v1/payments/**
+            - id: tickets
+              uri: lb://ticket-service
+              predicates:
+                - Path=/api/v1/tickets/**

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test TicketFlow Angular Integration</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .success { color: green; }
+        .error { color: red; }
+        pre { background: #f4f4f4; padding: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>TicketFlow Integration Test</h1>
+    
+    <h2>Backend API Tests</h2>
+    <div id="backend-tests"></div>
+    
+    <h2>Angular App</h2>
+    <p>Open Angular app: <a href="http://localhost:4200" target="_blank">http://localhost:4200</a></p>
+    
+    <script>
+        const backendUrl = 'http://localhost:8082';
+        const testsDiv = document.getElementById('backend-tests');
+        
+        async function testEndpoint(name, url) {
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                testsDiv.innerHTML += `<p class="success">✓ ${name}: OK (${response.status})</p>`;
+                testsDiv.innerHTML += `<pre>${JSON.stringify(data, null, 2).substring(0, 500)}...</pre>`;
+                return true;
+            } catch (error) {
+                testsDiv.innerHTML += `<p class="error">✗ ${name}: FAILED - ${error.message}</p>`;
+                return false;
+            }
+        }
+        
+        async function runTests() {
+            testsDiv.innerHTML = '<p>Running tests...</p>';
+            await testEndpoint('Health Check', `${backendUrl}/actuator/health`);
+            await testEndpoint('Categories', `${backendUrl}/api/v1/categories`);
+            await testEndpoint('Venues', `${backendUrl}/api/v1/venues`);
+            await testEndpoint('Events', `${backendUrl}/api/v1/events`);
+        }
+        
+        runTests();
+    </script>
+</body>
+</html>

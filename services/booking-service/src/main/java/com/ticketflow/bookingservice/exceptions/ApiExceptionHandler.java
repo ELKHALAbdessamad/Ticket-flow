@@ -1,5 +1,7 @@
 package com.ticketflow.bookingservice.exceptions;
 
+import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
@@ -30,6 +32,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(UpstreamUnavailableException.class)
     ResponseEntity<ErrorResponse> handleUnavailable(RuntimeException exception, HttpServletRequest request) {
         return response(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    ResponseEntity<ErrorResponse> handleCatalogNotFound(HttpServletRequest request) {
+        return response(HttpStatus.NOT_FOUND, "The event or ticket tier was not found", request);
+    }
+
+    @ExceptionHandler({FeignException.class, CallNotPermittedException.class})
+    ResponseEntity<ErrorResponse> handleCatalogUnavailable(HttpServletRequest request) {
+        return response(HttpStatus.SERVICE_UNAVAILABLE, "Event Service is temporarily unavailable", request);
     }
 
     @ExceptionHandler({BookingRuleException.class, IdempotencyConflictException.class,

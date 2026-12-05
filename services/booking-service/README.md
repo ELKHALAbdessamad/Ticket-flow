@@ -41,6 +41,7 @@ All endpoints are under `/api/v1`.
 | GET | `/bookings/{id}` | Booking detail by ID; `200`, `404` |
 | GET | `/bookings/reference/{reference}` | Booking detail by non-predictable reference; `200`, `404` |
 | GET | `/bookings/customer/{customerId}?page=0&size=20` | Paginated customer history; `200`, `400` |
+| GET | `/bookings/customer/{customerId}/statistics` | Confirmed bookings, distinct booked events and totals by currency |
 | PATCH | `/bookings/{id}/cancel` | Cancel pending reservation and release holds; `200`, `404`, `409` |
 | PATCH | `/internal/bookings/{id}/confirm` | Trusted payment callback; `200`, `404`, `409` |
 | PATCH | `/internal/bookings/{id}/payment-failed` | Trusted payment failure callback; `200`, `404`, `409` |
@@ -51,7 +52,7 @@ All endpoints are under `/api/v1`.
 Payment callback routes and Event Service internal routes are not authenticated in this
 development stage: restrict them to trusted service-to-service network traffic or add
 service authentication before production. Swagger UI is at `/swagger-ui.html`; OpenAPI
-JSON is at `/v3/api-docs`.
+JSON is at `/api-docs`.
 
 ## Event Service contract and resilience
 
@@ -66,7 +67,7 @@ catalogue lookup fails, the event is not published or has started, the tier belo
 different event, or its sale window is closed.
 
 OpenFeign routes through Eureka (`event-service`) or `EVENT_SERVICE_URL` for local runs.
-Connect/read timeouts, Resilience4j circuit breaker/retry/TimeLimiter, temporary hold
+Feign connect/read timeouts, Resilience4j circuit breaker and retry, temporary hold
 duration, currency, quantity limit and expiration scan settings are configurable in
 `src/main/resources/application.yml`. Retries apply only to idempotent catalogue reads,
 never to booking creation or inventory mutations. Catalogue failures are returned as
@@ -88,14 +89,23 @@ success. Pending holds are expired by the scheduled expiration worker.
 
 ## Run and test
 
-From the repository root:
+Le profil par défaut est MySQL. Créer la base `ticketflow_booking` et définir les variables
+`DB_USERNAME` et `DB_PASSWORD` avant le démarrage avec Java 21.
 
-```powershell
-.\mvnw.cmd -f services/booking-service/pom.xml spring-boot:run
-.\mvnw.cmd -f services/booking-service/pom.xml test
+```bash
+./mvnw -pl services/booking-service spring-boot:run
+./mvnw -pl services/booking-service test
 ```
 
-The service uses H2 in-memory by default, listens on port `8083`, and can start without
-Eureka or Config Server. For a local Event Service, set `EVENT_SERVICE_URL=http://localhost:8082`.
-Tests exercise idempotency, lifecycle transitions, expiration, the actual Feign HTTP
-contract, and concurrent requests for the last tier units.
+The service listens on port `8083` and runs its Flyway migrations at startup. Set
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` for your database. MySQL utilise le port 3307 depuis le poste et 3306 dans Docker.
+Eureka is disabled by default. To use discovery, set `EUREKA_CLIENT_ENABLED=true`
+and set `EVENT_SERVICE_URL` to an empty value. For direct calls, the Event Service URL
+defaults to `http://localhost:8082`. The default hold is 15 minutes in EUR.
+The test profile uses H2 and covers idempotency, lifecycle transitions, expiration,
+the Feign HTTP contract and concurrent requests for the last tier units.
+
+Les migrations MySQL sont dans `db/mysql`. Les fichiers PostgreSQL historiques sont
+conservés pour les anciennes installations. `BookingMySqlTest` réutilise les tests
+de réservation, expiration, idempotence et concurrence sur MySQL réel lorsque
+`TICKETFLOW_MYSQL_TEST=true`. Définir `DB_*` vers une base dédiée aux tests.

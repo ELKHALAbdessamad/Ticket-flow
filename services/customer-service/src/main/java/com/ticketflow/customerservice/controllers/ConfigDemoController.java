@@ -14,7 +14,7 @@ public class ConfigDemoController {
     private final String message;
 
     public ConfigDemoController(
-            @Value("${ticketflow.message}") String message) {
+            @Value("${ticketflow.message:TicketFlow Customer Service}") String message) {
         this.message = message;
     }
 
