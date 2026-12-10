@@ -1,0 +1,59 @@
+<div class="bookings-page">
+  <div class="container">
+    <div class="page-header">
+      <h1>Mes réservations</h1>
+      <a routerLink="/compte" class="back-link">← Retour au compte</a>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <p>Chargement de vos réservations...</p>
+    </div>
+
+    <div *ngIf="error" class="error-state">
+      <p>{{ error }}</p>
+    </div>
+
+    <div *ngIf="!loading && !error && bookings.length === 0" class="empty-state">
+      <p>Vous n'avez aucune réservation pour le moment.</p>
+      <a routerLink="/evenements" class="btn-primary">Découvrir les événements</a>
+    </div>
+
+    <div *ngIf="!loading && !error && bookings.length > 0" class="bookings-list">
+      <div *ngFor="let booking of bookings" class="booking-card">
+        <div class="booking-header">
+          <h3>{{ booking.eventTitle || 'Événement #' + booking.eventId }}</h3>
+          <span class="booking-status" [ngClass]="getStatusClass(booking.status)">
+            {{ getStatusLabel(booking.status) }}
+          </span>
+        </div>
+        
+        <div class="booking-details">
+          <div class="detail-row">
+            <span class="label">Référence :</span>
+            <span class="value">{{ booking.bookingReference }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Date de réservation :</span>
+            <span class="value">{{ formatDate(booking.createdAt) }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Tarif :</span>
+            <span class="value">{{ booking.tierName }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Quantité :</span>
+            <span class="value">{{ booking.quantity }} billet(s)</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">Montant total :</span>
+            <span class="value total-price">{{ formatPrice(booking.totalPrice) }}</span>
+          </div>
+        </div>
+
+        <div class="booking-actions" *ngIf="booking.status === 'CONFIRMED'">
+          <a routerLink="/billets" class="btn-secondary">Voir mes billets</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

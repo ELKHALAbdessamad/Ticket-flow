@@ -1,0 +1,44 @@
+<div class="tickets-page">
+  <div class="container">
+    <div class="page-header">
+      <h1>Mes billets</h1>
+      <a routerLink="/compte" class="back-link">← Retour au compte</a>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <p>Chargement de vos billets...</p>
+    </div>
+
+    <div *ngIf="error" class="error-state">
+      <p>{{ error }}</p>
+    </div>
+
+    <div *ngIf="!loading && !error && tickets.length === 0" class="empty-state">
+      <p>Vous n'avez aucun billet pour le moment.</p>
+      <a routerLink="/evenements" class="btn-primary">Réserver un événement</a>
+    </div>
+
+    <div *ngIf="!loading && !error && tickets.length > 0" class="tickets-grid">
+      <div *ngFor="let ticket of tickets" class="ticket-card">
+        <div class="ticket-header">
+          <span class="ticket-code">{{ ticket.ticketCode }}</span>
+          <span class="ticket-status" [ngClass]="getStatusClass(ticket.status)">
+            {{ getStatusLabel(ticket.status) }}
+          </span>
+        </div>
+
+        <div class="ticket-body">
+          <h3 class="event-title">{{ ticket.eventTitle || 'Événement #' + ticket.eventId }}</h3>
+          <p class="event-date">{{ formatDate(ticket.eventDate) }}</p>
+          <p class="tier-name">{{ ticket.tierName }}</p>
+        </div>
+
+        <div class="ticket-footer">
+          <div class="qr-placeholder">
+            <span>QR Code</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

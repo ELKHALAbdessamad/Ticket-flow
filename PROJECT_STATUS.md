@@ -1,5 +1,10 @@
 # TicketFlow — État du frontend
 
+## Diagnostic des microservices — 9 décembre 2026
+
+- Au premier relevé, Customer, Gateway, Notification, Payment et Ticket étaient arrêtés (code 255), tandis que Booking démarrait. Un relevé ultérieur montrait les douze conteneurs permanents sains; les endpoints de santé sur les ports 8080 et 8082–8087 répondaient tous 200. `database-init` s’est terminé avec le code 0, comme prévu.
+- Les journaux consultés ne révèlent pas la cause de l’arrêt; elle reste indéterminée. Aucun redémarrage manuel ni changement de configuration ou de volume n’a été effectué pendant ce diagnostic.
+
 ## Catalogue public
 
 - Identité visuelle prune et magenta, visuel WebP local de 33 Ko, mise en page responsive.
