@@ -215,6 +215,41 @@
 
 Le module authentification est **configuré et prêt** pour validation navigateur finale.
 
+---
+
+## Sprint CUSTOMER — 10 décembre 2026
+
+### ✅ Développement finalisé (30 min)
+- **Pages** : `/reservations` et `/billets` créées
+- **Services** : `BookingService` et `TicketService` avec endpoints `/customer/me`
+- **Modèles** : `Booking` et `Ticket` avec statuts
+- **Build** : ✅ 345.80 kB (96.20 kB transfert)
+- **Tests** : ✅ 6/6 ChromeHeadless réussis
+- **Design** : Prune/magenta, responsive, cartes modernes
+
+### ⚠️ Backend requis
+- `GET /api/v1/bookings/customer/me` → Booking[]
+- `GET /api/v1/tickets/customer/me` → Ticket[]
+
+**Frontend prêt**, backend à implémenter.
+
+---
+
+## Sprint 2 — 10 décembre 2026 (13h00-13h30)
+
+### ⚠️ Backend CUSTOMER - Bloqué
+Structure backend différente de supposée, nécessite refactoring :
+- Ajouter `customerEmail` dans entities
+- Créer repositories `findByCustomerEmail()`
+- Implémenter endpoints `/customer/me` avec Principal
+
+### 🟡 ORGANIZER Frontend - Interrompu
+Focus passé à ORGANIZER après blocage backend (10 min utilisées).
+
+**Travail restant** : Dashboard, liste événements, formulaire création/modification.
+
+**Détails** : Voir `HANDOVER.md` pour transmission binôme.
+
 ## Audit de l'état réel — 5 décembre 2026 (lecture du dépôt)
 
 - Le dépôt contient neuf modules Spring : Config Server, Discovery/Eureka, Gateway,
