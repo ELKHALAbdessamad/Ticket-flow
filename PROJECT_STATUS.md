@@ -1,5 +1,10 @@
 # TicketFlow — État du frontend
 
+## Diagnostic des microservices — 9 décembre 2026
+
+- Au premier relevé, Customer, Gateway, Notification, Payment et Ticket étaient arrêtés (code 255), tandis que Booking démarrait. Un relevé ultérieur montrait les douze conteneurs permanents sains; les endpoints de santé sur les ports 8080 et 8082–8087 répondaient tous 200. `database-init` s’est terminé avec le code 0, comme prévu.
+- Les journaux consultés ne révèlent pas la cause de l’arrêt; elle reste indéterminée. Aucun redémarrage manuel ni changement de configuration ou de volume n’a été effectué pendant ce diagnostic.
+
 ## Catalogue public
 
 - Identité visuelle prune et magenta, visuel WebP local de 33 Ko, mise en page responsive.
@@ -209,6 +214,64 @@
 - Navigation clavier et accessibilité à tester
 
 Le module authentification est **configuré et prêt** pour validation navigateur finale.
+
+---
+
+## Sprint CUSTOMER — 10 décembre 2026
+
+### ✅ Développement finalisé (30 min)
+- **Pages** : `/reservations` et `/billets` créées
+- **Services** : `BookingService` et `TicketService` avec endpoints `/customer/me`
+- **Modèles** : `Booking` et `Ticket` avec statuts
+- **Build** : ✅ 345.80 kB (96.20 kB transfert)
+- **Tests** : ✅ 6/6 ChromeHeadless réussis
+- **Design** : Prune/magenta, responsive, cartes modernes
+
+### ⚠️ Backend requis
+- `GET /api/v1/bookings/customer/me` → Booking[]
+- `GET /api/v1/tickets/customer/me` → Ticket[]
+
+**Frontend prêt**, backend à implémenter.
+
+---
+
+## Sprint 2 — 10 décembre 2026 (13h00-13h30)
+
+### ⚠️ Backend CUSTOMER - Bloqué
+Structure backend différente de supposée, nécessite refactoring :
+- Ajouter `customerEmail` dans entities
+- Créer repositories `findByCustomerEmail()`
+- Implémenter endpoints `/customer/me` avec Principal
+
+**Frontend prêt**, backend à implémenter.
+
+---
+
+## Sprint 3 — ORGANIZER — 10 décembre 2026 (13h40-14h10)
+
+### ✅ Développement finalisé (30 min)
+- **Layout** : Sidebar responsive avec navigation ORGANIZER
+- **Dashboard** : `/organisateur` avec statistiques
+- **Liste événements** : `/organisateur/evenements` avec recherche/filtres
+- **Build** : ✅ Réussi avec warnings CSS acceptables
+- **Tests** : ✅ 6/6 ChromeHeadless réussis
+- **Design** : Prune/magenta, layout pro, responsive
+
+### 📋 Pages créées
+1. `OrganizerLayoutComponent` - Layout sidebar + header
+2. `OrganizerDashboardComponent` - Tableau de bord
+3. `EventListComponent` - Liste événements avec filtres
+
+### ⚠️ Fonctionnalités non implémentées (manque temps)
+- Formulaire création/modification événement
+- Statistiques détaillées (revenus, billets vendus)
+- Gestion réservations organisateur
+
+**Raison** : Focus sur structure et layout dans temps imparti.
+
+**Travail restant** : Formulaire CRUD événements (2h), stats avancées (1h).
+
+**Détails** : Voir `HANDOVER.md` pour transmission binôme.
 
 ## Audit de l'état réel — 5 décembre 2026 (lecture du dépôt)
 

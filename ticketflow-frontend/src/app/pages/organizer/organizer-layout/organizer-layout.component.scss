@@ -1,0 +1,154 @@
+.organizer-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f9f2f8;
+}
+
+.sidebar {
+  width: 260px;
+  background: white;
+  border-right: 1px solid #e6d5e3;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 100vh;
+  z-index: 100;
+  transition: transform 0.3s ease;
+
+  @media (max-width: 768px) {
+    transform: translateX(-100%);
+    box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+    
+    &.open {
+      transform: translateX(0);
+    }
+  }
+}
+
+.sidebar-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e6d5e3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 850;
+    color: #93216b;
+  }
+
+  .close-btn {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 2rem;
+    color: #604b64;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    
+    @media (max-width: 768px) {
+      display: block;
+    }
+  }
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 1rem 0;
+
+  hr {
+    margin: 1rem 0;
+    border: none;
+    border-top: 1px solid #e6d5e3;
+  }
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  color: #25152b;
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.2s;
+
+  .icon {
+    font-size: 1.25rem;
+  }
+
+  &:hover {
+    background: #f9f2f8;
+    color: #93216b;
+  }
+
+  &.active {
+    background: linear-gradient(90deg, #f9f2f8 0%, transparent 100%);
+    color: #93216b;
+    border-left: 3px solid #93216b;
+  }
+
+  &.secondary {
+    color: #604b64;
+    font-weight: 500;
+  }
+}
+
+.content-wrapper {
+  flex: 1;
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+
+  @media (max-width: 768px) {
+    margin-left: 0;
+  }
+}
+
+.organizer-header {
+  background: white;
+  border-bottom: 1px solid #e6d5e3;
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #93216b;
+  cursor: pointer;
+  padding: 0.5rem;
+
+  @media (max-width: 768px) {
+    display: block;
+  }
+}
+
+.user-info {
+  font-weight: 600;
+  color: #25152b;
+}
+
+.organizer-content {
+  flex: 1;
+  padding: 2rem;
+}
+
+@media (max-width: 768px) {
+  .organizer-content {
+    padding: 1rem;
+  }
+}

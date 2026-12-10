@@ -1,0 +1,50 @@
+<div class="dashboard">
+  <header class="dashboard-header">
+    <h1>Tableau de bord</h1>
+    <a routerLink="/organisateur/evenements/nouveau" class="btn-primary">
+      ➕ Créer un événement
+    </a>
+  </header>
+
+  <div *ngIf="loading" class="loading-state">
+    <p>Chargement des statistiques...</p>
+  </div>
+
+  <div *ngIf="error" class="error-state">
+    <p>{{ error }}</p>
+  </div>
+
+  <div *ngIf="!loading && !error" class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.totalEvents }}</div>
+      <div class="stat-label">Événements totaux</div>
+    </div>
+    
+    <div class="stat-card featured">
+      <div class="stat-value">{{ stats.publishedEvents }}</div>
+      <div class="stat-label">Événements publiés</div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.draftEvents }}</div>
+      <div class="stat-label">Brouillons</div>
+    </div>
+  </div>
+
+  <div class="quick-actions">
+    <h2>Actions rapides</h2>
+    <div class="actions-grid">
+      <a routerLink="/organisateur/evenements" class="action-card">
+        <span class="action-icon">🎫</span>
+        <h3>Mes événements</h3>
+        <p>Gérer vos événements existants</p>
+      </a>
+      
+      <a routerLink="/organisateur/evenements/nouveau" class="action-card">
+        <span class="action-icon">➕</span>
+        <h3>Créer un événement</h3>
+        <p>Publier un nouvel événement</p>
+      </a>
+    </div>
+  </div>
+</div>
