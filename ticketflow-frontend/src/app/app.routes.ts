@@ -27,6 +27,15 @@ export const routes: Routes = [
   { path: 'compte', title: 'Mon compte | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/account/account.component').then(module => module.AccountComponent) },
   { path: 'reservations', title: 'Mes réservations | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/bookings/bookings.component').then(m => m.BookingsComponent) },
   { path: 'billets', title: 'Mes billets | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/tickets/tickets.component').then(m => m.TicketsComponent) },
+  { 
+    path: 'organisateur', 
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/organizer/organizer-layout/organizer-layout.component').then(m => m.OrganizerLayoutComponent),
+    children: [
+      { path: '', loadComponent: () => import('./pages/organizer/dashboard/organizer-dashboard.component').then(m => m.OrganizerDashboardComponent) },
+      { path: 'evenements', loadComponent: () => import('./pages/organizer/event-list/event-list.component').then(m => m.EventListComponent) },
+    ]
+  },
   { ...accessRoute('checkout', checkout), canActivate: [authGuard] },
   { ...accessRoute('billets', {
     title: 'Mes billets',

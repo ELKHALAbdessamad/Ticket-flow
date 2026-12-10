@@ -1,0 +1,51 @@
+<div class="event-list">
+  <header class="list-header">
+    <h1>Mes événements</h1>
+    <a routerLink="/organisateur/evenements/nouveau" class="btn-primary">➕ Créer</a>
+  </header>
+
+  <div class="search-filters">
+    <input 
+      type="search" 
+      placeholder="Rechercher un événement..." 
+      [(ngModel)]="searchKeyword"
+      (input)="onSearch()"
+      class="search-input">
+    
+    <select [(ngModel)]="statusFilter" (change)="onFilterChange()" class="filter-select">
+      <option value="">Tous les statuts</option>
+      <option value="DRAFT">Brouillon</option>
+      <option value="PUBLISHED">Publié</option>
+      <option value="CLOSED">Fermé</option>
+    </select>
+  </div>
+
+  <div *ngIf="loading" class="loading-state">Chargement...</div>
+  <div *ngIf="error" class="error-state">{{ error }}</div>
+
+  <div *ngIf="!loading && !error && events.length === 0" class="empty-state">
+    <p>Aucun événement trouvé.</p>
+    <a routerLink="/organisateur/evenements/nouveau" class="btn-primary">Créer votre premier événement</a>
+  </div>
+
+  <div *ngIf="!loading && !error && events.length > 0" class="events-grid">
+    <div *ngFor="let event of events" class="event-card">
+      <div class="event-status" [class]="'status-' + event.status.toLowerCase()">
+        {{ getStatusLabel(event.status) }}
+      </div>
+      
+      <h3 class="event-title">{{ event.title }}</h3>
+      <p class="event-date">{{ formatDate(event.startDateTime) }}</p>
+      <p class="event-venue">{{ event.venue.name }}</p>
+      
+      <div class="event-actions">
+        <a [routerLink]="['/organisateur/evenements', event.id, 'modifier']" class="btn-secondary">
+          ✏️ Modifier
+        </a>
+        <a [routerLink]="['/events', event.id]" class="btn-link">
+          👁️ Voir
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

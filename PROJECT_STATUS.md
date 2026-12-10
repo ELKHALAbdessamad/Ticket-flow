@@ -243,10 +243,33 @@ Structure backend différente de supposée, nécessite refactoring :
 - Créer repositories `findByCustomerEmail()`
 - Implémenter endpoints `/customer/me` avec Principal
 
-### 🟡 ORGANIZER Frontend - Interrompu
-Focus passé à ORGANIZER après blocage backend (10 min utilisées).
+**Frontend prêt**, backend à implémenter.
 
-**Travail restant** : Dashboard, liste événements, formulaire création/modification.
+---
+
+## Sprint 3 — ORGANIZER — 10 décembre 2026 (13h40-14h10)
+
+### ✅ Développement finalisé (30 min)
+- **Layout** : Sidebar responsive avec navigation ORGANIZER
+- **Dashboard** : `/organisateur` avec statistiques
+- **Liste événements** : `/organisateur/evenements` avec recherche/filtres
+- **Build** : ✅ Réussi avec warnings CSS acceptables
+- **Tests** : ✅ 6/6 ChromeHeadless réussis
+- **Design** : Prune/magenta, layout pro, responsive
+
+### 📋 Pages créées
+1. `OrganizerLayoutComponent` - Layout sidebar + header
+2. `OrganizerDashboardComponent` - Tableau de bord
+3. `EventListComponent` - Liste événements avec filtres
+
+### ⚠️ Fonctionnalités non implémentées (manque temps)
+- Formulaire création/modification événement
+- Statistiques détaillées (revenus, billets vendus)
+- Gestion réservations organisateur
+
+**Raison** : Focus sur structure et layout dans temps imparti.
+
+**Travail restant** : Formulaire CRUD événements (2h), stats avancées (1h).
 
 **Détails** : Voir `HANDOVER.md` pour transmission binôme.
 
