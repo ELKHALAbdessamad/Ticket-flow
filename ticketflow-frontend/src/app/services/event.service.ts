@@ -83,6 +83,40 @@ export class EventService {
     return this.http.get<PageResponse<Event>>(`${this.apiUrl}/events`, { params });
   }
 
+  // Admin CRUD for categories
+  createCategory(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/categories`, payload);
+  }
+
+  updateCategory(id: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/categories/${id}`, payload);
+  }
+
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/categories/${id}`);
+  }
+
+  // Admin CRUD for venues
+  createVenue(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/venues`, payload);
+  }
+
+  updateVenue(id: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/venues/${id}`, payload);
+  }
+
+  deleteVenue(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/venues/${id}`);
+  }
+
+  // Admin: Get all events (including drafts/closed)
+  getAdminAllEvents(page = 0, size = 100): Observable<PageResponse<Event>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<PageResponse<Event>>(`${this.apiUrl}/admin/events`, { params });
+  }
+
   private toInstant(date: string, endOfDay = false): string {
     const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
     return new Date(`${date}${time}`).toISOString();
