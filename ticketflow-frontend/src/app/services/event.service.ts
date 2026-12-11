@@ -58,6 +58,23 @@ export class EventService {
     return this.http.get<PageResponse<Event>>(`${this.apiUrl}/events/organizer/me`, { params });
   }
 
+  // Ticket Tier operations
+  createTicketTier(eventId: number, payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/events/${eventId}/ticket-tiers`, payload);
+  }
+
+  updateTicketTier(tierId: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/ticket-tiers/${tierId}`, payload);
+  }
+
+  deleteTicketTier(tierId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/ticket-tiers/${tierId}`);
+  }
+
+  getTicketTiers(eventId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/events/${eventId}/ticket-tiers`);
+  }
+
   private toInstant(date: string, endOfDay = false): string {
     const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
     return new Date(`${date}${time}`).toISOString();

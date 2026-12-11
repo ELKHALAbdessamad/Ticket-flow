@@ -23,6 +23,15 @@
   margin-bottom: 1.5rem;
 }
 
+.warning-message {
+  background: #fef3cd;
+  border: 1px solid #ffc107;
+  color: #856404;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
 .loading-state {
   text-align: center;
   padding: 4rem 2rem;
@@ -48,6 +57,31 @@
   border-radius: 12px;
   padding: 2rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.form-section {
+  margin-bottom: 3rem;
+
+  h2 {
+    color: #93216b;
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #ffa3dc;
+  }
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  h2 {
+    margin: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
 }
 
 .form-group {
@@ -87,7 +121,7 @@
 
   textarea {
     resize: vertical;
-    min-height: 120px;
+    min-height: 100px;
   }
 
   .helper-text {
@@ -103,6 +137,16 @@
     font-size: 0.875rem;
     color: #c33;
   }
+
+  .capacity-info {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: #666;
+    background: #f9f4f7;
+    padding: 0.5rem;
+    border-radius: 4px;
+  }
 }
 
 .form-row {
@@ -113,6 +157,78 @@
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
+}
+
+/* Ticket Tiers Styles */
+.ticket-tiers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.ticket-tier-card {
+  background: #f9f4f7;
+  border: 2px solid #ffa3dc;
+  border-radius: 12px;
+  padding: 1.5rem;
+  position: relative;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #ffa3dc;
+
+  h3 {
+    margin: 0;
+    color: #93216b;
+    font-size: 1.1rem;
+  }
+}
+
+.btn-add,
+.btn-remove {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  background: white;
+}
+
+.btn-add {
+  background: #93216b;
+  color: white;
+  padding: 0.75rem 1.5rem;
+
+  &:hover {
+    background: #7a1a58;
+  }
+}
+
+.btn-remove {
+  background: #fee;
+  color: #c33;
+  padding: 0.5rem 0.75rem;
+  min-width: 2rem;
+
+  &:hover {
+    background: #fcc;
+  }
+}
+
+.empty-message {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+  font-style: italic;
+  background: #fafafa;
+  border-radius: 8px;
 }
 
 .form-actions {
@@ -163,3 +279,4 @@
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
+

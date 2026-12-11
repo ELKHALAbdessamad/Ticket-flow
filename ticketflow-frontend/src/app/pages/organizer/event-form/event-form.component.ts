@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormArray } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EventService } from '../../../services/event.service';
 
@@ -40,7 +40,8 @@ export class EventFormComponent implements OnInit {
       venueId: ['', Validators.required],
       categoryId: ['', Validators.required],
       capacity: ['', [Validators.required, Validators.min(1)]],
-      imageUrl: ['']
+      imageUrl: [''],
+      ticketTiers: this.fb.array([])
     });
 
     this.loadVenues();
@@ -48,7 +49,51 @@ export class EventFormComponent implements OnInit {
 
     if (this.isEditMode && this.eventId) {
       this.loadEvent(this.eventId);
+    } else {
+      // Add one empty tier by default for new events
+      this.addTicketTier();
     }
+  }
+
+  get ticketTiers(): FormArray {
+    return this.eventForm.get('ticketTiers') as FormArray;
+  }
+
+  createTicketTierForm(tier?: any): FormGroup {
+    return this.fb.group({
+      id: [tier?.id || null],
+      name: [tier?.name || '', [Validators.required, Validators.maxLength(50)]],
+      description: [tier?.description || '', Validators.maxLength(500)],
+      price: [tier?.price || '', [Validators.required, Validators.min(0)]],
+      quantity: [tier?.quantity || '', [Validators.required, Validators.min(1)]],
+      salesStartDate: [tier ? this.toDatetimeLocal(tier.salesStartDate) : '', Validators.required],
+      salesEndDate: [tier ? this.toDatetimeLocal(tier.salesEndDate) : '', Validators.required]
+    });
+  }
+
+  addTicketTier() {
+    this.ticketTiers.push(this.createTicketTierForm());
+  }
+
+  removeTicketTier(index: number) {
+    this.ticketTiers.removeAt(index);
+  }
+
+  getTotalTicketCapacity(): number {
+    let total = 0;
+    for (let i = 0; i < this.ticketTiers.length; i++) {
+      const quantity = this.ticketTiers.at(i).get('quantity')?.value;
+      if (quantity) {
+        total += parseInt(quantity, 10);
+      }
+    }
+    return total;
+  }
+
+  validateCapacity(): boolean {
+    const eventCapacity = parseInt(this.eventForm.get('capacity')?.value || '0', 10);
+    const totalTierCapacity = this.getTotalTicketCapacity();
+    return totalTierCapacity <= eventCapacity;
   }
 
   loadVenues() {
@@ -91,6 +136,17 @@ export class EventFormComponent implements OnInit {
           capacity: event.capacity,
           imageUrl: event.imageUrl
         });
+        
+        // Load existing ticket tiers
+        this.ticketTiers.clear();
+        if (event.ticketTiers && event.ticketTiers.length > 0) {
+          event.ticketTiers.forEach((tier: any) => {
+            this.ticketTiers.push(this.createTicketTierForm(tier));
+          });
+        } else {
+          this.addTicketTier(); // Add at least one empty tier
+        }
+        
         this.loading = false;
       },
       error: (err) => {
@@ -106,27 +162,92 @@ export class EventFormComponent implements OnInit {
       return;
     }
 
+    // Validate capacity constraint
+    if (!this.validateCapacity()) {
+      this.error = `La capacité totale des catégories (${this.getTotalTicketCapacity()}) ne peut pas dépasser la capacité de l'événement (${this.eventForm.get('capacity')?.value})`;
+      return;
+    }
+
+    // Validate at least one ticket tier
+    if (this.ticketTiers.length === 0) {
+      this.error = 'Au moins une catégorie de billet est requise';
+      return;
+    }
+
     this.loading = true;
     this.error = null;
 
     const formValue = this.eventForm.value;
     const payload = {
-      ...formValue,
+      title: formValue.title,
+      description: formValue.description,
       startDateTime: new Date(formValue.startDateTime).toISOString(),
-      endDateTime: new Date(formValue.endDateTime).toISOString()
+      endDateTime: new Date(formValue.endDateTime).toISOString(),
+      venueId: formValue.venueId,
+      categoryId: formValue.categoryId,
+      capacity: formValue.capacity,
+      imageUrl: formValue.imageUrl
     };
 
-    const request = this.isEditMode && this.eventId
+    // First create/update the event
+    const eventRequest = this.isEditMode && this.eventId
       ? this.eventService.updateEvent(this.eventId, payload)
       : this.eventService.createEvent(payload);
 
-    request.subscribe({
-      next: () => {
-        this.router.navigate(['/organisateur/evenements']);
+    eventRequest.subscribe({
+      next: (event) => {
+        const eventIdToUse = this.eventId || event.id;
+        
+        // Handle ticket tiers
+        this.saveTicketTiers(eventIdToUse, formValue.ticketTiers).then(() => {
+          this.router.navigate(['/organisateur/evenements']);
+        }).catch((err) => {
+          this.error = 'Erreur lors de l\'enregistrement des catégories de billets';
+          this.loading = false;
+        });
       },
       error: (err) => {
         this.error = err.error?.message || 'Erreur lors de l\'enregistrement';
         this.loading = false;
+      }
+    });
+  }
+
+  private saveTicketTiers(eventId: number, tiers: any[]): Promise<void> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const promises = [];
+        
+        for (const tier of tiers) {
+          if (tier.name && tier.price !== null && tier.price !== '' && tier.quantity) {
+            const tierPayload = {
+              name: tier.name,
+              description: tier.description || '',
+              price: parseFloat(tier.price),
+              quantity: parseInt(tier.quantity, 10),
+              salesStartDate: new Date(tier.salesStartDate).toISOString(),
+              salesEndDate: new Date(tier.salesEndDate).toISOString()
+            };
+            
+            if (tier.id) {
+              // Update existing tier
+              promises.push(
+                this.eventService.updateTicketTier(tier.id, tierPayload).toPromise()
+              );
+            } else {
+              // Create new tier
+              promises.push(
+                this.eventService.createTicketTier(eventId, tierPayload).toPromise()
+              );
+            }
+          }
+        }
+        
+        // Wait for all tier operations to complete
+        await Promise.all(promises);
+        resolve();
+      } catch (err) {
+        reject(err);
       }
     });
   }
