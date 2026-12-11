@@ -13,7 +13,7 @@ class EventTest {
         return new Event("Concert", "Live event", Instant.now().plusSeconds(3600),
                 Instant.now().plusSeconds(7200), null,
                 new Venue("Hall", "1 Main Street", "Rabat", "Morocco", null, 100),
-                new Category("Music", null), 80);
+                new Category("Music", null), 80, 1L);
     }
 
     @Test

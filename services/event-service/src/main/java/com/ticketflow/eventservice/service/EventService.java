@@ -12,6 +12,7 @@ import com.ticketflow.eventservice.repos.CategoryRepo;
 import com.ticketflow.eventservice.repos.EventRepo;
 import com.ticketflow.eventservice.repos.TicketTierRepo;
 import com.ticketflow.eventservice.repos.VenueRepo;
+import com.ticketflow.eventservice.security.AuthorizationService;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,23 +35,26 @@ public class EventService {
     private final VenueRepo venueRepo;
     private final CategoryRepo categoryRepo;
     private final TicketTierRepo ticketTierRepo;
+    private final AuthorizationService authorizationService;
 
     public EventService(EventRepo eventRepo, VenueRepo venueRepo, CategoryRepo categoryRepo,
-                        TicketTierRepo ticketTierRepo) {
+                        TicketTierRepo ticketTierRepo, AuthorizationService authorizationService) {
         this.eventRepo = eventRepo;
         this.venueRepo = venueRepo;
         this.categoryRepo = categoryRepo;
         this.ticketTierRepo = ticketTierRepo;
+        this.authorizationService = authorizationService;
     }
 
     public Event create(EventRequest request) {
         validateDates(request.startDateTime(), request.endDateTime());
+        Long currentUserId = authorizationService.getCurrentUserId();
         Venue venue = getVenue(request.venueId());
         Category category = getCategory(request.categoryId());
         validateCapacity(request.capacity(), venue);
         return eventRepo.save(new Event(request.title().trim(), request.description().trim(),
                 request.startDateTime(), request.endDateTime(), request.imageUrl(),
-                venue, category, request.capacity()));
+                venue, category, request.capacity(), currentUserId));
     }
 
     @Transactional(readOnly = true)
@@ -61,8 +65,11 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public Event getForManagement(Long id) {
-        return eventRepo.findWithDetailsById(id)
+        Event event = eventRepo.findWithDetailsById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Event", id));
+        authorizationService.requireCanManageEvent(event.getOwnerId(), 
+            "You do not have permission to manage this event");
+        return event;
     }
 
     @Transactional(readOnly = true)

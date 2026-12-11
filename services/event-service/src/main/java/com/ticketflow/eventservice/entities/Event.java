@@ -60,6 +60,9 @@ public class Event {
     private int capacity;
 
     @Column(nullable = false, updatable = false)
+    private Long ownerId;
+
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(nullable = false)
@@ -69,7 +72,7 @@ public class Event {
     }
 
     public Event(String title, String description, Instant startDateTime, Instant endDateTime,
-                 String imageUrl, Venue venue, Category category, int capacity) {
+                 String imageUrl, Venue venue, Category category, int capacity, Long ownerId) {
         this.title = title;
         this.description = description;
         this.startDateTime = startDateTime;
@@ -78,6 +81,7 @@ public class Event {
         this.venue = venue;
         this.category = category;
         this.capacity = capacity;
+        this.ownerId = ownerId;
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
     }
@@ -149,6 +153,7 @@ public class Event {
     public Category getCategory() { return category; }
     public List<TicketTier> getTicketTiers() { return ticketTiers; }
     public int getCapacity() { return capacity; }
+    public Long getOwnerId() { return ownerId; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
