@@ -22,6 +22,11 @@ export class EventFormComponent implements OnInit {
   eventId: number | null = null;
   loading = false;
   error: string | null = null;
+  
+  venues: any[] = [];
+  categories: any[] = [];
+  loadingVenues = false;
+  loadingCategories = false;
 
   ngOnInit() {
     this.eventId = this.route.snapshot.params['id'] ? +this.route.snapshot.params['id'] : null;
@@ -38,9 +43,38 @@ export class EventFormComponent implements OnInit {
       imageUrl: ['']
     });
 
+    this.loadVenues();
+    this.loadCategories();
+
     if (this.isEditMode && this.eventId) {
       this.loadEvent(this.eventId);
     }
+  }
+
+  loadVenues() {
+    this.loadingVenues = true;
+    this.eventService.getVenues().subscribe({
+      next: (venues) => {
+        this.venues = venues;
+        this.loadingVenues = false;
+      },
+      error: () => {
+        this.loadingVenues = false;
+      }
+    });
+  }
+
+  loadCategories() {
+    this.loadingCategories = true;
+    this.eventService.getCategories().subscribe({
+      next: (categories) => {
+        this.categories = categories;
+        this.loadingCategories = false;
+      },
+      error: () => {
+        this.loadingCategories = false;
+      }
+    });
   }
 
   loadEvent(id: number) {
