@@ -75,6 +75,14 @@ export class EventService {
     return this.http.get<any[]>(`${this.apiUrl}/events/${eventId}/ticket-tiers`);
   }
 
+  // Admin: Get all events (public endpoint, returns published events)
+  getAllEvents(page = 0, size = 100): Observable<PageResponse<Event>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<PageResponse<Event>>(`${this.apiUrl}/events`, { params });
+  }
+
   private toInstant(date: string, endOfDay = false): string {
     const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
     return new Date(`${date}${time}`).toISOString();
