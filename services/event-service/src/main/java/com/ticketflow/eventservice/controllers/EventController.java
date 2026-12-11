@@ -126,50 +126,37 @@ public class EventController {
 
     @PutMapping("/events/{id}")
     public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request, Principal principal) {
-        // For ORGANIZER: verify ownership
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.update(id, request, organizerId));
-        }
-        // For ADMIN or internal: allow without ownership check
-        return EventResponse.from(eventService.update(id, request));
+        // Always require authentication (no null Principal bypass)
+        Long organizerId = extractOrganizerId(principal);
+        return EventResponse.from(eventService.update(id, request, organizerId));
     }
 
     @DeleteMapping("/events/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            eventService.delete(id, organizerId);
-        } else {
-            eventService.delete(id);
-        }
+        // Always require authentication
+        Long organizerId = extractOrganizerId(principal);
+        eventService.delete(id, organizerId);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/events/{id}/publish")
     public EventResponse publish(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.publish(id, organizerId));
-        }
-        return EventResponse.from(eventService.publish(id));
+        // Always require authentication
+        Long organizerId = extractOrganizerId(principal);
+        return EventResponse.from(eventService.publish(id, organizerId));
     }
 
     @PatchMapping("/events/{id}/close")
     public EventResponse close(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.close(id, organizerId));
-        }
-        return EventResponse.from(eventService.close(id));
+        // Always require authentication
+        Long organizerId = extractOrganizerId(principal);
+        return EventResponse.from(eventService.close(id, organizerId));
     }
 
     @PatchMapping("/events/{id}/cancel")
     public EventResponse cancel(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.cancel(id, organizerId));
-        }
-        return EventResponse.from(eventService.cancel(id));
+        // Always require authentication
+        Long organizerId = extractOrganizerId(principal);
+        return EventResponse.from(eventService.cancel(id, organizerId));
     }
 }
