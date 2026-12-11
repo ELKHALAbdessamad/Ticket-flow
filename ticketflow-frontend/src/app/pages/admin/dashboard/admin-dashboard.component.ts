@@ -44,8 +44,8 @@ export class AdminDashboardComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    // Load all events (global view)
-    this.eventService.getAllEvents(0, 1000).subscribe({
+    // Load all events (global view, using admin endpoint)
+    this.eventService.getAdminAllEvents(0, 1000).subscribe({
       next: (page) => {
         const events = page.content || [];
         this.totalEvents = page.totalElements || events.length;

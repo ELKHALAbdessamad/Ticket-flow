@@ -42,6 +42,7 @@ $white: #fff;
 
 .loading-state,
 .error-state,
+.success-state,
 .empty-state {
   text-align: center;
   padding: 2rem;
@@ -53,6 +54,12 @@ $white: #fff;
 .error-state {
   color: #f44336;
   background: rgba(244, 67, 54, 0.05);
+}
+
+.success-state {
+  color: #4caf50;
+  background: rgba(76, 175, 80, 0.05);
+  border-left: 4px solid #4caf50;
 }
 
 .table-wrapper {

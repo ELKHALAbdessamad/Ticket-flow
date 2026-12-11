@@ -5,6 +5,9 @@
     <button (click)="openForm()" class="add-btn">+ Ajouter une catégorie</button>
   </div>
 
+  <!-- Success Message -->
+  <div *ngIf="successMessage" class="success-state">{{ successMessage }}</div>
+
   <!-- Loading -->
   <div *ngIf="loading" class="loading-state">Chargement...</div>
 
@@ -33,9 +36,9 @@
         </div>
 
         <div class="form-actions">
-          <button type="button" (click)="closeForm()" class="cancel-btn">Annuler</button>
-          <button type="submit" [disabled]="!formData.valid" class="submit-btn">
-            {{ editingId ? 'Modifier' : 'Créer' }}
+          <button type="button" (click)="closeForm()" class="cancel-btn" [disabled]="submitting">Annuler</button>
+          <button type="submit" [disabled]="!formData.valid || submitting" class="submit-btn">
+            {{ submitting ? 'En cours...' : (editingId ? 'Modifier' : 'Créer') }}
           </button>
         </div>
       </form>
@@ -58,7 +61,7 @@
           <td class="description">{{ category.description || '-' }}</td>
           <td class="actions">
             <button (click)="openForm(category)" class="btn-edit">✏️ Modifier</button>
-            <button (click)="deleteCategory(category.id)" class="btn-delete">🗑️ Supprimer</button>
+            <button (click)="deleteCategory(category.id, category.name)" class="btn-delete">🗑️ Supprimer</button>
           </td>
         </tr>
       </tbody>

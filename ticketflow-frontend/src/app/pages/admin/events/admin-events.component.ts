@@ -31,16 +31,18 @@ export class AdminEventsComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    this.eventService.getAllEvents(page, this.pageSize).subscribe({
+    // Use admin endpoint to get all events (all statuses)
+    this.eventService.getAdminAllEvents(page, this.pageSize).subscribe({
       next: (page) => {
         this.events = page.content || [];
         this.totalElements = page.totalElements || 0;
         this.currentPage = page.number || 0;
         this.loading = false;
       },
-      error: () => {
+      error: (err) => {
         this.error = 'Erreur lors du chargement des événements';
         this.loading = false;
+        console.error(err);
       }
     });
   }

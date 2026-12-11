@@ -5,6 +5,9 @@
     <button (click)="openForm()" class="add-btn">+ Ajouter un lieu</button>
   </div>
 
+  <!-- Success Message -->
+  <div *ngIf="successMessage" class="success-state">{{ successMessage }}</div>
+
   <!-- Loading -->
   <div *ngIf="loading" class="loading-state">Chargement...</div>
 
@@ -20,7 +23,7 @@
           <label>Nom *</label>
           <input type="text" formControlName="name" placeholder="Ex: Salle Zenith">
           <span class="error" *ngIf="formData.get('name')?.invalid && formData.get('name')?.touched">
-            Requis (2-100 caractères)
+            Requis (2-150 caractères)
           </span>
         </div>
 
@@ -41,6 +44,11 @@
         </div>
 
         <div class="form-group">
+          <label>Pays</label>
+          <input type="text" formControlName="country" placeholder="Maroc">
+        </div>
+
+        <div class="form-group">
           <label>Capacité *</label>
           <input type="number" formControlName="capacity" placeholder="Ex: 500" min="1">
           <span class="error" *ngIf="formData.get('capacity')?.invalid && formData.get('capacity')?.touched">
@@ -48,10 +56,15 @@
           </span>
         </div>
 
+        <div class="form-group">
+          <label>Description</label>
+          <textarea formControlName="description" placeholder="Description du lieu" rows="3"></textarea>
+        </div>
+
         <div class="form-actions">
-          <button type="button" (click)="closeForm()" class="cancel-btn">Annuler</button>
-          <button type="submit" [disabled]="!formData.valid" class="submit-btn">
-            {{ editingId ? 'Modifier' : 'Créer' }}
+          <button type="button" (click)="closeForm()" class="cancel-btn" [disabled]="submitting">Annuler</button>
+          <button type="submit" [disabled]="!formData.valid || submitting" class="submit-btn">
+            {{ submitting ? 'En cours...' : (editingId ? 'Modifier' : 'Créer') }}
           </button>
         </div>
       </form>
@@ -78,7 +91,7 @@
           <td class="capacity">{{ venue.capacity }}</td>
           <td class="actions">
             <button (click)="openForm(venue)" class="btn-edit">✏️ Modifier</button>
-            <button (click)="deleteVenue(venue.id)" class="btn-delete">🗑️ Supprimer</button>
+            <button (click)="deleteVenue(venue.id, venue.name)" class="btn-delete">🗑️ Supprimer</button>
           </td>
         </tr>
       </tbody>
