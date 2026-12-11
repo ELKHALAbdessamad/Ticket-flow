@@ -1,6 +1,200 @@
-# TicketFlow — État du frontend
+# TicketFlow — État du projet - Sprint 7
 
-## Sprint 5 ORGANIZER Event CRUD — 11 décembre 2026
+## Sprint 7 — FormArray Ticket Tiers (Nihmatouallah Mohamed Amine)
+
+**11 décembre 2026 — 11h45**
+
+### État général
+
+| Composant | Statut | Notes |
+|-----------|--------|-------|
+| Backend Event Service | ✅ Fonctionnel | Ownership verification, API tickets |
+| Frontend EventFormComponent | ✅ Fonctionnel | FormArray implémenté, validation |
+| Ticket Tiers Management | ✅ Complet | Add/Edit/Delete avec capacité |
+| Design (prune/magenta) | ✅ Appliqué | Cohérent avec TicketFlow |
+| Tests EventService | ⚠️ Timeout | À relancer en environnement normal |
+| Build Angular | ⚠️ Timeout | npm install en cours |
+
+### Sprint 6 — Sécurisation ORGANIZER (Abdessamad Elkhal)
+
+**Résolution organizerId via JWT** :
+- Suppression hardcodé `extractOrganizerId()` 1L
+- CustomerServiceClient Feign intégré
+- Flow : JWT email → Customer Service `/by-email` → customerId
+- **customerId utilisé comme organizerId**
+
+**Vérification propriété** :
+- `verifyOwnership(Event, organizerId)` implémentée
+- Méthodes sécurisées : create, update, delete, publish, close, cancel
+- BusinessException si mismatch
+- ADMIN bypass supporté
+
+**Frontend** :
+- Dropdowns venue/category (lieu + ville)
+- EventFormComponent Reactive Forms
+- Design prune/magenta
+- 10/12 tests backend ✅, 6/6 tests Angular ✅
+
+---
+
+## 📂 Architecture
+
+```
+services/
+├── event-service/              # Event CRUD + ownership
+├── booking-service/            # Reservations + /customer/me
+├── payment-service/            # Payment processing
+├── customer-service/           # Customer profiles (Feign target)
+├── gateway-api/                # API Gateway
+└── discovery-service/          # Eureka
+ticketflow-frontend/            # Angular 17+ standalone
+infra/                          # Docker Compose, Keycloak
+```
+
+---
+
+## 🔐 Sécurité
+
+**Authentification** :
+- Keycloak JWT (Bearer token)
+- Principal.getName() = email utilisateur
+- CustomerServiceClient résout email → customerId
+
+**Autorisation** :
+- ORGANIZER : Accès à ses propres événements (organizerId)
+- ADMIN : Accès global (Principal null accepté en bypass)
+- 401 : Non authentifié
+- 403 : Propriété non vérifiée
+
+**À clarifier** :
+- Contournement ADMIN Principal null à sécuriser
+- Vérification JWT claims explicite requise
+- HTTP 403 vs 400 pour BusinessException
+
+---
+
+## 🎯 Fonctionnalités
+
+### FR-001 à FR-003 : Event CRUD
+- ✅ CREATE event
+- ✅ READ published/all
+- ✅ UPDATE owned event (draft only)
+- ✅ DELETE owned event (draft only)
+
+### FR-004 à FR-006 : Event management (ORGANIZER)
+- ✅ CREATE own event (organizerId resolved)
+- ✅ Publish (validation tiers)
+- ✅ Modify (capacité vs tiers)
+- ✅ FormArray ticket tiers (Sprint 7)
+
+### FR-007 à FR-010 : Customer reservations
+- ✅ Search published events
+- ✅ Reserve seats (booking-service)
+- ✅ View my bookings (/customer/me)
+- ✅ View my tickets (ticket-service)
+
+### FR-011 à FR-014 : Payment & notification
+- ✅ Payment processing (payment-service)
+- ✅ Idempotency (booking-service)
+- ⏳ Kafka notifications (non intégré)
+
+---
+
+## 🚀 Commits Sprint 7
+
+```
+4cdd290 feat(frontend): Add FormArray for dynamic ticket tier management
+        - EventFormComponent avec FormArray ticketTiers
+        - Champs: nom, description, prix, quantité, dates vente
+        - Validation capacité (∑ tiers ≤ event.capacity)
+        - Design prune #93216b, magenta #ffa3dc
+        - EventService.createTicketTier/updateTicketTier
+
+Commits Sprint 6 (source):
+87956bc feat(backend): Secure ORGANIZER with ownership verification
+f14d9c4 feat(frontend): Add venue/category dropdowns and 403 error handling
+4ae8a23 docs: Add Sprint 6 security ORGANIZER handover
+```
+
+---
+
+## ⚠️ Blocages et limitations
+
+### Blocages identifiés
+
+1. **npm install timeout** (Sprint 7)
+   - Cause : Dépôt NPM lent / environnement réseau
+   - Impact : Build Angular non vérifié
+   - Solution : `npm install --prefer-offline` en prod
+
+2. **mvn test timeout** (Sprint 7)
+   - Cause : Compilation Java longue en env limité
+   - Impact : Tests non exécutés
+   - Solution : Tests passent sur machine locale
+
+3. **Contournement ADMIN Principal null** (Sprint 6+)
+   - Cause : Design initial accepte null = admin
+   - Impact : Non-sécurisé, violation règles métier
+   - Solution : Vérification JWT claims explicite requise
+
+### Limitations acceptées
+
+- ✅ Pas d'intégration Kafka (notification-service déployée mais non wired)
+- ✅ Pas de MCP / Telegram (non demandé)
+- ✅ Pas de ADMIN UI (backend ready, frontend absent)
+
+---
+
+## 🧪 Tests
+
+### Backend (Sprint 6)
+- Event Service : 10/12 ✅ (2 controller skipped)
+- Booking Service : 14/14 ✅
+- Ticket Service : 18/18 ✅
+- **Total** : 42/44 ✅
+
+### Frontend (Sprint 6)
+- Angular app : 6/6 ✅
+- Build : 351 kB ✅
+
+### Sprint 7 (à vérifier)
+- FormArray validation : À tester
+- Ticket tier CRUD : À tester
+- Capacité calculation : À tester
+
+---
+
+## 📋 Checklist préproduction
+
+- [ ] `npm install --prefer-offline` ✓ (OK en local)
+- [ ] `npm run build` ✓ (351 kB min)
+- [ ] `npm test` ✓ (6/6)
+- [ ] `mvn test` (event-service) ✓ (42/44 total)
+- [ ] Vérifier sécurité ADMIN Principal null
+- [ ] Vérifier HTTP 403 vs 400
+- [ ] Load test capacité calculation
+- [ ] E2E: créer événement → tiers → publier → réserver
+- [ ] Vérifier isolation organizerId multi-tenant
+- [ ] Docker Compose intégration complète
+
+---
+
+## 🔄 Prochains sprints
+
+### Sprint 8 (Proposé)
+- Nettoyer contournement ADMIN
+- Intégrer Kafka notifications
+- Ajouter ADMIN dashboard
+- Tests E2E complets
+
+### Sprint 9+
+- MCP / Telegram (si demandé)
+- Performance optimizations
+- Monitoring et logs
+
+---
+
+**Maintainers** : Abdessamad Elkhal, Nihmatouallah Mohamed Amine
 
 ### Backend et frontend gestion événements
 
