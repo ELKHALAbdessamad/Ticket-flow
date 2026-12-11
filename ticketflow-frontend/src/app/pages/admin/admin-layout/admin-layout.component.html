@@ -1,0 +1,47 @@
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.closed]="!sidebarOpen">
+    <div class="sidebar-header">
+      <h2>Administration</h2>
+      <button class="toggle-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+        {{ sidebarOpen ? '◀' : '▶' }}
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <ul>
+        <li *ngFor="let item of navItems">
+          <a 
+            *ngIf="item.available"
+            [routerLink]="item.route" 
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+            class="nav-link">
+            <span class="icon">{{ item.icon }}</span>
+            <span *ngIf="sidebarOpen" class="label">{{ item.label }}</span>
+          </a>
+          <span 
+            *ngIf="!item.available"
+            class="nav-link disabled"
+            [title]="'Fonctionnalité indisponible'">
+            <span class="icon">{{ item.icon }}</span>
+            <span *ngIf="sidebarOpen" class="label">{{ item.label }}</span>
+            <span *ngIf="sidebarOpen" class="badge">Bientôt</span>
+          </span>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button (click)="backToSite()" class="back-btn" aria-label="Back to site">
+        <span class="icon">🏠</span>
+        <span *ngIf="sidebarOpen">Retour au site</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>
