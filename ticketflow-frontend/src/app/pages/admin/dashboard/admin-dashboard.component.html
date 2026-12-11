@@ -1,0 +1,78 @@
+<div class="admin-dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <h1>Tableau de bord d'administration</h1>
+    <button (click)="refresh()" class="refresh-btn">Actualiser</button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-state">
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="error-state">
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- KPI Grid -->
+  <div *ngIf="!loading && !error && kpiCards.length > 0" class="kpi-grid">
+    <div *ngFor="let card of kpiCards" class="kpi-card" [ngClass]="'color-' + card.color">
+      <div class="kpi-header">
+        <h3>{{ card.label }}</h3>
+      </div>
+      <div class="kpi-value">
+        <span class="value">{{ card.value }}</span>
+        <span *ngIf="card.unit" class="unit">{{ card.unit }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Section -->
+  <div *ngIf="!loading && !error && chartData" class="chart-section">
+    <h2>Répartition des réservations</h2>
+    <div class="chart-container">
+      <div class="chart-bar-container">
+        <div class="chart-bar-wrapper" *ngFor="let item of chartData.values; let i = index">
+          <div class="bar-label">{{ chartData.labels[i] }}</div>
+          <div class="bar-track">
+            <div 
+              class="bar-fill" 
+              [style.width.%]="(item / (chartData.values | slice:0:3 | reduce: (a, b) => a + b)) * 100"
+              [style.backgroundColor]="chartData.colors[i]">
+            </div>
+          </div>
+          <div class="bar-value">{{ item }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div *ngIf="!loading && !error" class="summary-section">
+    <div class="summary-card summary-revenue">
+      <h3>Chiffre d'affaires confirmé</h3>
+      <div class="summary-value">
+        <span>{{ getTotalAmount(confirmedRevenue) }}</span>
+        <span class="currency">MAD</span>
+      </div>
+    </div>
+    <div class="summary-card summary-performance">
+      <h3>Aperçu global</h3>
+      <ul>
+        <li>
+          <span class="label">Clients actifs:</span>
+          <span class="value">{{ totalCustomers }}</span>
+        </li>
+        <li>
+          <span class="label">Billets émis:</span>
+          <span class="value">{{ issuedTickets }}</span>
+        </li>
+        <li>
+          <span class="label">Taux de publication:</span>
+          <span class="value">{{ totalEvents > 0 ? ((publishedEvents / totalEvents) * 100 | number:'1.0-0') : 0 }}%</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
