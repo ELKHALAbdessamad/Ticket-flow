@@ -1,0 +1,258 @@
+$prune: #93216b;
+$magenta: #ffa3dc;
+$light-gray: #f5f5f5;
+$border-color: #e0e0e0;
+$text-primary: #333;
+$text-secondary: #666;
+$white: #fff;
+
+.admin-venues {
+  padding: 2rem;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+
+  h1 {
+    font-size: 1.8rem;
+    color: $prune;
+    margin: 0;
+  }
+
+  .add-btn {
+    padding: 0.6rem 1.2rem;
+    background: $magenta;
+    color: white;
+    border: none;
+    border-radius: 0.4rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: darken($magenta, 10%);
+      transform: translateY(-2px);
+      box-shadow: 0 2px 6px rgba($magenta, 0.3);
+    }
+  }
+}
+
+.loading-state,
+.error-state,
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  background: white;
+  border-radius: 0.5rem;
+  color: $text-secondary;
+}
+
+.error-state {
+  color: #f44336;
+  background: rgba(244, 67, 54, 0.05);
+}
+
+.table-wrapper {
+  background: white;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+
+  .venues-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead {
+      background: $prune;
+      color: white;
+
+      th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+      }
+    }
+
+    tbody {
+      tr {
+        border-bottom: 1px solid $border-color;
+        transition: background 0.2s;
+
+        &:hover {
+          background: rgba($magenta, 0.05);
+        }
+
+        td {
+          padding: 1rem;
+
+          &.name {
+            font-weight: 600;
+            color: $prune;
+          }
+
+          &.actions {
+            display: flex;
+            gap: 0.5rem;
+
+            button {
+              padding: 0.4rem 0.8rem;
+              background: transparent;
+              border: 1px solid $border-color;
+              border-radius: 0.3rem;
+              cursor: pointer;
+              transition: all 0.2s;
+              font-size: 0.85rem;
+
+              &:hover {
+                background: rgba($magenta, 0.1);
+                border-color: $magenta;
+              }
+
+              &.btn-delete {
+                &:hover {
+                  background: rgba(244, 67, 54, 0.1);
+                  border-color: #f44336;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+
+  .modal {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 2rem;
+    max-width: 600px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+
+    h2 {
+      color: $prune;
+      margin: 0 0 1.5rem 0;
+      font-size: 1.5rem;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+
+        label {
+          font-weight: 600;
+          color: $text-primary;
+          margin-bottom: 0.5rem;
+        }
+
+        input,
+        textarea {
+          padding: 0.75rem;
+          border: 1px solid $border-color;
+          border-radius: 0.3rem;
+          font-size: 0.95rem;
+          transition: border 0.2s;
+
+          &:focus {
+            outline: none;
+            border-color: $magenta;
+            box-shadow: 0 0 0 2px rgba($magenta, 0.1);
+          }
+        }
+
+        .error {
+          color: #f44336;
+          font-size: 0.85rem;
+          margin-top: 0.25rem;
+        }
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 1rem;
+
+        button {
+          padding: 0.6rem 1.2rem;
+          border: none;
+          border-radius: 0.3rem;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s;
+
+          &.cancel-btn {
+            background: $light-gray;
+            color: $text-primary;
+
+            &:hover {
+              background: $border-color;
+            }
+          }
+
+          &.submit-btn {
+            background: $magenta;
+            color: white;
+
+            &:hover:not(:disabled) {
+              background: darken($magenta, 10%);
+              transform: translateY(-2px);
+              box-shadow: 0 2px 6px rgba($magenta, 0.3);
+            }
+
+            &:disabled {
+              opacity: 0.5;
+              cursor: not-allowed;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+
+    h1 {
+      font-size: 1.3rem;
+    }
+
+    .add-btn {
+      width: 100%;
+    }
+  }
+
+  .table-wrapper .venues-table tbody td.actions {
+    flex-direction: column;
+
+    button {
+      width: 100%;
+    }
+  }
+}

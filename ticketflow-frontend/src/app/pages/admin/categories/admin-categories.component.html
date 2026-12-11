@@ -1,0 +1,72 @@
+<div class="admin-categories">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Gestion des catégories</h1>
+    <button (click)="openForm()" class="add-btn">+ Ajouter une catégorie</button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">Chargement...</div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error-state">{{ error }}</div>
+
+  <!-- Form Modal -->
+  <div *ngIf="showForm" class="modal-overlay" (click)="closeForm()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>{{ editingId ? 'Modifier' : 'Créer' }} une catégorie</h2>
+      <form [formGroup]="formData" (ngSubmit)="onSubmit()">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" formControlName="name" placeholder="Ex: Musique">
+          <span class="error" *ngIf="formData.get('name')?.invalid && formData.get('name')?.touched">
+            Requis (2-100 caractères)
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea formControlName="description" placeholder="Description de la catégorie" rows="4"></textarea>
+          <span class="error" *ngIf="formData.get('description')?.invalid">
+            Max 500 caractères
+          </span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" (click)="closeForm()" class="cancel-btn">Annuler</button>
+          <button type="submit" [disabled]="!formData.valid" class="submit-btn">
+            {{ editingId ? 'Modifier' : 'Créer' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Categories Table -->
+  <div *ngIf="!loading && categories.length > 0" class="table-wrapper">
+    <table class="categories-table">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Description</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let category of categories">
+          <td class="name">{{ category.name }}</td>
+          <td class="description">{{ category.description || '-' }}</td>
+          <td class="actions">
+            <button (click)="openForm(category)" class="btn-edit">✏️ Modifier</button>
+            <button (click)="deleteCategory(category.id)" class="btn-delete">🗑️ Supprimer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && categories.length === 0 && !error" class="empty-state">
+    <p>Aucune catégorie trouvée</p>
+  </div>
+</div>
