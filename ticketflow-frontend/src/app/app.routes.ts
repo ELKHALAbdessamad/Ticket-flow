@@ -34,6 +34,8 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./pages/organizer/dashboard/organizer-dashboard.component').then(m => m.OrganizerDashboardComponent) },
       { path: 'evenements', loadComponent: () => import('./pages/organizer/event-list/event-list.component').then(m => m.EventListComponent) },
+      { path: 'evenements/nouveau', title: 'Créer un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
+      { path: 'evenements/:id/modifier', title: 'Modifier un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
     ]
   },
   { ...accessRoute('checkout', checkout), canActivate: [authGuard] },
