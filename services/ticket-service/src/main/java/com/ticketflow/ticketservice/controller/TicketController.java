@@ -1,5 +1,6 @@
 package com.ticketflow.ticketservice.controller;
 
+import com.ticketflow.ticketservice.client.CustomerServiceClient;
 import com.ticketflow.ticketservice.dto.TicketRequest;
 import com.ticketflow.ticketservice.dto.TicketResponse;
 import com.ticketflow.ticketservice.service.TicketService;
@@ -13,17 +14,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/tickets")
-@RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Ticket Management", description = "Endpoints for ticket generation, validation and retrieval")
 public class TicketController {
 
     private final TicketService ticketService;
     private final BookingTicketListener bookingTickets;
+    private final CustomerServiceClient customerClient;
+
+    public TicketController(TicketService ticketService,
+                          BookingTicketListener bookingTickets,
+                          CustomerServiceClient customerClient) {
+        this.ticketService = ticketService;
+        this.bookingTickets = bookingTickets;
+        this.customerClient = customerClient;
+    }
 
     @PostMapping
     @Operation(summary = "Generate tickets for a booking", description = "Creates tickets with QR codes. Idempotent using idempotencyKey.")
@@ -62,6 +72,19 @@ public class TicketController {
         log.info("Fetching tickets for booking: {}", bookingId);
         
         List<TicketResponse> tickets = ticketService.getTicketsByBookingId(bookingId);
+        
+        return ResponseEntity.ok(tickets);
+    }
+
+    @GetMapping("/customer/me")
+    @Operation(summary = "Get authenticated customer's tickets", 
+               description = "Returns tickets for the customer identified by JWT email claim")
+    public ResponseEntity<List<TicketResponse>> getMyTickets(Principal principal) {
+        String email = principal.getName();
+        log.info("Fetching tickets for authenticated customer email: {}", email);
+        
+        var customer = customerClient.getByEmail(email);
+        List<TicketResponse> tickets = ticketService.getTicketsByCustomerId(customer.id());
         
         return ResponseEntity.ok(tickets);
     }

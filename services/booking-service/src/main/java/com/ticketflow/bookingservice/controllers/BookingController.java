@@ -1,11 +1,13 @@
 package com.ticketflow.bookingservice.controllers;
 
+import com.ticketflow.bookingservice.clients.CustomerServiceClient;
 import com.ticketflow.bookingservice.dto.request.CreateBookingRequest;
 import com.ticketflow.bookingservice.dto.response.BookingResponse;
 import com.ticketflow.bookingservice.dto.response.BookingStatisticsResponse;
 import com.ticketflow.bookingservice.dto.response.PageResponse;
 import com.ticketflow.bookingservice.service.BookingCancellationService;
 import com.ticketflow.bookingservice.service.BookingService;
+import java.security.Principal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -37,10 +39,14 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final BookingCancellationService cancellationService;
+    private final CustomerServiceClient customerClient;
 
-    public BookingController(BookingService bookingService, BookingCancellationService cancellationService) {
+    public BookingController(BookingService bookingService, 
+                           BookingCancellationService cancellationService,
+                           CustomerServiceClient customerClient) {
         this.bookingService = bookingService;
         this.cancellationService = cancellationService;
+        this.customerClient = customerClient;
     }
 
     @PostMapping
@@ -82,6 +88,18 @@ public class BookingController {
     @ApiResponse(responseCode = "404", description = "Booking reference not found")
     public BookingResponse getByReference(@PathVariable String reference) {
         return BookingResponse.from(bookingService.getByReference(reference));
+    }
+
+    @GetMapping("/customer/me")
+    @Operation(summary = "Get authenticated customer's bookings",
+            description = "Returns bookings for the customer identified by JWT email claim")
+    public PageResponse<BookingResponse> listForMe(
+            Principal principal,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        String email = principal.getName();
+        var customer = customerClient.getByEmail(email);
+        return PageResponse.from(bookingService.listForCustomer(customer.id(), page, size).map(BookingResponse::from));
     }
 
     @GetMapping("/customer/{customerId}")

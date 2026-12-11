@@ -44,6 +44,12 @@ qrcode:
   height: 300
   format: PNG
 
+# TicketFlow Clients
+ticketflow:
+  clients:
+    customer-service:
+      url: ${CUSTOMER_SERVICE_URL:http://localhost:8081}
+
 # Actuator
 management:
   endpoints:
