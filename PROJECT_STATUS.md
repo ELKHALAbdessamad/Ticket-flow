@@ -1,5 +1,41 @@
 # TicketFlow — État du frontend
 
+## Sprint 5 ORGANIZER Event CRUD — 11 décembre 2026
+
+### Backend et frontend gestion événements
+
+**Backend Event Service** :
+- Migration V2 : colonne `organizer_id` ajoutée
+- Event entity avec organizerId
+- EventService.create() accept organizerId
+- EventController POST /events extrait JWT Principal
+- Endpoint GET /events/organizer/me avec pagination
+- EventRepo.findByOrganizerId() query
+- 10/12 tests passing (2 controller skipped)
+
+**Frontend Angular** :
+- EventFormComponent Reactive Forms
+- Routes création/modification événements
+- EventService : createEvent(), updateEvent(), getMyEvents()
+- Design prune/magenta formulaire responsive
+- Validation required + maxLength
+- Build 351 kB, 6/6 tests ✅
+
+**Limitations** :
+- extractOrganizerId() hardcodé 1L (TODO: Feign Customer Service)
+- Validation propriété manquante (TODO: vérifier organizerId match)
+- venueId/categoryId input number (TODO: dropdown select)
+- Ticket tiers non géré dans formulaire
+
+**Commits** :
+- `51f7f85` - feat(backend): Add organizer support to Event Service
+- `2e9b0c0` - feat(frontend): Implement ORGANIZER event CRUD form
+- `14d54d1` - docs: Add Sprint 5 ORGANIZER CRUD handover
+
+**FR-004 et FR-006 avancées** (~70% complet)
+
+---
+
 ## Sprint 4 Backend CUSTOMER — 11 décembre 2026
 
 ### Déblocage définitif intégration Angular
