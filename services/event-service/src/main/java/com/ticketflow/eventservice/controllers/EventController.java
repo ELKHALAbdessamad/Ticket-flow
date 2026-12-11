@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.security.Principal;
 import java.time.Instant;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -91,11 +92,33 @@ public class EventController {
     }
 
     @PostMapping("/events")
-    public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request) {
-        EventResponse created = EventResponse.from(eventService.create(request));
+    public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request, Principal principal) {
+        // For ORGANIZER: use Keycloak sub as organizerId
+        // For now, extract numeric ID from principal name or use a default
+        Long organizerId = extractOrganizerId(principal);
+        EventResponse created = EventResponse.from(eventService.create(request, organizerId));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping("/events/organizer/me")
+    public PageResponse<EventResponse> getMyEvents(
+            Principal principal,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        Long organizerId = extractOrganizerId(principal);
+        var result = eventService.getOrganizerEvents(organizerId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+        return PageResponse.from(result.map(EventResponse::from));
+    }
+
+    private Long extractOrganizerId(Principal principal) {
+        if (principal == null || principal.getName() == null) {
+            throw new IllegalStateException("Authentication required");
+        }
+        // JWT sub claim or email - for now use a temporary ID 1
+        // TODO: integrate with Customer/User service to resolve email -> organizerId
+        return 1L;
     }
 
     @PutMapping("/events/{id}")

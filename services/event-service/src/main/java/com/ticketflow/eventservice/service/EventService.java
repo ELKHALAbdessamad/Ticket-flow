@@ -43,14 +43,14 @@ public class EventService {
         this.ticketTierRepo = ticketTierRepo;
     }
 
-    public Event create(EventRequest request) {
+    public Event create(EventRequest request, Long organizerId) {
         validateDates(request.startDateTime(), request.endDateTime());
         Venue venue = getVenue(request.venueId());
         Category category = getCategory(request.categoryId());
         validateCapacity(request.capacity(), venue);
         return eventRepo.save(new Event(request.title().trim(), request.description().trim(),
                 request.startDateTime(), request.endDateTime(), request.imageUrl(),
-                venue, category, request.capacity()));
+                venue, category, request.capacity(), organizerId));
     }
 
     @Transactional(readOnly = true)
@@ -215,5 +215,10 @@ public class EventService {
 
     private Category getCategory(Long id) {
         return categoryRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category", id));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Event> getOrganizerEvents(Long organizerId, Pageable pageable) {
+        return eventRepo.findByOrganizerId(organizerId, pageable);
     }
 }

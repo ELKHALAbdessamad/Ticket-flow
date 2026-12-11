@@ -65,11 +65,14 @@ public class Event {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    @Column(nullable = false, name = "organizer_id")
+    private Long organizerId;
+
     protected Event() {
     }
 
     public Event(String title, String description, Instant startDateTime, Instant endDateTime,
-                 String imageUrl, Venue venue, Category category, int capacity) {
+                 String imageUrl, Venue venue, Category category, int capacity, Long organizerId) {
         this.title = title;
         this.description = description;
         this.startDateTime = startDateTime;
@@ -78,6 +81,7 @@ public class Event {
         this.venue = venue;
         this.category = category;
         this.capacity = capacity;
+        this.organizerId = organizerId;
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
     }
@@ -153,4 +157,5 @@ public class Event {
     public int getCapacity() { return capacity; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getOrganizerId() { return organizerId; }
 }

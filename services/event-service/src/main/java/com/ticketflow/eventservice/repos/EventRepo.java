@@ -35,4 +35,7 @@ public interface EventRepo extends JpaRepository<Event, Long>, JpaSpecificationE
     int findMaximumCapacityForVenue(@Param("venueId") Long venueId);
 
     long countByIdAndStatus(Long id, EventStatus status);
+
+    @EntityGraph(attributePaths = {"venue", "category"})
+    Page<Event> findByOrganizerId(Long organizerId, Pageable pageable);
 }
