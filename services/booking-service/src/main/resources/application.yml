@@ -111,6 +111,8 @@ ticketflow:
   clients:
     event-service:
       url: ${EVENT_SERVICE_URL:http://localhost:8082}
+    customer-service:
+      url: ${CUSTOMER_SERVICE_URL:http://localhost:8081}
 
 logging:
   level:

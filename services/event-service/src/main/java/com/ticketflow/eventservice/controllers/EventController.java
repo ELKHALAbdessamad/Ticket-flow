@@ -1,5 +1,6 @@
 package com.ticketflow.eventservice.controllers;
 
+import com.ticketflow.eventservice.clients.CustomerServiceClient;
 import com.ticketflow.eventservice.dto.request.EventRequest;
 import com.ticketflow.eventservice.dto.response.EventResponse;
 import com.ticketflow.eventservice.dto.response.PageResponse;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.security.Principal;
 import java.time.Instant;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -32,9 +34,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class EventController {
 
     private final EventService eventService;
+    private final CustomerServiceClient customerClient;
 
-    public EventController(EventService eventService) {
+    public EventController(EventService eventService, CustomerServiceClient customerClient) {
         this.eventService = eventService;
+        this.customerClient = customerClient;
     }
 
     @GetMapping("/events")
@@ -91,36 +95,81 @@ public class EventController {
     }
 
     @PostMapping("/events")
-    public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request) {
-        EventResponse created = EventResponse.from(eventService.create(request));
+    public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request, Principal principal) {
+        Long organizerId = extractOrganizerId(principal);
+        EventResponse created = EventResponse.from(eventService.create(request, organizerId));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
     }
 
+    @GetMapping("/events/organizer/me")
+    public PageResponse<EventResponse> getMyEvents(
+            Principal principal,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        Long organizerId = extractOrganizerId(principal);
+        var result = eventService.getOrganizerEvents(organizerId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+        return PageResponse.from(result.map(EventResponse::from));
+    }
+
+    private Long extractOrganizerId(Principal principal) {
+        if (principal == null || principal.getName() == null) {
+            throw new IllegalStateException("Authentication required");
+        }
+        // Resolve email from JWT to customerId via Customer Service
+        // customerId is used as organizerId (1 Customer = 1 Organizer)
+        String email = principal.getName();
+        var customer = customerClient.getByEmail(email);
+        return customer.id();
+    }
+
     @PutMapping("/events/{id}")
-    public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request) {
+    public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request, Principal principal) {
+        // For ORGANIZER: verify ownership
+        if (principal != null) {
+            Long organizerId = extractOrganizerId(principal);
+            return EventResponse.from(eventService.update(id, request, organizerId));
+        }
+        // For ADMIN or internal: allow without ownership check
         return EventResponse.from(eventService.update(id, request));
     }
 
     @DeleteMapping("/events/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        eventService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, Principal principal) {
+        if (principal != null) {
+            Long organizerId = extractOrganizerId(principal);
+            eventService.delete(id, organizerId);
+        } else {
+            eventService.delete(id);
+        }
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/events/{id}/publish")
-    public EventResponse publish(@PathVariable Long id) {
+    public EventResponse publish(@PathVariable Long id, Principal principal) {
+        if (principal != null) {
+            Long organizerId = extractOrganizerId(principal);
+            return EventResponse.from(eventService.publish(id, organizerId));
+        }
         return EventResponse.from(eventService.publish(id));
     }
 
     @PatchMapping("/events/{id}/close")
-    public EventResponse close(@PathVariable Long id) {
+    public EventResponse close(@PathVariable Long id, Principal principal) {
+        if (principal != null) {
+            Long organizerId = extractOrganizerId(principal);
+            return EventResponse.from(eventService.close(id, organizerId));
+        }
         return EventResponse.from(eventService.close(id));
     }
 
     @PatchMapping("/events/{id}/cancel")
-    public EventResponse cancel(@PathVariable Long id) {
+    public EventResponse cancel(@PathVariable Long id, Principal principal) {
+        if (principal != null) {
+            Long organizerId = extractOrganizerId(principal);
+            return EventResponse.from(eventService.cancel(id, organizerId));
+        }
         return EventResponse.from(eventService.cancel(id));
     }
 }

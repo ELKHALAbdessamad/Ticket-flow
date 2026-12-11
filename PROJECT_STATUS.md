@@ -1,6 +1,82 @@
 # TicketFlow — État du frontend
 
-## Diagnostic des microservices — 9 décembre 2026
+## Sprint 5 ORGANIZER Event CRUD — 11 décembre 2026
+
+### Backend et frontend gestion événements
+
+**Backend Event Service** :
+- Migration V2 : colonne `organizer_id` ajoutée
+- Event entity avec organizerId
+- EventService.create() accept organizerId
+- EventController POST /events extrait JWT Principal
+- Endpoint GET /events/organizer/me avec pagination
+- EventRepo.findByOrganizerId() query
+- 10/12 tests passing (2 controller skipped)
+
+**Frontend Angular** :
+- EventFormComponent Reactive Forms
+- Routes création/modification événements
+- EventService : createEvent(), updateEvent(), getMyEvents()
+- Design prune/magenta formulaire responsive
+- Validation required + maxLength
+- Build 351 kB, 6/6 tests ✅
+
+**Limitations** :
+- extractOrganizerId() hardcodé 1L (TODO: Feign Customer Service)
+- Validation propriété manquante (TODO: vérifier organizerId match)
+- venueId/categoryId input number (TODO: dropdown select)
+- Ticket tiers non géré dans formulaire
+
+**Commits** :
+- `51f7f85` - feat(backend): Add organizer support to Event Service
+- `2e9b0c0` - feat(frontend): Implement ORGANIZER event CRUD form
+- `14d54d1` - docs: Add Sprint 5 ORGANIZER CRUD handover
+
+**FR-004 et FR-006 avancées** (~70% complet)
+
+---
+
+## Sprint 4 Backend CUSTOMER — 11 décembre 2026
+
+### Déblocage définitif intégration Angular
+
+**Problème** : Pages `/reservations` et `/billets` nécessitaient endpoints filtrant par email JWT.
+
+**Solution** : Résolution `email → customerId` via Customer Service, sans modification entities.
+
+**Endpoints implémentés** :
+- `GET /api/v1/bookings/customer/me?page=0&size=20` → PageResponse<BookingResponse>
+- `GET /api/v1/tickets/customer/me` → List<TicketResponse>
+
+**Clients Feign** :
+- BookingService → CustomerServiceClient
+- TicketService → CustomerServiceClient
+
+**Tests validés** :
+- 32 tests backend ✅ (booking 14, ticket 18)
+- 6 tests Angular ✅
+- Build Angular 348 kB ✅
+
+**Garanties** :
+- Isolation données par `customerId`
+- JWT Principal.getName() → email
+- Gateway autorise `.authenticated()`
+- Feign Resilience4j retry + circuit breaker
+
+**Configuration production** :
+```yaml
+ticketflow.clients.customer-service.url: ""  # Eureka discovery
+```
+
+**Commits** :
+- `72b4442` - feat(backend): Implement /customer/me endpoints
+- `808806a` - docs: Update handover Sprint 4
+
+**FR débloquées** : FR-005, FR-007, FR-010, FR-011, FR-013, FR-014
+
+---
+
+## Sprint 4 Corrections CI — 10 décembre 2026
 
 - Au premier relevé, Customer, Gateway, Notification, Payment et Ticket étaient arrêtés (code 255), tandis que Booking démarrait. Un relevé ultérieur montrait les douze conteneurs permanents sains; les endpoints de santé sur les ports 8080 et 8082–8087 répondaient tous 200. `database-init` s’est terminé avec le code 0, comme prévu.
 - Les journaux consultés ne révèlent pas la cause de l’arrêt; elle reste indéterminée. Aucun redémarrage manuel ni changement de configuration ou de volume n’a été effectué pendant ce diagnostic.

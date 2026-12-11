@@ -1,0 +1,137 @@
+<div class="event-form-container">
+  <div class="form-header">
+    <h1>{{ isEditMode ? 'Modifier l\'événement' : 'Créer un événement' }}</h1>
+  </div>
+
+  @if (error) {
+    <div class="error-message">{{ error }}</div>
+  }
+
+  @if (loading && isEditMode) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Chargement...</p>
+    </div>
+  } @else {
+    <form [formGroup]="eventForm" (ngSubmit)="onSubmit()" class="event-form">
+      <div class="form-group">
+        <label for="title">Titre <span class="required">*</span></label>
+        <input 
+          id="title" 
+          type="text" 
+          formControlName="title" 
+          placeholder="Nom de l'événement"
+          [class.invalid]="eventForm.get('title')?.invalid && eventForm.get('title')?.touched"
+        />
+        @if (eventForm.get('title')?.invalid && eventForm.get('title')?.touched) {
+          <span class="error-text">Le titre est requis (max 150 caractères)</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description <span class="required">*</span></label>
+        <textarea 
+          id="description" 
+          formControlName="description" 
+          rows="6"
+          placeholder="Décrivez votre événement"
+          [class.invalid]="eventForm.get('description')?.invalid && eventForm.get('description')?.touched"
+        ></textarea>
+        @if (eventForm.get('description')?.invalid && eventForm.get('description')?.touched) {
+          <span class="error-text">La description est requise (max 2000 caractères)</span>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="startDateTime">Début <span class="required">*</span></label>
+          <input 
+            id="startDateTime" 
+            type="datetime-local" 
+            formControlName="startDateTime"
+            [class.invalid]="eventForm.get('startDateTime')?.invalid && eventForm.get('startDateTime')?.touched"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="endDateTime">Fin <span class="required">*</span></label>
+          <input 
+            id="endDateTime" 
+            type="datetime-local" 
+            formControlName="endDateTime"
+            [class.invalid]="eventForm.get('endDateTime')?.invalid && eventForm.get('endDateTime')?.touched"
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="venueId">Lieu <span class="required">*</span></label>
+          @if (loadingVenues) {
+            <p class="helper-text">Chargement...</p>
+          } @else {
+            <select 
+              id="venueId" 
+              formControlName="venueId"
+              [class.invalid]="eventForm.get('venueId')?.invalid && eventForm.get('venueId')?.touched"
+            >
+              <option value="">Sélectionnez un lieu</option>
+              @for (venue of venues; track venue.id) {
+                <option [value]="venue.id">{{ venue.name }} - {{ venue.city }}</option>
+              }
+            </select>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="categoryId">Catégorie <span class="required">*</span></label>
+          @if (loadingCategories) {
+            <p class="helper-text">Chargement...</p>
+          } @else {
+            <select 
+              id="categoryId" 
+              formControlName="categoryId"
+              [class.invalid]="eventForm.get('categoryId')?.invalid && eventForm.get('categoryId')?.touched"
+            >
+              <option value="">Sélectionnez une catégorie</option>
+              @for (category of categories; track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          }
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="capacity">Capacité <span class="required">*</span></label>
+        <input 
+          id="capacity" 
+          type="number" 
+          formControlName="capacity"
+          placeholder="Nombre de places"
+          min="1"
+          [class.invalid]="eventForm.get('capacity')?.invalid && eventForm.get('capacity')?.touched"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="imageUrl">URL de l'image</label>
+        <input 
+          id="imageUrl" 
+          type="url" 
+          formControlName="imageUrl"
+          placeholder="https://example.com/image.jpg"
+        />
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" (click)="router.navigate(['/organisateur/evenements'])">
+          Annuler
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="loading || eventForm.invalid">
+          {{ loading ? 'Enregistrement...' : (isEditMode ? 'Mettre à jour' : 'Créer') }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

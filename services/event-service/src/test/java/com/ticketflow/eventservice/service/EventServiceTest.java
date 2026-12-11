@@ -54,7 +54,7 @@ class EventServiceTest {
         EventRequest request = new EventRequest("Concert", "Live", start, start.plusSeconds(3600),
                 null, 1L, 2L, 80);
 
-        Event event = service.create(request);
+        Event event = service.create(request, 1L);
 
         assertThat(event.getStatus()).isEqualTo(EventStatus.DRAFT);
         assertThat(event.getCapacity()).isEqualTo(80);
@@ -66,7 +66,7 @@ class EventServiceTest {
         Event event = new Event("Concert", "Live", Instant.now().plusSeconds(3600),
                 Instant.now().plusSeconds(7200), null,
                 new Venue("Hall", "1 Main Street", "Rabat", "Morocco", null, 100),
-                new Category("Music", null), 80);
+                new Category("Music", null), 80, 1L);
         when(eventRepo.findWithDetailsById(1L)).thenReturn(Optional.of(event));
 
         assertThatThrownBy(() -> service.publish(1L)).isInstanceOf(BusinessException.class)
