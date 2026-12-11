@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
 import type { AccessPage } from './pages/access/access.component';
 import { authGuard } from './auth/auth.guard';
+import { adminGuard } from './auth/admin.guard';
 
 const loadAccess = () => import('./pages/access/access.component').then(module => module.AccessComponent);
 const loadAuth = () => import('./pages/auth/auth-redirect.component').then(module => module.AuthRedirectComponent);
@@ -51,7 +52,18 @@ export const routes: Routes = [
     description: 'Retrouvez vos événements et leur billetterie.',
     notice: 'Cet espace nécessite un accès organisateur.'
   }, ['ORGANIZER']), canActivate: [authGuard] },
-  { ...accessRoute('administration', {
+  {
+    path: 'administration',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/admin/admin-layout/admin-layout.component').then(m => m.AdminLayoutComponent),
+    children: [
+      { path: '', loadComponent: () => import('./pages/admin/dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
+      { path: 'evenements', title: 'Événements | TicketFlow', loadComponent: () => import('./pages/admin/events/admin-events.component').then(m => m.AdminEventsComponent) },
+      { path: 'categories', title: 'Catégories | TicketFlow', loadComponent: () => import('./pages/admin/categories/admin-categories.component').then(m => m.AdminCategoriesComponent) },
+      { path: 'lieux', title: 'Lieux | TicketFlow', loadComponent: () => import('./pages/admin/venues/admin-venues.component').then(m => m.AdminVenuesComponent) },
+    ]
+  },
+  { ...accessRoute('administration-disabled', {
     title: 'Administration',
     description: 'Accédez à la gestion de TicketFlow.',
     notice: 'Cet espace nécessite un accès administrateur.'
