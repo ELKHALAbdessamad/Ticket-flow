@@ -174,6 +174,36 @@ public class EventService {
         return event;
     }
 
+    public Event update(Long id, EventRequest request, Long organizerId) {
+        Event event = getForManagement(id);
+        verifyOwnership(event, organizerId);
+        return update(id, request);
+    }
+
+    public void delete(Long id, Long organizerId) {
+        Event event = getForManagement(id);
+        verifyOwnership(event, organizerId);
+        delete(id);
+    }
+
+    public Event publish(Long id, Long organizerId) {
+        Event event = getForManagement(id);
+        verifyOwnership(event, organizerId);
+        return publish(id);
+    }
+
+    public Event close(Long id, Long organizerId) {
+        Event event = getForManagement(id);
+        verifyOwnership(event, organizerId);
+        return close(id);
+    }
+
+    public Event cancel(Long id, Long organizerId) {
+        Event event = getForManagement(id);
+        verifyOwnership(event, organizerId);
+        return cancel(id);
+    }
+
     private void validateForPublication(Event event) {
         validateDates(event.getStartDateTime(), event.getEndDateTime());
         if (event.getStartDateTime().isBefore(Instant.now())) {
@@ -220,5 +250,11 @@ public class EventService {
     @Transactional(readOnly = true)
     public Page<Event> getOrganizerEvents(Long organizerId, Pageable pageable) {
         return eventRepo.findByOrganizerId(organizerId, pageable);
+    }
+
+    private void verifyOwnership(Event event, Long organizerId) {
+        if (!event.getOrganizerId().equals(organizerId)) {
+            throw new BusinessException("You are not the owner of this event");
+        }
     }
 }

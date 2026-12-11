@@ -68,5 +68,11 @@ logging:
     org.springframework.web: INFO
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    feign: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %logger{36} - %msg%n"
+
+ticketflow:
+  clients:
+    customer-service:
+      url: ${CUSTOMER_SERVICE_URL:http://localhost:8081}
