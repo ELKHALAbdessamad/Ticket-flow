@@ -1,0 +1,72 @@
+package com.ticketflow.eventservice.entities;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+@Entity
+@Table(name = "ticket_tiers")
+public class TicketTier {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(length = 1000)
+    private String description;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal price;
+
+    @Column(nullable = false)
+    private int quantity;
+
+    @Column(nullable = false)
+    private Instant salesStartDate;
+
+    @Column(nullable = false)
+    private Instant salesEndDate;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "event_id", nullable = false)
+    private Event event;
+
+    protected TicketTier() {
+    }
+
+    public TicketTier(String name, String description, BigDecimal price, int quantity,
+                      Instant salesStartDate, Instant salesEndDate, Event event) {
+        update(name, description, price, quantity, salesStartDate, salesEndDate);
+        this.event = event;
+    }
+
+    public void update(String name, String description, BigDecimal price, int quantity,
+                       Instant salesStartDate, Instant salesEndDate) {
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.quantity = quantity;
+        this.salesStartDate = salesStartDate;
+        this.salesEndDate = salesEndDate;
+    }
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getDescription() { return description; }
+    public BigDecimal getPrice() { return price; }
+    public int getQuantity() { return quantity; }
+    public Instant getSalesStartDate() { return salesStartDate; }
+    public Instant getSalesEndDate() { return salesEndDate; }
+    public Event getEvent() { return event; }
+}

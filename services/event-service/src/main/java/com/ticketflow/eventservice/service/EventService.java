@@ -93,6 +93,18 @@ public class EventService {
         return page.map(event -> eventsWithDetails.get(event.getId()));
     }
 
+    @Transactional(readOnly = true)
+    public Page<Event> getAllEvents(Pageable pageable) {
+        Page<Event> page = eventRepo.findAll(pageable);
+        if (page.isEmpty()) {
+            return page;
+        }
+        List<Long> ids = page.getContent().stream().map(Event::getId).toList();
+        Map<Long, Event> eventsWithDetails = eventRepo.findWithDetailsByIdIn(ids).stream()
+                .collect(Collectors.toMap(Event::getId, Function.identity()));
+        return page.map(event -> eventsWithDetails.get(event.getId()));
+    }
+
     private Specification<Event> publicationFilters(String keyword, Long categoryId, String city,
                                                       String venueName, Instant dateFrom, Instant dateTo,
                                                       BigDecimal minPrice, BigDecimal maxPrice) {

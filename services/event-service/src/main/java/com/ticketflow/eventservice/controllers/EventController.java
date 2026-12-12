@@ -13,6 +13,7 @@ import java.time.Instant;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -78,6 +79,30 @@ public class EventController {
     @GetMapping("/events/{id}")
     public EventResponse getPublic(@PathVariable Long id) {
         return EventResponse.from(eventService.getPublic(id));
+    }
+
+    @GetMapping("/admin/events")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PageResponse<EventResponse> getAllForAdmin(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "startDateTime") String sort,
+            @RequestParam(defaultValue = "asc") String direction) {
+        String property = switch (sort) {
+            case "title" -> "title";
+            case "createdAt" -> "createdAt";
+            case "updatedAt" -> "updatedAt";
+            case "startDateTime" -> "startDateTime";
+            default -> throw new IllegalArgumentException("Unsupported sort field");
+        };
+        Sort.Direction sortDirection;
+        try {
+            sortDirection = Sort.Direction.fromString(direction);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("direction must be asc or desc");
+        }
+        var result = eventService.getAllEvents(PageRequest.of(page, size, Sort.by(sortDirection, property)));
+        return PageResponse.from(result.map(EventResponse::from));
     }
 
     @GetMapping("/management/events/{id}")
