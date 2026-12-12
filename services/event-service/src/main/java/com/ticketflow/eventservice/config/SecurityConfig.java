@@ -1,6 +1,7 @@
 package com.ticketflow.eventservice.config;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +13,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -22,15 +23,22 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:http://localhost:8080/auth/realms/ticketflow}")
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private String issuerUri;
+
+    @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}")
+    private String jwkSetUri;
 
     /**
      * Configure JWT decoder avec l'issuer Keycloak
      */
     @Bean
     public JwtDecoder jwtDecoder() {
-        return NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
+        NimbusJwtDecoder decoder = jwkSetUri.isBlank()
+                ? NimbusJwtDecoder.withIssuerLocation(issuerUri).build()
+                : NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuerUri));
+        return decoder;
     }
 
     /**
@@ -42,18 +50,15 @@ public class SecurityConfig {
         
         // Lire les rôles depuis realm_access.roles
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-            Collection<String> realmRoles = jwt.getClaimAsStringList("realm_access.roles");
-            if (realmRoles == null) {
-                realmRoles = jwt.getClaimAsStringList("roles");
-            }
-            
-            if (realmRoles == null || realmRoles.isEmpty()) {
+            Map<String, Object> realm = jwt.getClaimAsMap("realm_access");
+            if (realm == null || !(realm.get("roles") instanceof Collection<?> realmRoles)) {
                 return java.util.List.of();
             }
             
             // Convertir en ROLE_* format
             return realmRoles.stream()
-                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()))
+                    .filter(String.class::isInstance)
+                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                     .collect(Collectors.toList());
         });
         
@@ -92,6 +97,7 @@ public class SecurityConfig {
                 .requestMatchers("GET", "/api/v1/internal/events/**").authenticated()
                 
                 // Admin endpoints
+                .requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasRole("ADMIN")
                 .requestMatchers("POST", "/api/v1/categories").hasRole("ADMIN")
                 .requestMatchers("PUT", "/api/v1/categories/**").hasRole("ADMIN")
                 .requestMatchers("DELETE", "/api/v1/categories/**").hasRole("ADMIN")
