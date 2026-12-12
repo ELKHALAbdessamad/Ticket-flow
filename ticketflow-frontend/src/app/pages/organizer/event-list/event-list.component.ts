@@ -73,4 +73,52 @@ export class EventListComponent implements OnInit {
       minute: '2-digit'
     });
   }
+
+  publishEvent(event: Event): void {
+    if (!confirm(`Publier l'événement "${event.title}" ?`)) return;
+    this.eventService.publishEvent(event.id).subscribe({
+      next: () => {
+        this.loadEvents();
+      },
+      error: () => {
+        this.error = 'Erreur lors de la publication de l\'événement.';
+      }
+    });
+  }
+
+  closeEvent(event: Event): void {
+    if (!confirm(`Clôturer l'événement "${event.title}" ?`)) return;
+    this.eventService.closeEvent(event.id).subscribe({
+      next: () => {
+        this.loadEvents();
+      },
+      error: () => {
+        this.error = 'Erreur lors de la clôture de l\'événement.';
+      }
+    });
+  }
+
+  cancelEvent(event: Event): void {
+    if (!confirm(`Annuler l'événement "${event.title}" ? Cette action est irréversible.`)) return;
+    this.eventService.cancelEvent(event.id).subscribe({
+      next: () => {
+        this.loadEvents();
+      },
+      error: () => {
+        this.error = 'Erreur lors de l\'annulation de l\'événement.';
+      }
+    });
+  }
+
+  canPublish(event: Event): boolean {
+    return event.status === 'DRAFT';
+  }
+
+  canClose(event: Event): boolean {
+    return event.status === 'PUBLISHED';
+  }
+
+  canCancel(event: Event): boolean {
+    return event.status !== 'CANCELLED';
+  }
 }
