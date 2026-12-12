@@ -41,7 +41,7 @@
   </div>
 
   <!-- Logs Table -->
-  <div *ngIf="!loading && filteredLogs.length > 0" class="table-wrapper">
+  <div *ngIf="!loading && logs.length > 0" class="table-wrapper">
     <table class="audit-table">
       <thead>
         <tr>
@@ -54,8 +54,8 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let log of getPaginatedLogs()">
-          <td class="timestamp">{{ log.timestamp | date: 'short' }}</td>
+        <tr *ngFor="let log of logs">
+          <td class="timestamp">{{ formatDate(log.timestamp) }}</td>
           <td class="action">
             <span class="badge" [ngClass]="getActionClass(log.action)">
               {{ getActionLabel(log.action) }}
@@ -76,13 +76,13 @@
     <!-- Pagination -->
     <div class="pagination">
       <button (click)="previousPage()" [disabled]="currentPage === 1" class="page-btn">← Précédent</button>
-      <span class="page-info">Page {{ currentPage }} sur {{ getTotalPages() }}</span>
-      <button (click)="nextPage()" [disabled]="currentPage === getTotalPages()" class="page-btn">Suivant →</button>
+      <span class="page-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+      <button (click)="nextPage()" [disabled]="currentPage === totalPages" class="page-btn">Suivant →</button>
     </div>
   </div>
 
   <!-- Empty State -->
-  <div *ngIf="!loading && filteredLogs.length === 0" class="empty-state">
+  <div *ngIf="!loading && logs.length === 0" class="empty-state">
     <p>Aucun journal d'audit trouvé</p>
   </div>
 </div>

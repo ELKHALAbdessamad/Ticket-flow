@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { AdminService, ServiceHealth } from '../../services/admin.service';
 
 interface ServiceStatus {
   name: string;
@@ -17,11 +17,12 @@ interface ServiceStatus {
   styleUrls: ['./admin-supervision.component.scss']
 })
 export class AdminSupervisionComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly adminService = inject(AdminService);
 
   services: ServiceStatus[] = [];
   loading = false;
   lastRefresh = new Date();
+  error = '';
 
   ngOnInit() {
     this.checkAllServices();
@@ -29,45 +30,22 @@ export class AdminSupervisionComponent implements OnInit {
 
   checkAllServices() {
     this.loading = true;
-    this.services = [
-      { name: 'Event Service', status: 'UNKNOWN', lastCheck: new Date().toISOString() },
-      { name: 'Customer Service', status: 'UNKNOWN', lastCheck: new Date().toISOString() },
-      { name: 'Booking Service', status: 'UNKNOWN', lastCheck: new Date().toISOString() },
-      { name: 'Payment Service', status: 'UNKNOWN', lastCheck: new Date().toISOString() },
-      { name: 'Gateway API', status: 'UNKNOWN', lastCheck: new Date().toISOString() },
-    ];
-
-    // Vérifier chaque service via son /actuator/health endpoint
-    this.services.forEach(svc => this.checkService(svc));
-  }
-
-  private checkService(service: ServiceStatus) {
-    // Construire l'URL selon le service
-    let healthUrl = '';
-    switch (service.name) {
-      case 'Event Service':
-        healthUrl = '/api/v1/events/health'; // Ou /actuator/health si accessible
-        break;
-      case 'Customer Service':
-        healthUrl = '/api/v1/customers/health';
-        break;
-      case 'Booking Service':
-        healthUrl = '/api/v1/bookings/health';
-        break;
-      default:
-        service.status = 'UNKNOWN';
-        return;
-    }
-
-    this.http.get<any>(healthUrl).subscribe({
-      next: (health) => {
-        service.status = health.status === 'UP' ? 'UP' : 'DOWN';
-        service.lastCheck = new Date().toISOString();
-        service.details = health.message || '';
+    this.error = '';
+    
+    this.adminService.checkHealth().subscribe({
+      next: (response) => {
+        this.services = response.services.map(svc => ({
+          name: svc.name,
+          status: svc.status,
+          lastCheck: svc.lastCheck,
+          details: svc.details
+        }));
+        this.loading = false;
       },
-      error: () => {
-        service.status = 'DOWN';
-        service.lastCheck = new Date().toISOString();
+      error: (err) => {
+        this.error = 'Erreur lors de la vérification des services';
+        this.loading = false;
+        console.error('Health check error:', err);
       }
     });
   }
@@ -97,5 +75,9 @@ export class AdminSupervisionComponent implements OnInit {
       default:
         return '❓ Inconnu';
     }
+  }
+
+  formatDate(dateString: string): string {
+    return new Date(dateString).toLocaleString('fr-FR');
   }
 }

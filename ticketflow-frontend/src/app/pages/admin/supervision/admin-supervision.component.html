@@ -2,27 +2,40 @@
   <!-- Header -->
   <div class="page-header">
     <h1>Supervision des microservices</h1>
-    <button (click)="refresh()" class="refresh-btn">🔄 Actualiser</button>
+    <button (click)="refresh()" [disabled]="loading" class="refresh-btn">🔄 Actualiser</button>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-state">
+    {{ error }}
   </div>
 
   <!-- Loading -->
   <div *ngIf="loading" class="loading-state">Vérification des services...</div>
 
   <!-- Last Refresh -->
-  <div class="last-refresh">
-    Dernière vérification: {{ lastRefresh | date: 'short' }}
+  <div *ngIf="!loading" class="last-refresh">
+    Dernière vérification: {{ formatDate(lastRefresh.toISOString()) }}
   </div>
 
   <!-- Services Grid -->
-  <div class="services-grid">
+  <div *ngIf="!loading && services.length > 0" class="services-grid">
     <div *ngFor="let service of services" class="service-card">
       <div class="service-name">{{ service.name }}</div>
       <div class="service-status" [ngClass]="getStatusClass(service.status)">
         {{ getStatusLabel(service.status) }}
       </div>
       <div class="service-check-time">
-        Vérifié: {{ service.lastCheck | date: 'HH:mm:ss' }}
+        Vérifié: {{ formatDate(service.lastCheck) }}
+      </div>
+      <div *ngIf="service.details" class="service-details">
+        {{ service.details }}
       </div>
     </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && services.length === 0" class="empty-state">
+    <p>Aucun service à afficher</p>
   </div>
 </div>

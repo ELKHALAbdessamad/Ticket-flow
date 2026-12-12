@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: admin-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ticketflow_admin}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/ticketflow}
+
+server:
+  port: ${ADMIN_SERVICE_PORT:8092}
+
+event:
+  service:
+    url: ${EVENT_SERVICE_URL:http://event-service:8080}
+
+booking:
+  service:
+    url: ${BOOKING_SERVICE_URL:http://booking-service:8080}
+
+mcp:
+  server:
+    url: ${MCP_SERVER_URL:http://mcp-server:8090}
+
+ai:
+  assistant:
+    url: ${AI_ASSISTANT_URL:http://ai-assistant-service:8091}
+
+logging:
+  level:
+    com.ticketflow: DEBUG
+    org.springframework.security: DEBUG
