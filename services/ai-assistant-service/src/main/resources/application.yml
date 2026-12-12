@@ -7,6 +7,14 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/ticketflow}
 
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
 server:
   port: ${AI_ASSISTANT_PORT:8091}
 

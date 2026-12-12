@@ -1,0 +1,73 @@
+eureka:
+  client:
+    enabled: true
+    service-url:
+      defaultZone: http://discovery:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        # Event Service
+        - id: event-service
+          uri: lb://event-service
+          predicates:
+            - Path=/api/v1/events/**
+          filters:
+            - RewritePath=/api/v1/events(?<segment>/?.*), /api/v1/events$\{segment}
+
+        # Booking Service
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/v1/bookings/**
+          filters:
+            - RewritePath=/api/v1/bookings(?<segment>/?.*), /api/v1/bookings$\{segment}
+
+        # Customer Service
+        - id: customer-service
+          uri: lb://customer-service
+          predicates:
+            - Path=/api/v1/customers/**
+          filters:
+            - RewritePath=/api/v1/customers(?<segment>/?.*), /api/v1/customers$\{segment}
+
+        # Payment Service
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/v1/payments/**
+          filters:
+            - RewritePath=/api/v1/payments(?<segment>/?.*), /api/v1/payments$\{segment}
+
+        # Ticket Service
+        - id: ticket-service
+          uri: lb://ticket-service
+          predicates:
+            - Path=/api/v1/tickets/**
+          filters:
+            - RewritePath=/api/v1/tickets(?<segment>/?.*), /api/v1/tickets$\{segment}
+
+        # AI Assistant Service
+        - id: ai-assistant-service
+          uri: lb://ai-assistant-service
+          predicates:
+            - Path=/api/assistant/**
+          filters:
+            - RewritePath=/api/assistant(?<segment>/?.*), /api/assistant$\{segment}
+
+        # Admin Service
+        - id: admin-service
+          uri: lb://admin-service
+          predicates:
+            - Path=/api/v1/admin/**
+          filters:
+            - RewritePath=/api/v1/admin(?<segment>/?.*), /api/v1/admin$\{segment}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
