@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EventService } from '../../../services/event.service';
 import { BookingService } from '../../../services/booking.service';
+import { AdminUsersService } from '../../../services/admin-users.service';
 
 interface KPICard {
   label: string;
@@ -20,18 +21,19 @@ interface KPICard {
 export class AdminDashboardComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly bookingService = inject(BookingService);
+  private readonly usersService = inject(AdminUsersService);
 
   loading = false;
   error: string | null = null;
 
   // Global KPI data
-  totalCustomers = 0;
-  totalEvents = 0;
-  publishedEvents = 0;
-  draftEvents = 0;
-  confirmedBookings = 0;
-  issuedTickets = 0;
-  confirmedRevenue = 0;
+  totalCustomers: string | number = 'Indisponible';
+  totalEvents: string | number = 'Indisponible';
+  publishedEvents: string | number = 'Indisponible';
+  draftEvents: string | number = 'Indisponible';
+  confirmedBookings: string | number = 'Indisponible';
+  issuedTickets: string | number = 'Indisponible';
+  confirmedRevenue: string | number = 'Indisponible';
 
   kpiCards: KPICard[] = [];
   chartData: any = null;
@@ -44,15 +46,17 @@ export class AdminDashboardComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    // Load all events (global view, using admin endpoint)
-    this.eventService.getAdminAllEvents(0, 1000).subscribe({
-      next: (page) => {
-        const events = page.content || [];
-        this.totalEvents = page.totalElements || events.length;
-        this.publishedEvents = events.filter((e: any) => e.status === 'PUBLISHED').length;
-        this.draftEvents = events.filter((e: any) => e.status === 'DRAFT').length;
+    // Charger les événements (toutes les pages)
+    this.eventService.getAllAdminEventsForDashboard().subscribe({
+      next: (events) => {
+        const eventList = events || [];
+        this.totalEvents = eventList.length;
+        this.publishedEvents = eventList.filter((e: any) => e.status === 'PUBLISHED').length;
+        this.draftEvents = eventList.filter((e: any) => e.status === 'DRAFT').length;
 
-        // Load bookings for further analysis
+        // Charger les utilisateurs réels
+        this.loadCustomersData();
+        // Charger les réservations
         this.loadBookingsData();
       },
       error: () => {
@@ -62,34 +66,43 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
+  private loadCustomersData() {
+    this.usersService.getUsers(0, 999).subscribe({
+      next: (page) => {
+        this.totalCustomers = page.totalElements || 0;
+        this.buildKPICards();
+      },
+      error: () => {
+        this.totalCustomers = 'Indisponible';
+        this.buildKPICards();
+      }
+    });
+  }
+
   private loadBookingsData() {
     this.bookingService.listBookings(0, 1000).subscribe({
       next: (page) => {
         const bookings = page.content || [];
 
-        // Filter to confirmed bookings
+        // Filtrer les réservations confirmées
         const confirmedBookings = bookings.filter((b: any) => b.status === 'CONFIRMED');
         this.confirmedBookings = confirmedBookings.length;
 
-        // Calculate issued tickets and revenue
-        this.issuedTickets = 0;
-        this.confirmedRevenue = 0;
-
-        const uniqueCustomers = new Set<number>();
+        // Calculer les billets et le chiffre d'affaires
+        let issuedTickets = 0;
+        let confirmedRevenue = 0;
 
         confirmedBookings.forEach((booking: any) => {
-          if (booking.customerId) {
-            uniqueCustomers.add(booking.customerId);
-          }
           if (booking.lines && Array.isArray(booking.lines)) {
             booking.lines.forEach((line: any) => {
-              this.issuedTickets += line.quantity || 0;
-              this.confirmedRevenue += (line.quantity || 0) * (line.unitPrice || 0);
+              issuedTickets += line.quantity || 0;
+              confirmedRevenue += (line.quantity || 0) * (line.unitPrice || 0);
             });
           }
         });
 
-        this.totalCustomers = uniqueCustomers.size;
+        this.issuedTickets = issuedTickets;
+        this.confirmedRevenue = confirmedRevenue.toFixed(2);
 
         this.buildKPICards();
         this.buildChartData(bookings);
@@ -136,8 +149,8 @@ export class AdminDashboardComponent implements OnInit {
       },
       {
         label: 'Chiffre d\'affaires confirmé (MAD)',
-        value: this.confirmedRevenue.toFixed(2),
-        unit: 'MAD',
+        value: this.confirmedRevenue,
+        unit: typeof this.confirmedRevenue === 'number' ? 'MAD' : '',
         color: 'success'
       }
     ];
@@ -164,7 +177,8 @@ export class AdminDashboardComponent implements OnInit {
     };
   }
 
-  getTotalAmount(value: number): string {
+  getTotalAmount(value: number | string): string {
+    if (typeof value === 'string') return value;
     return value.toLocaleString('fr-MA', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2

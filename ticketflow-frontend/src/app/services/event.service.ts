@@ -117,6 +117,40 @@ export class EventService {
     return this.http.get<PageResponse<Event>>(`${this.apiUrl}/admin/events`, { params });
   }
 
+  /**
+   * Récupérer tous les événements ADMIN en parcourant toutes les pages
+   * Max 100 par page, fetch itérativement jusqu'au bout
+   */
+  getAllAdminEventsForDashboard(): Observable<Event[]> {
+    return new Observable(subscriber => {
+      let allEvents: Event[] = [];
+      let currentPage = 0;
+      const pageSize = 100;
+      let hasMore = true;
+
+      const fetchPage = () => {
+        this.getAdminAllEvents(currentPage, pageSize).subscribe({
+          next: (page) => {
+            const events = page.content || [];
+            allEvents = [...allEvents, ...events];
+            
+            // Vérifier s'il y a d'autres pages
+            if (currentPage + 1 < page.totalPages) {
+              currentPage++;
+              fetchPage();
+            } else {
+              subscriber.next(allEvents);
+              subscriber.complete();
+            }
+          },
+          error: (err) => subscriber.error(err)
+        });
+      };
+
+      fetchPage();
+    });
+  }
+
   private toInstant(date: string, endOfDay = false): string {
     const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
     return new Date(`${date}${time}`).toISOString();
