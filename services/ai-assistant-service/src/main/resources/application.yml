@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: ai-assistant-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/ticketflow}
+
+server:
+  port: ${AI_ASSISTANT_PORT:8091}
+
+mcp:
+  server:
+    url: ${MCP_SERVER_URL:http://mcp-server:8090}
+
+llm:
+  api:
+    key: ${LLM_API_KEY:}
+  provider: ${LLM_PROVIDER:openai}
+  api:
+    url: ${LLM_API_URL:}
+
+logging:
+  level:
+    com.ticketflow: DEBUG
+    org.springframework.security: DEBUG
