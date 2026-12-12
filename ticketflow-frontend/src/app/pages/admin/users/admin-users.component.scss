@@ -9,6 +9,37 @@ $success: #4caf50;
 $error: #f44336;
 $warning: #ff9800;
 
+.roles-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid $border-color;
+  border-radius: .75rem;
+  color: $text-primary;
+  &::backdrop { background: rgba(36, 17, 33, .58); }
+  h2 { margin: 0; color: $prune; }
+  select { display: block; width: 100%; margin: .5rem 0 1rem; padding: .65rem; }
+  .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.roles-dialog .page-btn,
+.filter-group .page-btn,
+.error-state .page-btn {
+  padding: .55rem .9rem;
+  color: $prune;
+  background: white;
+  border: 1px solid $prune;
+  border-radius: .3rem;
+  cursor: pointer;
+  &:disabled { opacity: .55; cursor: default; }
+  &:focus-visible { outline: 2px solid $prune; outline-offset: 2px; }
+}
+
 .admin-users {
   padding: 2rem;
 }
@@ -114,7 +145,7 @@ $warning: #ff9800;
 .table-wrapper {
   background: white;
   border-radius: 0.5rem;
-  overflow: hidden;
+  overflow-x: auto;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 
   .users-table {
@@ -170,9 +201,6 @@ $warning: #ff9800;
           }
 
           &.actions {
-            display: flex;
-            gap: 0.5rem;
-
             button {
               padding: 0.4rem 0.6rem;
               background: transparent;
@@ -182,7 +210,7 @@ $warning: #ff9800;
               transition: all 0.2s;
               font-size: 0.9rem;
               min-width: 32px;
-              height: 32px;
+              min-height: 32px;
               display: flex;
               align-items: center;
               justify-content: center;
@@ -535,7 +563,7 @@ $warning: #ff9800;
 
     tbody td.actions button {
       min-width: 24px;
-      height: 24px;
+      min-height: 32px;
       padding: 0.2rem;
     }
   }

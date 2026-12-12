@@ -6,28 +6,33 @@
   </div>
 
   <!-- Success Message -->
-  <div *ngIf="successMessage" class="success-state">{{ successMessage }}</div>
+  <div *ngIf="successMessage" class="success-state" role="status">{{ successMessage }}</div>
 
   <!-- Loading -->
   <div *ngIf="loading" class="loading-state">Chargement des utilisateurs...</div>
 
   <!-- Error -->
-  <div *ngIf="error && !loading" class="error-state">{{ error }}</div>
+  <div *ngIf="error && !loading" class="error-state" role="alert">{{ error }}
+    <button class="page-btn" type="button" (click)="loadUsers()">Réessayer</button>
+  </div>
 
   <!-- Filters -->
-  <div *ngIf="!loading" class="filters-section">
-    <div class="filter-group">
+  <div class="filters-section">
+    <form class="filter-group" (ngSubmit)="onSearchChange()">
       <input 
         type="text" 
         placeholder="Rechercher par email ou nom..." 
         [(ngModel)]="searchQuery" 
-        (input)="onSearchChange()"
+        name="search"
+        maxlength="200"
+        aria-label="Rechercher par email ou nom"
         class="search-input">
-    </div>
+      <button class="page-btn" type="submit">Rechercher</button>
+    </form>
   </div>
 
   <!-- Users Table -->
-  <div *ngIf="!loading && filteredUsers.length > 0" class="table-wrapper">
+  <div *ngIf="!loading && users.length > 0" class="table-wrapper">
     <table class="users-table">
       <thead>
         <tr>
@@ -35,30 +40,26 @@
           <th>Nom complet</th>
           <th>Statut</th>
           <th>Date de création</th>
+          <th>Rôles</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let user of getPaginatedUsers()">
-          <td class="email">{{ user.email }}</td>
+        <tr *ngFor="let user of users">
+          <td class="email">{{ user.email || '—' }}</td>
           <td class="name">{{ getFullName(user) }}</td>
           <td class="status">
-            <span class="badge" [ngClass]="getStatusClass(user.active)">
-              {{ getStatusLabel(user.active) }}
+            <span class="badge" [ngClass]="user.active ? 'badge-active' : 'badge-inactive'">
+              {{ user.active ? 'Actif' : 'Inactif' }}
             </span>
           </td>
-          <td class="date">{{ user.createdAt || '-' }}</td>
+          <td class="date">{{ (user.createdAt | date:'dd/MM/yyyy') || '—' }}</td>
+          <td>{{ user.roles.join(', ') || '—' }}</td>
           <td class="actions">
-            <button 
-              *ngIf="user.active" 
-              (click)="deactivateUser(user)" 
-              class="btn-deactivate" 
-              title="Désactiver">🔒</button>
-            <button 
-              *ngIf="!user.active" 
-              (click)="reactivateUser(user)" 
-              class="btn-reactivate" 
-              title="Réactiver">✅</button>
+            <button *ngIf="user.editable" type="button" class="page-btn" (click)="startRoleEdit(user, rolesDialog)">
+              Modifier les rôles
+            </button>
+            <span *ngIf="!user.editable">Compte protégé</span>
           </td>
         </tr>
       </tbody>
@@ -66,14 +67,37 @@
 
     <!-- Pagination -->
     <div class="pagination">
-      <button (click)="previousPage()" [disabled]="currentPage === 1" class="page-btn">← Précédent</button>
-      <span class="page-info">Page {{ currentPage }} sur {{ getTotalPages() }}</span>
-      <button (click)="nextPage()" [disabled]="currentPage === getTotalPages()" class="page-btn">Suivant →</button>
+      <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1" class="page-btn">← Précédent</button>
+      <span class="page-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+      <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage >= totalPages" class="page-btn">Suivant →</button>
     </div>
   </div>
 
   <!-- Empty State -->
-  <div *ngIf="!loading && filteredUsers.length === 0 && !error" class="empty-state">
+  <div *ngIf="!loading && users.length === 0 && !error" class="empty-state">
     <p>Aucun utilisateur trouvé</p>
   </div>
+
+  <dialog #rolesDialog class="roles-dialog" aria-labelledby="roles-title" (cancel)="saving && $event.preventDefault()">
+    <ng-container *ngIf="selectedUser as user">
+      <h2 id="roles-title">Modifier les rôles</h2>
+      <p>{{ getFullName(user) }}</p>
+      <form (ngSubmit)="confirmRoleChange(rolesDialog)">
+        <label for="role-operation">Modification à confirmer</label>
+        <select id="role-operation" name="role" [(ngModel)]="selectedRole" [disabled]="saving">
+          <option [ngValue]="null" disabled>Sélectionner un rôle</option>
+          <option *ngFor="let role of editableRoles" [ngValue]="role" [disabled]="isInherited(user, role)">
+            {{ isInherited(user, role) ? role + ' (hérité)' : getRoleAction(user, role) + ' ' + role }}
+          </option>
+        </select>
+        <p *ngIf="roleError" class="error-state" role="alert">{{ roleError }}</p>
+        <div class="dialog-actions">
+          <button type="button" class="page-btn" (click)="rolesDialog.close()" [disabled]="saving">Annuler</button>
+          <button type="submit" class="page-btn" [disabled]="saving || !selectedRole">
+            {{ saving ? 'Enregistrement…' : 'Confirmer' }}
+          </button>
+        </div>
+      </form>
+    </ng-container>
+  </dialog>
 </div>

@@ -554,3 +554,11 @@ f14d9c4 feat(frontend): Add venue/category dropdowns and 403 error handling
 
 **Maintainers**: Nihmatouallah Mohamed Amine, Abdessamad Elkhal  
 **Last updated**: 11 décembre 2026, 23h20
+
+## Sprint 13.2 — Rôles des utilisateurs dans Keycloak
+
+La page Utilisateurs lit les comptes du realm `ticketflow` par identifiant Keycloak. Elle affiche les rôles métier effectifs et demande une confirmation pour chaque attribution ou retrait direct de CUSTOMER ou ORGANIZER. L’API exige ADMIN et protège les comptes ADMIN ainsi que les comptes de service.
+
+Créer un client confidentiel avec un compte de service dans le realm `ticketflow`, puis configurer `KEYCLOAK_ROLES_CLIENT_ID`, `KEYCLOAK_ROLES_CLIENT_SECRET` et `KEYCLOAK_ADMIN_REALM_URL` dans l’environnement d’Event Service. Accorder la consultation des utilisateurs et de leurs mappages, la permission fine `map-roles` sur les utilisateurs administrables, puis `map-role` uniquement sur CUSTOMER et ORGANIZER. Garder ces deux rôles non composites et exclure les comptes ADMIN des cibles de la permission d’écriture. Les rôles globaux `realm-admin` et `manage-users` ne sont pas requis. [Permissions fines Keycloak](https://www.keycloak.org/docs/latest/server_admin/#_fine_grained_permissions).
+
+Validation locale effectuée sur Event Service et le template de la page Utilisateurs. Le contrôle Angular global échoue sur des contrats de réservation et d’événements déjà incomplets dans la branche. Le realm TicketFlow local ne répond pas sur le port 8180 et aucun identifiant du compte de service dédié n’a été fourni. Les changements de rôles restent à valider sur un realm configuré.

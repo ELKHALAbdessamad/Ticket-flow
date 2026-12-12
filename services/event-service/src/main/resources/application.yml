@@ -10,7 +10,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/auth/realms/ticketflow}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8180/realms/ticketflow}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
 
   jpa:
     hibernate:
@@ -79,6 +80,11 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %logger{36} - %msg%n"
 
 ticketflow:
+  keycloak:
+    admin:
+      realm-url: ${KEYCLOAK_ADMIN_REALM_URL:${spring.security.oauth2.resourceserver.jwt.issuer-uri}}
+      client-id: ${KEYCLOAK_ROLES_CLIENT_ID:}
+      client-secret: ${KEYCLOAK_ROLES_CLIENT_SECRET:}
   clients:
     customer-service:
       url: ${CUSTOMER_SERVICE_URL:http://localhost:8081}

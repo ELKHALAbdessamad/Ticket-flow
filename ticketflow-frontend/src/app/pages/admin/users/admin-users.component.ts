@@ -1,7 +1,10 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { AdminUsersService, UserDto, PageResponse } from '../../../services/admin-users.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { AdminUsersService, EditableRole, KeycloakUserDto } from '../../../services/admin-users.service';
 
 @Component({
   selector: 'app-admin-users',
@@ -12,127 +15,113 @@ import { AdminUsersService, UserDto, PageResponse } from '../../../services/admi
 })
 export class AdminUsersComponent implements OnInit {
   private readonly adminUsersService = inject(AdminUsersService);
+  private readonly destroy = inject(DestroyRef);
+  private listing?: Subscription;
 
-  users: UserDto[] = [];
-  filteredUsers: UserDto[] = [];
+  readonly editableRoles: EditableRole[] = ['CUSTOMER', 'ORGANIZER'];
+  readonly pageSize = 10;
+  users: KeycloakUserDto[] = [];
   loading = false;
   error: string | null = null;
   successMessage: string | null = null;
-
-  // Filter state
   searchQuery = '';
-  
-  // Pagination
   currentPage = 1;
-  pageSize = 10;
   totalUsers = 0;
   totalPages = 0;
 
-  ngOnInit() {
+  selectedUser: KeycloakUserDto | null = null;
+  selectedRole: EditableRole | null = null;
+  saving = false;
+  roleError: string | null = null;
+
+  ngOnInit(): void {
     this.loadUsers();
   }
 
-  loadUsers() {
+  loadUsers(): void {
+    this.listing?.unsubscribe();
     this.loading = true;
     this.error = null;
-    
-    this.adminUsersService.getUsers(this.currentPage - 1, this.pageSize).subscribe({
-      next: (response: PageResponse<UserDto>) => {
-        this.users = response.content || [];
-        this.totalUsers = response.totalElements;
-        this.totalPages = response.totalPages;
-        this.applyFilters();
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = 'Erreur lors du chargement des utilisateurs';
-        this.loading = false;
-        console.error('Error loading users:', err);
-      }
-    });
+    this.listing = this.adminUsersService.getKeycloakUsers(this.currentPage - 1, this.pageSize, this.searchQuery.trim())
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: response => {
+          this.users = response.content;
+          this.totalUsers = response.totalElements;
+          this.totalPages = response.totalPages;
+          this.loading = false;
+        },
+        error: error => {
+          this.users = [];
+          this.totalUsers = 0;
+          this.totalPages = 0;
+          this.error = this.httpError(error);
+          this.loading = false;
+        }
+      });
   }
 
-  applyFilters() {
-    if (!this.searchQuery.trim()) {
-      this.filteredUsers = this.users;
-      return;
-    }
-
-    const query = this.searchQuery.toLowerCase();
-    this.filteredUsers = this.users.filter(user =>
-      user.email.toLowerCase().includes(query) ||
-      (user.firstName + ' ' + user.lastName).toLowerCase().includes(query)
-    );
-  }
-
-  onSearchChange() {
+  onSearchChange(): void {
     this.currentPage = 1;
     this.loadUsers();
   }
 
-  getPaginatedUsers() {
-    return this.filteredUsers;
+  getFullName(user: KeycloakUserDto): string {
+    return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
   }
 
-  getTotalPages() {
-    return this.totalPages;
+  isInherited(user: KeycloakUserDto, role: EditableRole): boolean {
+    return user.roles.includes(role) && !user.directRoles.includes(role);
   }
 
-  getStatusClass(active: boolean): string {
-    return active ? 'badge-active' : 'badge-inactive';
+  startRoleEdit(user: KeycloakUserDto, dialog: HTMLDialogElement): void {
+    this.selectedUser = user;
+    this.selectedRole = this.editableRoles.find(role => !this.isInherited(user, role)) ?? null;
+    this.roleError = null;
+    this.successMessage = null;
+    dialog.showModal();
   }
 
-  getStatusLabel(active: boolean): string {
-    return active ? 'Actif' : 'Inactif';
+  getRoleAction(user: KeycloakUserDto, role: EditableRole): string {
+    return user.directRoles.includes(role) ? 'Retirer' : 'Attribuer';
   }
 
-  getFullName(user: UserDto): string {
-    return `${user.firstName} ${user.lastName}`.trim() || user.email;
-  }
-
-  deactivateUser(user: UserDto) {
-    if (confirm(`Êtes-vous sûr de vouloir désactiver ${this.getFullName(user)}?`)) {
-      this.adminUsersService.deactivateUser(user.id).subscribe({
+  confirmRoleChange(dialog: HTMLDialogElement): void {
+    const user = this.selectedUser;
+    const role = this.selectedRole;
+    if (!user?.editable || !role || this.isInherited(user, role) || this.saving) return;
+    this.saving = true;
+    this.roleError = null;
+    this.adminUsersService.setRole(user.id, role, !user.directRoles.includes(role))
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
         next: () => {
-          this.successMessage = `${this.getFullName(user)} a été désactivé`;
+          this.saving = false;
+          this.successMessage = 'Rôle mis à jour dans Keycloak.';
+          dialog.close();
           this.loadUsers();
         },
-        error: (err) => {
-          this.error = 'Erreur lors de la désactivation';
-          console.error('Deactivate error:', err);
+        error: error => {
+          this.saving = false;
+          this.roleError = this.httpError(error);
         }
       });
-    }
   }
 
-  reactivateUser(user: UserDto) {
-    if (confirm(`Êtes-vous sûr de vouloir réactiver ${this.getFullName(user)}?`)) {
-      this.adminUsersService.activateUser(user.id).subscribe({
-        next: () => {
-          this.successMessage = `${this.getFullName(user)} a été réactivé`;
-          this.loadUsers();
-        },
-        error: (err) => {
-          this.error = 'Erreur lors de la réactivation';
-          console.error('Activate error:', err);
-        }
-      });
-    }
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages) return;
+    this.currentPage = page;
+    this.loadUsers();
   }
 
-  nextPage() {
-    if (this.currentPage < this.getTotalPages()) {
-      this.currentPage++;
-      this.loadUsers();
-      window.scrollTo(0, 0);
-    }
-  }
-
-  previousPage() {
-    if (this.currentPage > 1) {
-      this.currentPage--;
-      this.loadUsers();
-      window.scrollTo(0, 0);
+  private httpError(error: HttpErrorResponse): string {
+    switch (error.status) {
+      case 401: return 'Votre session a expiré. Reconnectez-vous.';
+      case 403: return 'Cette opération est réservée aux administrateurs autorisés.';
+      case 404: return 'Ce compte est introuvable dans Keycloak.';
+      case 409: return 'Ce rôle ne peut pas être modifié ici. Vérifiez sa configuration dans Keycloak.';
+      case 503: return 'Keycloak est indisponible ou le compte de service ne dispose pas des permissions requises.';
+      default: return 'L’opération a échoué. Réessayez.';
     }
   }
 }
