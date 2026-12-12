@@ -24,16 +24,33 @@ export interface PageResponse<T> {
 })
 export class AdminUsersService {
   private readonly http = inject(HttpClient);
-  private readonly API_URL = '/api/v1/admin';
+  private readonly API_URL = '/api/v1';
 
   /**
    * Récupérer la liste des utilisateurs avec pagination
+   * Appelle /api/v1/admin/users (protégé ADMIN)
    */
   getUsers(page: number = 0, size: number = 20): Observable<PageResponse<UserDto>> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
     
-    return this.http.get<PageResponse<UserDto>>(`${this.API_URL}/users`, { params });
+    return this.http.get<PageResponse<UserDto>>(`${this.API_URL}/admin/users`, { params });
+  }
+
+  /**
+   * Activer un utilisateur
+   * PATCH /api/v1/customers/{id}/activate
+   */
+  activateUser(userId: number): Observable<UserDto> {
+    return this.http.patch<UserDto>(`${this.API_URL}/customers/${userId}/activate`, {});
+  }
+
+  /**
+   * Désactiver un utilisateur
+   * PATCH /api/v1/customers/{id}/deactivate
+   */
+  deactivateUser(userId: number): Observable<UserDto> {
+    return this.http.patch<UserDto>(`${this.API_URL}/customers/${userId}/deactivate`, {});
   }
 }

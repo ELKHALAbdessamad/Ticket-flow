@@ -92,17 +92,31 @@ export class AdminUsersComponent implements OnInit {
 
   deactivateUser(user: UserDto) {
     if (confirm(`Êtes-vous sûr de vouloir désactiver ${this.getFullName(user)}?`)) {
-      // TODO: Implémenter l'API de désactivation
-      this.successMessage = `${this.getFullName(user)} a été désactivé`;
-      this.loadUsers();
+      this.adminUsersService.deactivateUser(user.id).subscribe({
+        next: () => {
+          this.successMessage = `${this.getFullName(user)} a été désactivé`;
+          this.loadUsers();
+        },
+        error: (err) => {
+          this.error = 'Erreur lors de la désactivation';
+          console.error('Deactivate error:', err);
+        }
+      });
     }
   }
 
   reactivateUser(user: UserDto) {
     if (confirm(`Êtes-vous sûr de vouloir réactiver ${this.getFullName(user)}?`)) {
-      // TODO: Implémenter l'API de réactivation
-      this.successMessage = `${this.getFullName(user)} a été réactivé`;
-      this.loadUsers();
+      this.adminUsersService.activateUser(user.id).subscribe({
+        next: () => {
+          this.successMessage = `${this.getFullName(user)} a été réactivé`;
+          this.loadUsers();
+        },
+        error: (err) => {
+          this.error = 'Erreur lors de la réactivation';
+          console.error('Activate error:', err);
+        }
+      });
     }
   }
 

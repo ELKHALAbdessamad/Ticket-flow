@@ -62,6 +62,8 @@ export const routes: Routes = [
       { path: 'evenements', title: 'Événements | TicketFlow', loadComponent: () => import('./pages/admin/events/admin-events.component').then(m => m.AdminEventsComponent) },
       { path: 'categories', title: 'Catégories | TicketFlow', loadComponent: () => import('./pages/admin/categories/admin-categories.component').then(m => m.AdminCategoriesComponent) },
       { path: 'lieux', title: 'Lieux | TicketFlow', loadComponent: () => import('./pages/admin/venues/admin-venues.component').then(m => m.AdminVenuesComponent) },
+      { path: 'supervision', title: 'Supervision | TicketFlow', loadComponent: () => import('./pages/admin/supervision/admin-supervision.component').then(m => m.AdminSupervisionComponent) },
+      { path: 'audit', title: 'Journal d\'audit | TicketFlow', loadComponent: () => import('./pages/admin/audit/admin-audit.component').then(m => m.AdminAuditComponent) },
     ]
   },
   { ...accessRoute('administration-disabled', {

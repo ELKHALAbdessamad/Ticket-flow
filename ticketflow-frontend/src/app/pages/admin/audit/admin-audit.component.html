@@ -1,0 +1,88 @@
+<div class="admin-audit">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Journal d'audit</h1>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">Chargement des journaux...</div>
+
+  <!-- Filters -->
+  <div *ngIf="!loading" class="filters-section">
+    <input 
+      type="text" 
+      placeholder="Rechercher par auteur ou ressource..." 
+      [(ngModel)]="searchQuery" 
+      (input)="onFilterChange()"
+      class="search-input">
+
+    <select [(ngModel)]="actionFilter" (change)="onFilterChange()" class="filter-select">
+      <option value="all">Toutes les actions</option>
+      <option value="CREATE">Création</option>
+      <option value="UPDATE">Modification</option>
+      <option value="DELETE">Suppression</option>
+      <option value="ACTIVATE">Activation</option>
+      <option value="DEACTIVATE">Désactivation</option>
+    </select>
+
+    <select [(ngModel)]="resourceFilter" (change)="onFilterChange()" class="filter-select">
+      <option value="all">Toutes les ressources</option>
+      <option value="USER">Utilisateurs</option>
+      <option value="EVENT">Événements</option>
+      <option value="CATEGORY">Catégories</option>
+      <option value="VENUE">Lieux</option>
+    </select>
+
+    <select [(ngModel)]="statusFilter" (change)="onFilterChange()" class="filter-select">
+      <option value="all">Tous les statuts</option>
+      <option value="SUCCESS">Succès</option>
+      <option value="FAILURE">Erreur</option>
+    </select>
+  </div>
+
+  <!-- Logs Table -->
+  <div *ngIf="!loading && filteredLogs.length > 0" class="table-wrapper">
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th>Date/Heure</th>
+          <th>Action</th>
+          <th>Ressource</th>
+          <th>Nom</th>
+          <th>Auteur</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let log of getPaginatedLogs()">
+          <td class="timestamp">{{ log.timestamp | date: 'short' }}</td>
+          <td class="action">
+            <span class="badge" [ngClass]="getActionClass(log.action)">
+              {{ getActionLabel(log.action) }}
+            </span>
+          </td>
+          <td class="resource">{{ log.resource }}</td>
+          <td class="name">{{ log.resourceName }}</td>
+          <td class="actor">{{ log.actor }}</td>
+          <td class="status">
+            <span class="badge" [ngClass]="getStatusClass(log.status)">
+              {{ log.status === 'SUCCESS' ? '✅ Succès' : '❌ Erreur' }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <button (click)="previousPage()" [disabled]="currentPage === 1" class="page-btn">← Précédent</button>
+      <span class="page-info">Page {{ currentPage }} sur {{ getTotalPages() }}</span>
+      <button (click)="nextPage()" [disabled]="currentPage === getTotalPages()" class="page-btn">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && filteredLogs.length === 0" class="empty-state">
+    <p>Aucun journal d'audit trouvé</p>
+  </div>
+</div>

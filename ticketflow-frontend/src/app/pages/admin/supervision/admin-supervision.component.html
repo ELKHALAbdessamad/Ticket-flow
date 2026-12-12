@@ -1,0 +1,28 @@
+<div class="admin-supervision">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Supervision des microservices</h1>
+    <button (click)="refresh()" class="refresh-btn">🔄 Actualiser</button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">Vérification des services...</div>
+
+  <!-- Last Refresh -->
+  <div class="last-refresh">
+    Dernière vérification: {{ lastRefresh | date: 'short' }}
+  </div>
+
+  <!-- Services Grid -->
+  <div class="services-grid">
+    <div *ngFor="let service of services" class="service-card">
+      <div class="service-name">{{ service.name }}</div>
+      <div class="service-status" [ngClass]="getStatusClass(service.status)">
+        {{ getStatusLabel(service.status) }}
+      </div>
+      <div class="service-check-time">
+        Vérifié: {{ service.lastCheck | date: 'HH:mm:ss' }}
+      </div>
+    </div>
+  </div>
+</div>

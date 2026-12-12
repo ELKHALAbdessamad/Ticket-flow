@@ -26,8 +26,8 @@ export class AdminLayoutComponent {
     { label: 'Catégories', route: '/administration/categories', icon: '📂', available: true },
     { label: 'Lieux', route: '/administration/lieux', icon: '📍', available: true },
     { label: 'Réservations', route: '/administration/reservations', icon: '📋', available: false },
-    { label: 'Supervision', route: '/administration/supervision', icon: '⚙️', available: false },
-    { label: 'Journal d\'audit', route: '/administration/audit', icon: '📜', available: false },
+    { label: 'Supervision', route: '/administration/supervision', icon: '⚙️', available: true },
+    { label: 'Journal d\'audit', route: '/administration/audit', icon: '📜', available: true },
   ];
 
   toggleSidebar() {
