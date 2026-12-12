@@ -1,0 +1,168 @@
+<div class="admin-users">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Gestion des utilisateurs</h1>
+    <button (click)="openForm()" class="add-btn">+ Ajouter un utilisateur</button>
+  </div>
+
+  <!-- Success Message -->
+  <div *ngIf="successMessage" class="success-state">{{ successMessage }}</div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">Chargement des utilisateurs...</div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error-state">{{ error }}</div>
+
+  <!-- Form Modal -->
+  <div *ngIf="showForm" class="modal-overlay" (click)="closeForm()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>{{ editingId ? 'Modifier' : 'Créer' }} un utilisateur</h2>
+      <form [formGroup]="formData" (ngSubmit)="onSubmit()">
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" formControlName="email" placeholder="utilisateur@example.com">
+          <span class="error" *ngIf="formData.get('email')?.invalid && formData.get('email')?.touched">
+            Email valide requis
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>Nom complet *</label>
+          <input type="text" formControlName="name" placeholder="Nom de l'utilisateur">
+          <span class="error" *ngIf="formData.get('name')?.invalid && formData.get('name')?.touched">
+            Requis (2-100 caractères)
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>Statut *</label>
+          <select formControlName="status">
+            <option value="active">Actif</option>
+            <option value="inactive">Inactif</option>
+            <option value="suspended">Suspendu</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Rôles *</label>
+          <div class="role-checkboxes">
+            <label class="checkbox-label">
+              <input type="checkbox" (change)="$event.target.checked ? formData.get('roles').value.push('ADMIN') : formData.get('roles').value.splice(formData.get('roles').value.indexOf('ADMIN'), 1)">
+              <span>Admin</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" (change)="$event.target.checked ? formData.get('roles').value.push('ORGANIZER') : formData.get('roles').value.splice(formData.get('roles').value.indexOf('ORGANIZER'), 1)">
+              <span>Organisateur</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" checked (change)="$event.target.checked ? formData.get('roles').value.push('USER') : formData.get('roles').value.splice(formData.get('roles').value.indexOf('USER'), 1)">
+              <span>Utilisateur</span>
+            </label>
+          </div>
+          <span class="error" *ngIf="formData.get('roles')?.invalid && formData.get('roles')?.touched">
+            Au moins un rôle requis
+          </span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" (click)="closeForm()" class="cancel-btn" [disabled]="submitting">Annuler</button>
+          <button type="submit" [disabled]="!formData.valid || submitting" class="submit-btn">
+            {{ submitting ? 'En cours...' : (editingId ? 'Modifier' : 'Créer') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div *ngIf="!loading" class="filters-section">
+    <div class="filter-group">
+      <input 
+        type="text" 
+        placeholder="Rechercher par email ou nom..." 
+        [(ngModel)]="searchQuery" 
+        (input)="onSearchChange()"
+        class="search-input">
+    </div>
+    <div class="filter-controls">
+      <select [(ngModel)]="statusFilter" (change)="onFilterChange()" class="filter-select">
+        <option value="all">Tous les statuts</option>
+        <option value="active">Actif</option>
+        <option value="inactive">Inactif</option>
+        <option value="suspended">Suspendu</option>
+      </select>
+      <select [(ngModel)]="roleFilter" (change)="onFilterChange()" class="filter-select">
+        <option value="all">Tous les rôles</option>
+        <option value="ADMIN">Admin</option>
+        <option value="ORGANIZER">Organisateur</option>
+        <option value="USER">Utilisateur</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div *ngIf="!loading && filteredUsers.length > 0" class="table-wrapper">
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Nom</th>
+          <th>Statut</th>
+          <th>Rôles</th>
+          <th>Créé le</th>
+          <th>Dernière connexion</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of getPaginatedUsers()">
+          <td class="email">{{ user.email }}</td>
+          <td class="name">{{ user.name }}</td>
+          <td class="status">
+            <span class="badge" [ngClass]="getStatusClass(user.status)">
+              {{ getStatusLabel(user.status) }}
+            </span>
+          </td>
+          <td class="roles">
+            <span *ngFor="let role of user.roles" class="badge" [ngClass]="getRoleClass(role)">
+              {{ role }}
+            </span>
+          </td>
+          <td class="date">{{ user.createdAt || '-' }}</td>
+          <td class="date">{{ user.lastLogin || '-' }}</td>
+          <td class="actions">
+            <button (click)="openForm(user)" class="btn-edit" title="Modifier">✏️</button>
+            <button 
+              *ngIf="user.status === 'active'" 
+              (click)="deactivateUser(user)" 
+              class="btn-deactivate" 
+              title="Désactiver">🔒</button>
+            <button 
+              *ngIf="user.status === 'inactive' || user.status === 'suspended'" 
+              (click)="reactivateUser(user)" 
+              class="btn-reactivate" 
+              title="Réactiver">✅</button>
+            <button 
+              *ngIf="user.status !== 'suspended'" 
+              (click)="suspendUser(user)" 
+              class="btn-suspend" 
+              title="Suspendre">⛔</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <button (click)="previousPage()" [disabled]="currentPage === 1" class="page-btn">← Précédent</button>
+      <span class="page-info">Page {{ currentPage }} sur {{ getTotalPages() }} ({{ filteredUsers.length }} résultats)</span>
+      <button (click)="nextPage()" [disabled]="currentPage === getTotalPages()" class="page-btn">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && filteredUsers.length === 0 && !error" class="empty-state">
+    <p>Aucun utilisateur trouvé</p>
+  </div>
+</div>

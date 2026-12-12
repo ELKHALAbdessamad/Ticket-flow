@@ -21,7 +21,7 @@ export class AdminLayoutComponent {
 
   navItems: NavItem[] = [
     { label: 'Tableau de bord', route: '/administration', icon: '📊', available: true },
-    { label: 'Utilisateurs', route: '/administration/utilisateurs', icon: '👥', available: false },
+    { label: 'Utilisateurs', route: '/administration/utilisateurs', icon: '👥', available: true },
     { label: 'Événements', route: '/administration/evenements', icon: '🎭', available: true },
     { label: 'Catégories', route: '/administration/categories', icon: '📂', available: true },
     { label: 'Lieux', route: '/administration/lieux', icon: '📍', available: true },

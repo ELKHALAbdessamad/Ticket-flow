@@ -58,6 +58,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/admin-layout/admin-layout.component').then(m => m.AdminLayoutComponent),
     children: [
       { path: '', loadComponent: () => import('./pages/admin/dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent) },
+      { path: 'utilisateurs', title: 'Utilisateurs | TicketFlow', loadComponent: () => import('./pages/admin/users/admin-users.component').then(m => m.AdminUsersComponent) },
       { path: 'evenements', title: 'Événements | TicketFlow', loadComponent: () => import('./pages/admin/events/admin-events.component').then(m => m.AdminEventsComponent) },
       { path: 'categories', title: 'Catégories | TicketFlow', loadComponent: () => import('./pages/admin/categories/admin-categories.component').then(m => m.AdminCategoriesComponent) },
       { path: 'lieux', title: 'Lieux | TicketFlow', loadComponent: () => import('./pages/admin/venues/admin-venues.component').then(m => m.AdminVenuesComponent) },
