@@ -1,0 +1,429 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.4
+    container_name: ticketflow_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_USER: ${MYSQL_USER:-ticketflow}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker-init:/docker-entrypoint-initdb.d
+    networks:
+      - ticketflow
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Kafka
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: ticketflow_kafka
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    networks:
+      - ticketflow
+
+  # Zookeeper for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: ticketflow_zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - ticketflow
+
+  # Keycloak
+  keycloak:
+    image: keycloak/keycloak:latest
+    container_name: ticketflow_keycloak
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    ports:
+      - "8080:8080"
+    command:
+      - start-dev
+    networks:
+      - ticketflow
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Eureka Discovery Server
+  discovery:
+    image: ticketflow/discovery-service:latest
+    container_name: ticketflow_discovery
+    build:
+      context: ./services/Discovery-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8761
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+      EUREKA_CLIENT_FETCH_REGISTRY: "false"
+    ports:
+      - "8761:8761"
+    networks:
+      - ticketflow
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Config Server
+  config-server:
+    image: ticketflow/config-service:latest
+    container_name: ticketflow_config
+    build:
+      context: ./services/Config-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8888
+      SPRING_PROFILES_ACTIVE: native
+    ports:
+      - "8888:8888"
+    networks:
+      - ticketflow
+    depends_on:
+      - discovery
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Event Service
+  event-service:
+    image: ticketflow/event-service:latest
+    container_name: ticketflow_event
+    build:
+      context: ./services/event-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8082
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_event
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8082:8082"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Customer Service
+  customer-service:
+    image: ticketflow/customer-service:latest
+    container_name: ticketflow_customer
+    build:
+      context: ./services/customer-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8081
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_customer
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8081:8081"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Booking Service
+  booking-service:
+    image: ticketflow/booking-service:latest
+    container_name: ticketflow_booking
+    build:
+      context: ./services/booking-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8083
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_booking
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8083:8083"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Payment Service
+  payment-service:
+    image: ticketflow/payment-service:latest
+    container_name: ticketflow_payment
+    build:
+      context: ./services/payment-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8084
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_payment
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8084:8084"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Ticket Service
+  ticket-service:
+    image: ticketflow/ticket-service:latest
+    container_name: ticketflow_ticket
+    build:
+      context: ./services/ticket-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8085
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_ticket
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8085:8085"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Notification Service
+  notification-service:
+    image: ticketflow/notification-service:latest
+    container_name: ticketflow_notification
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8087
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_PORT_CUSTOM: 3307
+      DB_NAME: ticketflow_notification
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8087:8087"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Gateway API
+  gateway-api:
+    image: ticketflow/gateway-api:latest
+    container_name: ticketflow_gateway
+    build:
+      context: ./services/gateway-api
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8080
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    ports:
+      - "8080:8080"
+    networks:
+      - ticketflow
+    depends_on:
+      - discovery
+      - config-server
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MCP Server (private, no external access)
+  mcp-server:
+    image: ticketflow/mcp-server:latest
+    container_name: ticketflow_mcp
+    build:
+      context: ./services/mcp-server
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8090
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery:8761/eureka/
+      EVENT_SERVICE_URL: http://event-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+    networks:
+      - ticketflow
+    depends_on:
+      - discovery
+      - event-service
+      - booking-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # AI Assistant Service
+  ai-assistant-service:
+    image: ticketflow/ai-assistant-service:latest
+    container_name: ticketflow_ai_assistant
+    build:
+      context: ./services/ai-assistant-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8091
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery:8761/eureka/
+      MCP_SERVER_URL: http://mcp-server:8090
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+    networks:
+      - ticketflow
+    depends_on:
+      - discovery
+      - mcp-server
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8091/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Admin Service
+  admin-service:
+    image: ticketflow/admin-service:latest
+    container_name: ticketflow_admin
+    build:
+      context: ./services/admin-service
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 8092
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery:8761/eureka/
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: admin_db
+      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
+      EVENT_SERVICE_URL: http://event-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      MCP_SERVER_URL: http://mcp-server:8090
+      AI_ASSISTANT_URL: http://ai-assistant-service:8091
+    ports:
+      - "8092:8092"
+    networks:
+      - ticketflow
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8092/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  ticketflow:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
