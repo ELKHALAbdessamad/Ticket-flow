@@ -52,6 +52,16 @@ services:
     networks:
       - ticketflow
 
+  # Mailpit (Email testing)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ticketflow_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - ticketflow
+
   # Keycloak
   keycloak:
     image: keycloak/keycloak:latest
@@ -59,8 +69,10 @@ services:
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME_ADMIN_URL: http://localhost:8180
+      KC_PROXY: edge
     ports:
-      - "8080:8080"
+      - "8180:8080"
     command:
       - start-dev
     networks:
@@ -218,26 +230,23 @@ services:
       context: ./services/payment-service
       dockerfile: Dockerfile
     environment:
-      SERVER_PORT: 8084
-      CONFIG_SERVER_URL: http://config-server:8888
-      EUREKA_URL: http://discovery:8761/eureka/
+      PORT: 8085
+      CONFIG_SERVER_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: "false"
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ticketflow_payment
-      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_USERNAME: ${MYSQL_USER:-ticketflow}
       DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
     ports:
-      - "8084:8084"
+      - "8085:8085"
     networks:
       - ticketflow
     depends_on:
       mysql:
         condition: service_healthy
-      discovery:
-        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -250,26 +259,23 @@ services:
       context: ./services/ticket-service
       dockerfile: Dockerfile
     environment:
-      SERVER_PORT: 8085
-      CONFIG_SERVER_URL: http://config-server:8888
-      EUREKA_URL: http://discovery:8761/eureka/
+      PORT: 8086
+      CONFIG_SERVER_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: "false"
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ticketflow_ticket
-      DB_USER: ${MYSQL_USER:-ticketflow}
+      DB_USERNAME: ${MYSQL_USER:-ticketflow}
       DB_PASSWORD: ${MYSQL_PASSWORD:-ticketflow}
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ticketflow
     ports:
-      - "8085:8085"
+      - "8086:8086"
     networks:
       - ticketflow
     depends_on:
       mysql:
         condition: service_healthy
-      discovery:
-        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
