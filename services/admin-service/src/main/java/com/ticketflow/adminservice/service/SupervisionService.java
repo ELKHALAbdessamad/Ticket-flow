@@ -55,7 +55,7 @@ public class SupervisionService {
 
             String status = health != null && health.contains("UP") ? "UP" : "DOWN";
             return new ServiceHealth(name, status, LocalDateTime.now(), health);
-        } catch (TimeoutException | Exception e) {
+        } catch (Exception e) {
             return new ServiceHealth(name, "DOWN", LocalDateTime.now(), e.getMessage());
         }
     }

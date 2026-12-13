@@ -44,7 +44,8 @@ public class ToolInvocationService {
         int size = ((Number) params.getOrDefault("size", 20)).intValue();
 
         return eventServiceClient.searchPublicEvents(keyword, location, page, size)
-            .onErrorResume(e -> Mono.just("Error searching events: " + e.getMessage()));
+            .onErrorResume(e -> Mono.just("Error searching events: " + e.getMessage()))
+            .cast(Object.class);
     }
 
     private Mono<Object> handleGetPublicEvent(Map<String, Object> params) {
@@ -69,7 +70,8 @@ public class ToolInvocationService {
         int size = ((Number) params.getOrDefault("size", 20)).intValue();
 
         return bookingServiceClient.getMyBookings(accessToken, page, size)
-            .onErrorResume(e -> Mono.just("Error fetching bookings: " + e.getMessage()));
+            .onErrorResume(e -> Mono.just("Error fetching bookings: " + e.getMessage()))
+            .cast(Object.class);
     }
 
     private Mono<Object> handleGetBookingStatus(Map<String, Object> params, Authentication auth) {
