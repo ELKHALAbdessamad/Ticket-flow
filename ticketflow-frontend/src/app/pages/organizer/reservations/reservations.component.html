@@ -68,7 +68,7 @@
           </td>
           <td class="quantity">
             <span *ngIf="reservation.lines">
-              {{ reservation.lines.reduce((sum: number, line: any) => sum + line.quantity, 0) }}
+              {{ getTotalQuantity(reservation) }}
             </span>
             <span *ngIf="!reservation.lines">-</span>
           </td>

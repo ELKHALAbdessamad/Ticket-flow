@@ -143,13 +143,10 @@
         </div>
 
         <div formArrayName="ticketTiers" class="ticket-tiers-list">
-          @for (let i = 0; i < ticketTiers.length; i = i + 1) {
-            <div [formGroupName]="i" class="ticket-tier-card">
+          <div *ngFor="let tier of ticketTiers.controls; let i = index" [formGroupName]="i" class="ticket-tier-card">
               <div class="card-header">
                 <h3>Catégorie {{ i + 1 }}</h3>
-                @if (ticketTiers.length > 1) {
-                  <button type="button" class="btn-remove" (click)="removeTicketTier(i)">✕</button>
-                }
+                <button *ngIf="ticketTiers.length > 1" type="button" class="btn-remove" (click)="removeTicketTier(i)">✕</button>
               </div>
 
               <div class="form-group">
@@ -157,23 +154,21 @@
                 <input 
                   [id]="'tier-name-' + i" 
                   type="text" 
-                  [formControl]="ticketTiers.at(i).get('name')"
+                  [formControl]="getFormControl(i, 'name')"
                   placeholder="ex: Standard, VIP, Premium"
-                  [class.invalid]="ticketTiers.at(i).get('name')?.invalid && ticketTiers.at(i).get('name')?.touched"
+                  [class.invalid]="getFormControl(i, 'name')?.invalid && getFormControl(i, 'name')?.touched"
                 />
-                @if (ticketTiers.at(i).get('name')?.invalid && ticketTiers.at(i).get('name')?.touched) {
-                  <span class="error-text">Le nom est requis (max 50 caractères)</span>
-                }
+                <span *ngIf="getFormControl(i, 'name')?.invalid && getFormControl(i, 'name')?.touched" class="error-text">Le nom est requis (max 50 caractères)</span>
               </div>
 
               <div class="form-group">
                 <label for="tier-description-{{ i }}">Description</label>
                 <textarea 
                   [id]="'tier-description-' + i"
-                  [formControl]="ticketTiers.at(i).get('description')"
+                  [formControl]="getFormControl(i, 'description')"
                   rows="2"
                   placeholder="ex: Accès général aux places assises"
-                  [class.invalid]="ticketTiers.at(i).get('description')?.invalid && ticketTiers.at(i).get('description')?.touched"
+                  [class.invalid]="getFormControl(i, 'description')?.invalid && getFormControl(i, 'description')?.touched"
                 ></textarea>
               </div>
 
@@ -183,11 +178,11 @@
                   <input 
                     [id]="'tier-price-' + i" 
                     type="number" 
-                    [formControl]="ticketTiers.at(i).get('price')"
+                    [formControl]="getFormControl(i, 'price')"
                     placeholder="0.00"
                     min="0"
                     step="0.01"
-                    [class.invalid]="ticketTiers.at(i).get('price')?.invalid && ticketTiers.at(i).get('price')?.touched"
+                    [class.invalid]="getFormControl(i, 'price')?.invalid && getFormControl(i, 'price')?.touched"
                   />
                 </div>
 
@@ -196,10 +191,10 @@
                   <input 
                     [id]="'tier-quantity-' + i" 
                     type="number" 
-                    [formControl]="ticketTiers.at(i).get('quantity')"
+                    [formControl]="getFormControl(i, 'quantity')"
                     placeholder="0"
                     min="1"
-                    [class.invalid]="ticketTiers.at(i).get('quantity')?.invalid && ticketTiers.at(i).get('quantity')?.touched"
+                    [class.invalid]="getFormControl(i, 'quantity')?.invalid && getFormControl(i, 'quantity')?.touched"
                   />
                 </div>
               </div>
@@ -210,8 +205,8 @@
                   <input 
                     [id]="'tier-sales-start-' + i" 
                     type="datetime-local" 
-                    [formControl]="ticketTiers.at(i).get('salesStartDate')"
-                    [class.invalid]="ticketTiers.at(i).get('salesStartDate')?.invalid && ticketTiers.at(i).get('salesStartDate')?.touched"
+                    [formControl]="getFormControl(i, 'salesStartDate')"
+                    [class.invalid]="getFormControl(i, 'salesStartDate')?.invalid && getFormControl(i, 'salesStartDate')?.touched"
                   />
                 </div>
 
@@ -220,22 +215,19 @@
                   <input 
                     [id]="'tier-sales-end-' + i" 
                     type="datetime-local" 
-                    [formControl]="ticketTiers.at(i).get('salesEndDate')"
-                    [class.invalid]="ticketTiers.at(i).get('salesEndDate')?.invalid && ticketTiers.at(i).get('salesEndDate')?.touched"
+                    [formControl]="getFormControl(i, 'salesEndDate')"
+                    [class.invalid]="getFormControl(i, 'salesEndDate')?.invalid && getFormControl(i, 'salesEndDate')?.touched"
                   />
                 </div>
               </div>
             </div>
-          } @empty {
-            <p class="empty-message">Aucune catégorie de billet. Cliquez sur "Ajouter une catégorie" pour commencer.</p>
-          }
+
+          <p *ngIf="ticketTiers.length === 0" class="empty-message">Aucune catégorie de billet. Cliquez sur "Ajouter une catégorie" pour commencer.</p>
         </div>
 
-        @if (ticketTiers.length > 0 && !validateCapacity()) {
-          <div class="warning-message">
-            ⚠️ La capacité totale des billets ({{ getTotalTicketCapacity() }}) dépasse la capacité de l'événement ({{ eventForm.get('capacity')?.value }})
-          </div>
-        }
+        <div *ngIf="ticketTiers.length > 0 && !validateCapacity()" class="warning-message">
+          ⚠️ La capacité totale des billets ({{ getTotalTicketCapacity() }}) dépasse la capacité de l'événement ({{ eventForm.get('capacity')?.value }})
+        </div>
       </div>
 
       <div class="form-actions">

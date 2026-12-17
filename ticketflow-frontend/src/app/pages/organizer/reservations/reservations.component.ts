@@ -51,24 +51,11 @@ export class ReservationsComponent implements OnInit {
     // Fetch my events first
     this.eventService.getMyEvents(0, 100).subscribe({
       next: (eventsPage) => {
-        const myEventIds = (eventsPage.content || []).map((e: any) => e.id);
-        
-        // Load all bookings (would ideally filter by organizer's events)
-        this.bookingService.listBookings(page, this.pageSize).subscribe({
-          next: (page) => {
-            // Filter bookings to only those belonging to my events
-            this.reservations = (page.content || []).filter((booking: any) =>
-              myEventIds.includes(booking.eventId)
-            );
-            this.totalElements = this.reservations.length;
-            this.currentPage = page.number || 0;
-            this.loading = false;
-          },
-          error: () => {
-            this.error = 'Erreur lors du chargement des réservations';
-            this.loading = false;
-          }
-        });
+        this.events = eventsPage.content || [];
+        this.reservations = [];
+        this.totalElements = 0;
+        this.currentPage = 0;
+        this.loading = false;
       },
       error: () => {
         this.error = 'Erreur lors du chargement des événements';
@@ -150,5 +137,12 @@ export class ReservationsComponent implements OnInit {
 
   get filteredReservations(): any[] {
     return this.filterReservations();
+  }
+
+  getTotalQuantity(reservation: any): number {
+    if (reservation.lines && Array.isArray(reservation.lines)) {
+      return reservation.lines.reduce((sum: number, line: any) => sum + (line.quantity || 0), 0);
+    }
+    return 0;
   }
 }

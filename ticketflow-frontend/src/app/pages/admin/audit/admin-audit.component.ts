@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminService, AuditLog } from '../../services/admin.service';
+import { AdminService, AuditLog } from '../../../services/admin.service';
 
 @Component({
   selector: 'app-admin-audit',
@@ -44,13 +44,13 @@ export class AdminAuditComponent implements OnInit {
       this.statusFilter !== 'all' ? this.statusFilter : undefined,
       this.searchQuery || undefined
     ).subscribe({
-      next: (response) => {
+      next: (response: any) => {
         this.logs = response.content || [];
         this.totalLogs = response.totalElements || 0;
         this.totalPages = response.totalPages || 0;
         this.loading = false;
       },
-      error: (err) => {
+      error: (err: any) => {
         this.error = 'Erreur lors du chargement des journaux d\'audit';
         this.loading = false;
         console.error('Audit logs error:', err);

@@ -38,7 +38,7 @@
           <div class="bar-track">
             <div 
               class="bar-fill" 
-              [style.width.%]="(item / (chartData.values | slice:0:3 | reduce: (a, b) => a + b)) * 100"
+              [style.width.%]="getBarPercentage(item)"
               [style.backgroundColor]="chartData.colors[i]">
             </div>
           </div>
@@ -70,7 +70,7 @@
         </li>
         <li>
           <span class="label">Taux de publication:</span>
-          <span class="value">{{ totalEvents > 0 ? ((publishedEvents / totalEvents) * 100 | number:'1.0-0') : 0 }}%</span>
+          <span class="value">{{ getPublicationRate() }}%</span>
         </li>
       </ul>
     </div>

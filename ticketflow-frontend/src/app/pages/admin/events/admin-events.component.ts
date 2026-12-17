@@ -1,11 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { EventService } from '../../../services/event.service';
 
 @Component({
   selector: 'app-admin-events',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './admin-events.component.html',
   styleUrls: ['./admin-events.component.scss']
 })
@@ -36,7 +37,7 @@ export class AdminEventsComponent implements OnInit {
       next: (page) => {
         this.events = page.content || [];
         this.totalElements = page.totalElements || 0;
-        this.currentPage = page.number || 0;
+        this.currentPage = page.page || 0;
         this.loading = false;
       },
       error: (err) => {

@@ -261,4 +261,9 @@ export class EventFormComponent implements OnInit {
     const minutes = String(date.getMinutes()).padStart(2, '0');
     return `${year}-${month}-${day}T${hours}:${minutes}`;
   }
+
+  getFormControl(index: number, fieldName: string): any {
+    const control = this.ticketTiers.at(index)?.get(fieldName);
+    return control || null;
+  }
 }

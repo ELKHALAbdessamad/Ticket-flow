@@ -41,7 +41,7 @@
           <div class="bar-track">
             <div 
               class="bar-fill" 
-              [style.width.%]="(item / (chartData.values | slice:0:3 | reduce: (a, b) => a + b)) * 100"
+              [style.width.%]="getBarPercentage(item)"
               [style.backgroundColor]="chartData.colors[i]">
             </div>
           </div>

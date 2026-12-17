@@ -151,6 +151,23 @@ export class EventService {
     });
   }
 
+  // Event state transition methods
+  publishEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/publish`, {});
+  }
+
+  closeEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/close`, {});
+  }
+
+  cancelEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/cancel`, {});
+  }
+
+  archiveEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/archive`, {});
+  }
+
   private toInstant(date: string, endOfDay = false): string {
     const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
     return new Date(`${date}${time}`).toISOString();

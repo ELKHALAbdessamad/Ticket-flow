@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AdminService, ServiceHealth } from '../../services/admin.service';
+import { AdminService, ServiceHealth } from '../../../services/admin.service';
 
 interface ServiceStatus {
   name: string;
@@ -33,8 +33,8 @@ export class AdminSupervisionComponent implements OnInit {
     this.error = '';
     
     this.adminService.checkHealth().subscribe({
-      next: (response) => {
-        this.services = response.services.map(svc => ({
+      next: (response: any) => {
+        this.services = response.services.map((svc: any) => ({
           name: svc.name,
           status: svc.status,
           lastCheck: svc.lastCheck,
@@ -42,7 +42,7 @@ export class AdminSupervisionComponent implements OnInit {
         }));
         this.loading = false;
       },
-      error: (err) => {
+      error: (err: any) => {
         this.error = 'Erreur lors de la vérification des services';
         this.loading = false;
         console.error('Health check error:', err);
