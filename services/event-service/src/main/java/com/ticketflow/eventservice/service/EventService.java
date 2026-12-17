@@ -257,6 +257,13 @@ public class EventService {
         return eventRepo.findAll(pageable);
     }
 
+    @Transactional(readOnly = true)
+    public Event getOwnedEvent(Long id, Long organizerId) {
+        Event event = getForManagement(id);
+        verifyOwnership(event, organizerId);
+        return event;
+    }
+
     private void verifyOwnership(Event event, Long organizerId) {
         if (!event.getOrganizerId().equals(organizerId)) {
             throw new BusinessException("You are not the owner of this event");

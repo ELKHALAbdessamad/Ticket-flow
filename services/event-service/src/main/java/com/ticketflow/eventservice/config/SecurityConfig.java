@@ -87,34 +87,34 @@ public class SecurityConfig {
             // Autorisations par endpoint
             .authorizeHttpRequests(authz -> authz
                 // Public reads
-                .requestMatchers("GET", "/api/v1/categories").permitAll()
-                .requestMatchers("GET", "/api/v1/categories/**").permitAll()
-                .requestMatchers("GET", "/api/v1/venues").permitAll()
-                .requestMatchers("GET", "/api/v1/venues/**").permitAll()
-                .requestMatchers("GET", "/api/v1/events").permitAll()
-                .requestMatchers("GET", "/api/v1/events/**").permitAll()
-                .requestMatchers("GET", "/api/v1/management/events/**").authenticated()
-                .requestMatchers("GET", "/api/v1/internal/events/**").authenticated()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/categories").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/categories/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/venues").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/venues/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/management/events/**").authenticated()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/internal/events/**").authenticated()
                 
                 // Admin endpoints
                 .requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasRole("ADMIN")
-                .requestMatchers("POST", "/api/v1/categories").hasRole("ADMIN")
-                .requestMatchers("PUT", "/api/v1/categories/**").hasRole("ADMIN")
-                .requestMatchers("DELETE", "/api/v1/categories/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/categories").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/categories/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/categories/**").hasRole("ADMIN")
                 
-                .requestMatchers("POST", "/api/v1/venues").hasRole("ADMIN")
-                .requestMatchers("PUT", "/api/v1/venues/**").hasRole("ADMIN")
-                .requestMatchers("DELETE", "/api/v1/venues/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/venues").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/venues/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/venues/**").hasRole("ADMIN")
                 
-                .requestMatchers("GET", "/api/v1/admin/events").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/admin/events").hasRole("ADMIN")
                 
                 // Organizer endpoints
-                .requestMatchers("POST", "/api/v1/events").hasRole("ORGANIZER")
-                .requestMatchers("PUT", "/api/v1/events/**").hasRole("ORGANIZER")
-                .requestMatchers("DELETE", "/api/v1/events/**").hasRole("ORGANIZER")
-                .requestMatchers("PATCH", "/api/v1/events/*/publish").hasRole("ORGANIZER")
-                .requestMatchers("PATCH", "/api/v1/events/*/close").hasRole("ORGANIZER")
-                .requestMatchers("PATCH", "/api/v1/events/*/cancel").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/events").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/events/**").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/events/**").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/events/*/publish").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/events/*/close").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/events/*/cancel").hasRole("ORGANIZER")
                 
                 // Swagger/Actuator
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**").permitAll()

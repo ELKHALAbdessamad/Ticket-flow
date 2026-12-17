@@ -42,8 +42,9 @@ public class TicketTierService {
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket tier", tierId));
     }
 
-    public TicketTier create(Long eventId, TicketTierRequest request) {
+    public TicketTier create(Long eventId, TicketTierRequest request, Long organizerId) {
         Event event = getEvent(eventId);
+        requireOwner(event, organizerId);
         event.requireDraft("Ticket tiers can only be added to a draft event");
         validateRequest(request, event);
         long offered = event.getTicketTiers().stream().mapToLong(TicketTier::getQuantity).sum();
@@ -55,10 +56,11 @@ public class TicketTierService {
         return ticketTierRepo.save(tier);
     }
 
-    public TicketTier update(Long tierId, TicketTierRequest request) {
+    public TicketTier update(Long tierId, TicketTierRequest request, Long organizerId) {
         TicketTier tier = ticketTierRepo.findById(tierId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket tier", tierId));
         Event event = getEvent(tier.getEvent().getId());
+        requireOwner(event, organizerId);
         event.requireDraft("Only ticket tiers of a draft event can be modified");
         validateRequest(request, event);
         long otherOffers = event.getTicketTiers().stream().filter(existing -> !existing.getId().equals(tierId))
@@ -72,13 +74,20 @@ public class TicketTierService {
         return tier;
     }
 
-    public void delete(Long tierId) {
+    public void delete(Long tierId, Long organizerId) {
         TicketTier tier = ticketTierRepo.findById(tierId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket tier", tierId));
         Event event = getEvent(tier.getEvent().getId());
+        requireOwner(event, organizerId);
         event.requireDraft("Only ticket tiers of a draft event can be deleted");
         event.removeTicketTier(tier);
         ticketTierRepo.delete(tier);
+    }
+
+    private void requireOwner(Event event, Long organizerId) {
+        if (!event.getOrganizerId().equals(organizerId)) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        }
     }
 
     private Event getPublishedEvent(Long eventId) {
