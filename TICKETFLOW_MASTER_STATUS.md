@@ -110,3 +110,7 @@ Angular production : code 0. Playwright Chrome à 390 px : PASS pour la recherch
 ## Lot 4 — Tarifs sur les listes de gestion
 
 EventService charge les tarifs en une requête distincte après pagination pour les listes ADMIN et ORGANIZER. Les DTO sont ainsi complets après la fermeture de la transaction. EventControllerTest : 3 scénarios réussis, dont les deux listes privées avec le tarif Standard. Prochaine action : déployer le code actuel et vérifier le parcours avec deux organisateurs Keycloak.
+
+### Reprise — état de la validation
+
+Les images Event et Booking ont été construites. Leur déploiement n’a pas pu être vérifié depuis cette session : le canal Docker Desktop refuse l’accès. La vérification via le navigateur fonctionne. Angular, le catalogue Gateway et le document OIDC répondent HTTP 200. Playwright confirme HTTP 200 pour les listes catégories et lieux et HTTP 401 sans authentification pour les routes ADMIN et réservations ORGANIZER. Ces tests ne couvrent pas les sessions authentifiées. Prochaine action : rétablir l’accès Docker, déployer Event et Booking depuis le dernier code puis rejouer les parcours avec des comptes de démonstration vérifiés. Aucun changement du nombre d’exigences FR entièrement validées.
