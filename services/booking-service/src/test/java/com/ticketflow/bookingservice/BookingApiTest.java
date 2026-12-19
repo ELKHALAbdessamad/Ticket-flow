@@ -75,6 +75,39 @@ class BookingApiTest {
                 .isEqualTo("feign.FeignException$FeignClientException");
     }
 
+    @MockitoBean
+    org.springframework.security.oauth2.jwt.JwtDecoder jwtDecoder;
+
+    @Test
+    void organizerReadsOnlyTheAuthorizedEventWithoutCustomerIdentity() throws Exception {
+        long ownedEvent = prepareCatalog(5);
+        long otherEvent = prepareCatalog(5);
+        create(ownedEvent, ownedEvent + 100_000, 2, 42, key());
+        create(otherEvent, otherEvent + 100_000, 1, 43, key());
+        for (String role : List.of("ORGANIZER", "CUSTOMER")) {
+            when(jwtDecoder.decode(role)).thenReturn(org.springframework.security.oauth2.jwt.Jwt.withTokenValue(role)
+                    .header("alg", "RS256").subject(role)
+                    .claim("realm_access", java.util.Map.of("roles", List.of(role))).build());
+        }
+        var denied = org.mockito.Mockito.mock(feign.FeignException.class);
+        when(denied.status()).thenReturn(409);
+        org.mockito.Mockito.doThrow(denied).when(events).getManagedEvent(otherEvent, "Bearer ORGANIZER");
+
+        String url = "/api/v1/bookings/organizer/events/{eventId}";
+        mockMvc.perform(get(url, ownedEvent)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(url, ownedEvent).header("Authorization", "Bearer CUSTOMER"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(url, otherEvent).header("Authorization", "Bearer ORGANIZER"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(url, ownedEvent).header("Authorization", "Bearer ORGANIZER")
+                        .param("status", "PENDING_PAYMENT").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].quantity").value(2))
+                .andExpect(jsonPath("$.content[0].totalAmount").value(251))
+                .andExpect(jsonPath("$.content[0].customerId").doesNotExist());
+    }
+
     private long prepareCatalog(int quantity) {
         long eventId = IDS.incrementAndGet();
         long tierId = eventId + 100_000;

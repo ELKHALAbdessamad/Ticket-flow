@@ -1,0 +1,82 @@
+# TicketFlow — suivi central de la phase 1
+
+Dépôt : C:\Users\Mohamd Amine\Desktop\Ticket-flow
+Branche : feature/nihmatouallah-mohamed-amine
+Base au démarrage : 6b36e2a. Les deux stashes et les fichiers Kiro restent en place.
+Référence disponible : TicketFlow_CdC.pdf, lu précédemment en 12 pages. La variante TicketFlow_CdC(3).pdf est absente du dossier Téléchargements.
+
+| Interface | Service Angular | API derrière le Gateway | Service propriétaire | État initial |
+|---|---|---|---|---|
+| Catalogue et fiche | EventService et composants catalogue | GET /api/v1/events, GET /api/v1/events/{id} | Event Service, MySQL/Flyway | PARTIAL : visibilité des tarifs validée dans les tests HTTP ciblés |
+| Référentiels ADMIN | Composants catégories et lieux | /api/v1/categories, /api/v1/venues | Event Service, MySQL/Flyway | PARTIAL : CRUD et protection existants, pagination et parcours ADMIN à vérifier |
+| Événements ORGANIZER | EventService | /api/v1/events/organizer/me, /api/v1/management/events/{id} | Event Service, MySQL/Flyway | PARTIAL : restriction de la liste validée dans les tests HTTP ciblés |
+| Réservations ORGANIZER | Page reservations active | Endpoint organisateur absent de Booking Service | Booking Service, MySQL | MISSING |
+| Statistiques et revenus | Dashboards existants | Agrégats du catalogue, réservations et paiements | Event, Booking et Payment | PARTIAL |
+
+Les composants Kiro event-management, organizer-dashboard et reservations-tracking sont présents sans référencement dans app.routes.ts. Les routes actives restent la source d’intégration. Le script infra/mysql/init-data.sql est non suivi. Son exécution et ses quantités restent à vérifier avant toute utilisation sur des volumes existants.
+
+Règles contrôlées dans le code : lieux positifs et réduction bloquée sous la capacité d’un événement associé. Suppression des lieux et catégories utilisés bloquée. Propriété des mutations d’événements et tarifs vérifiée avec l’identité résolue depuis l’e-mail vérifié du JWT. Le catalogue doit également masquer tout tarif de brouillon sur les URL directes.
+
+## Journal et preuves — 19 décembre 2026
+
+| ID | Contrôle | Résultat |
+|---|---|---|
+| RM-01 | Tarif direct d’un événement DRAFT puis PUBLISHED | PASS — HTTP 404 avant publication, HTTP 200 après publication |
+| RM-02 | Lecture de la liste privée ORGANIZER | PASS — HTTP 401 sans jeton, HTTP 403 pour ADMIN seul |
+| EVT-HTTP | EventControllerTest | PASS — 2 scénarios, 0 échec, BUILD SUCCESS |
+| DEMO-01 | Compatibilité du script Kiro et des migrations | BLOCKED — le script utilise start_date et quantity_available alors que Flyway utilise start_date_time et les dates de vente des tarifs. Aucune exécution du script. |
+| BOOK-01 | Réservations filtrées par propriétaire et statistiques | PARTIAL — liste paginée par événement, contrôle de propriété et test HTTP validés |
+
+La phase 1 reste partielle. Les contrôles HTTP ciblés utilisent MockMvc et H2. MySQL a été redémarré sur 3307 avec le volume ticket-flow_mysql-data, après détection d’un conflit sur 3306. Keycloak était sain sur 8180 lors du contrôle. Les parcours Angular connectés avec les trois rôles, la persistance complète, l’audit et les statistiques restent à valider.
+
+| ID | Contrôle | Résultat |
+|---|---|---|
+| EVT-MYSQL | EventMySqlTest avec Flyway V2 et retour arrière des données de test | PASS — 5 scénarios, 0 échec, BUILD SUCCESS |
+
+## Cahier des charges
+
+| ID | Priorité | Exigence | État | Vérification ou reste |
+|---|---|---|---|---|
+| FR-001 | P1 | Catalogue public | PARTIAL | Cycle de publication validé par test HTTP MySQL. Rejouer Angular et Gateway. |
+| FR-002 | P1 | Recherche et filtres | PARTIAL | Test combiné texte et ville réussi. Vérifier catégorie, lieu, période et prix. |
+| FR-003 | P1 | Fiche événement | PARTIAL | Brouillon et tarif direct masqués. Informations publiques de l’organisateur et stock à vérifier. |
+| FR-004 | P1 | Gestion événementielle | PARTIAL | Création, tarifs et publication testés. Clôture, archivage et concurrence à vérifier. |
+| FR-005 | P1 | Comptes et profil | DEFERRED | Phase CUSTOMER. |
+| FR-006 | P1 | Rôles et permissions | PARTIAL | Accès ORGANIZER testé pour sa liste. Matrice complète à rejouer via Keycloak. |
+| FR-007 | P1 | Réservation | DEFERRED | Phase transactionnelle. |
+| FR-008 | P1 | Inventaire | DEFERRED | Concurrence et expiration en phase transactionnelle. |
+| FR-009 | P2 | Paiement | DEFERRED | Phase transactionnelle. |
+| FR-010 | P1 | Confirmation | DEFERRED | Phase transactionnelle. |
+| FR-011 | P1 | Billets | DEFERRED | Phase transactionnelle. |
+| FR-012 | P2 | Annulation et remboursement | DEFERRED | Phase transactionnelle. |
+| FR-013 | P1 | Espace client | DEFERRED | Phase CUSTOMER. |
+| FR-014 | P1 | Notifications | DEFERRED | Phase transactionnelle. |
+| FR-015 | P1 | Assistant événementiel | DEFERRED | Phase LLM/MCP. |
+| FR-016 | P2 | Assistant personnel | DEFERRED | Telegram. |
+| FR-017 | P2 | Liaison Telegram | DEFERRED | Telegram. |
+| FR-018 | P1 | Limites des actions agentiques | DEFERRED | Phase LLM/MCP. |
+| FR-019 | P1 | Échanges Telegram | DEFERRED | Telegram. |
+| FR-020 | P1 | Administration et audit | PARTIAL | Mutations référentiels protégées. Traçabilité à vérifier par scénario. |
+| FR-021 | P1 | Santé et support | PARTIAL | MySQL et Keycloak démarrés. Pile complète à vérifier. |
+| FR-022 | P2 | Langue et accessibilité | PARTIAL | Rejouer les interfaces actives sur mobile et au clavier. |
+| FR-023 | P2 | Rapports métier | MISSING | Produire les agrégats depuis Booking et Payment avec périmètre organisateur. |
+| FR-024 | P2 | Réinitialisation du contexte | DEFERRED | Phase LLM/MCP. |
+
+Validation de la phase selon les lignes non reportées du tableau : 0 exigence entièrement PASS sur 9. Plusieurs contrôles ciblés passent, dont EVT-HTTP et EVT-MYSQL. Le statut d’une exigence couvre l’ensemble de ses critères.
+
+Builds de la phase 1 : Angular production et empaquetage Maven Event ont terminé avec le code 0. La page Réservations ORGANIZER affiche un état indisponible tant que l’API métier dédiée manque.
+
+Contrôle de démarrage : Event Service écoute sur 127.0.0.1:8082 et GET /api/v1/events a répondu HTTP 200 après validation des deux migrations Flyway. Le document OIDC Keycloak a également répondu HTTP 200 sur 8180. Parcours via Gateway et navigateur à valider pour ce lot.
+
+## Transfert vers la branche officielle
+
+Les commits b36b962 et 6b36e2a ont été repris par avancement rapide. Les 70 fichiers locaux ont été conservés et comparés au snapshot privé aa29ee59182fed71d703c7b071cbb891b1a9e065 avant le changement de branche. Les deux stashes d’origine ont conservé leurs identifiants.
+
+Le suivi des réservations par événement utilise GET /api/v1/bookings/organizer/events/{eventId}. Booking Service vérifie le rôle ORGANIZER, puis demande à Event Service de confirmer la propriété avec le même JWT. Le montant correspond aux seules lignes de l’événement et le résultat ne contient pas l’identité du client. La période, l’export et les statistiques consolidées restent à traiter. Validation de bout en bout à effectuer avec des comptes Keycloak.
+
+### Validation sur la branche officielle
+
+- Maven : BUILD SUCCESS sur Gateway, Config, Event, Booking, MCP, Assistant et Admin. Le test Booking vérifie les refus HTTP 401, 403 et 404, le filtrage par événement et l’absence d’identité client. Les profils MySQL facultatifs étaient exclus de cette exécution.
+- Angular : compilation de production réussie après raccordement des réservations. Six tests Chrome Headless réussis sur la branche officielle.
+- Les composants Kiro sont conservés dans Git et restent hors des routes actives. Les 22 notes et fichiers d’initialisation locaux restent dans le dossier et dans le snapshot privé. Le script SQL incompatible avec Flyway n’a pas été exécuté.
+- Reste : validation navigateur avec Keycloak et Gateway, scénario MySQL interservices pour la nouvelle route, période, export, statistiques consolidées et audit des référentiels.

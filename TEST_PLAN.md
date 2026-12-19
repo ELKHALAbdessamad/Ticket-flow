@@ -250,3 +250,7 @@
 4. Mettez à jour VALIDATION_REPORT.md avec résultats
 
 ---
+
+## Branche de finalisation
+
+Pour identifier les vérifications encore nécessaires par rapport au PDF, voir [AUDIT_INITIAL.md](AUDIT_INITIAL.md) et [FINAL_REPORT.md](FINAL_REPORT.md).

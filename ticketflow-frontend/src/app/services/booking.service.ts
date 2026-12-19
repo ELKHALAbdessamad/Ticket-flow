@@ -5,6 +5,15 @@ import { map } from 'rxjs/operators';
 import { Booking } from '../models/booking.model';
 import { environment } from '../../environments/environment';
 
+export interface OrganizerBookingRow {
+  bookingReference: string;
+  createdAt: string;
+  status: string;
+  currency: string;
+  quantity: number;
+  totalAmount: number;
+}
+
 interface PageResponse<T> {
   content: T[];
   pageNumber: number;
@@ -26,6 +35,14 @@ export class BookingService {
     
     return this.http.get<PageResponse<Booking>>(`${this.baseUrl}/customer/me`, { params })
       .pipe(map(response => response.content));
+  }
+
+  getOrganizerBookings(eventId: number, status: string | null, page: number, size: number) {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (status) params = params.set('status', status);
+    return this.http.get<PageResponse<OrganizerBookingRow>>(
+      `${this.baseUrl}/organizer/events/${eventId}`, { params }
+    );
   }
 
   getBooking(id: number): Observable<Booking> {

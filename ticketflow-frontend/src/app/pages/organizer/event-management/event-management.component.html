@@ -1,0 +1,482 @@
+<div class="event-management-container">
+  <mat-tab-group [(selectedIndex)]="activeTab" class="management-tabs">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: ÉVÉNEMENTS -->
+    <!-- ================================================================ -->
+    <mat-tab label="📅 Mes Événements">
+      <ng-template mat-tab-label>
+        <mat-icon>event</mat-icon>
+        <span class="tab-label">Mes Événements</span>
+      </ng-template>
+
+      <div class="tab-content">
+
+        <!-- Form: Créer/Modifier Événement -->
+        <mat-card class="event-form-card">
+          <mat-card-header>
+            <mat-card-title>
+              {{ editingEvent ? 'Modifier Événement' : 'Créer un Nouvel Événement' }}
+            </mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            <form [formGroup]="eventForm" class="form-grid">
+
+              <!-- Titre -->
+              <mat-form-field class="full-width">
+                <mat-label>Titre de l'événement *</mat-label>
+                <input matInput formControlName="title" placeholder="Ex: Concert Fairuz — Casablanca">
+                <mat-error *ngIf="eventForm.get('title')?.hasError('required')">
+                  Le titre est requis
+                </mat-error>
+                <mat-error *ngIf="eventForm.get('title')?.hasError('minlength')">
+                  Minimum 5 caractères
+                </mat-error>
+              </mat-form-field>
+
+              <!-- Description -->
+              <mat-form-field class="full-width">
+                <mat-label>Description *</mat-label>
+                <textarea matInput formControlName="description" rows="4"
+                  placeholder="Décrivez votre événement en détail"></textarea>
+                <mat-error *ngIf="eventForm.get('description')?.hasError('required')">
+                  La description est requise
+                </mat-error>
+              </mat-form-field>
+
+              <!-- Catégorie et Lieu (Row) -->
+              <div class="form-row">
+                <mat-form-field class="half-width">
+                  <mat-label>Catégorie *</mat-label>
+                  <mat-select formControlName="categoryId">
+                    <mat-select-trigger>
+                      {{ getCategoryName(eventForm.get('categoryId')?.value) }}
+                    </mat-select-trigger>
+                    <mat-option *ngFor="let cat of categories" [value]="cat.id">
+                      {{ cat.name }}
+                    </mat-option>
+                  </mat-select>
+                  <mat-error *ngIf="eventForm.get('categoryId')?.hasError('required')">
+                    Catégorie requise
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field class="half-width">
+                  <mat-label>Lieu *</mat-label>
+                  <mat-select formControlName="venueId">
+                    <mat-select-trigger>
+                      {{ getVenueName(eventForm.get('venueId')?.value) }}
+                    </mat-select-trigger>
+                    <mat-option *ngFor="let v of venues" [value]="v.id">
+                      {{ v.name }} ({{ v.city }})
+                    </mat-option>
+                  </mat-select>
+                  <mat-error *ngIf="eventForm.get('venueId')?.hasError('required')">
+                    Lieu requis
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <!-- Dates (Row) -->
+              <div class="form-row">
+                <mat-form-field class="half-width">
+                  <mat-label>Date de début *</mat-label>
+                  <input matInput [matDatepicker]="startPicker" formControlName="startDate">
+                  <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #startPicker></mat-datepicker>
+                  <mat-error *ngIf="eventForm.get('startDate')?.hasError('required')">
+                    Date requise
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field class="half-width">
+                  <mat-label>Date de fin *</mat-label>
+                  <input matInput [matDatepicker]="endPicker" formControlName="endDate">
+                  <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #endPicker></mat-datepicker>
+                  <mat-error *ngIf="eventForm.get('endDate')?.hasError('required')">
+                    Date requise
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <!-- Capacité et Image (Row) -->
+              <div class="form-row">
+                <mat-form-field class="half-width">
+                  <mat-label>Capacité *</mat-label>
+                  <input matInput type="number" formControlName="capacity" placeholder="Ex: 5000">
+                  <mat-error *ngIf="eventForm.get('capacity')?.hasError('required')">
+                    Capacité requise
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field class="half-width">
+                  <mat-label>URL Image</mat-label>
+                  <input matInput formControlName="imageUrl" placeholder="https://...">
+                </mat-form-field>
+              </div>
+
+              <!-- Tarifs (Ticket Tiers) -->
+              <div class="ticket-tiers-section full-width">
+                <h3>Tarifs des Billets</h3>
+                <div formArrayName="ticketTiers" class="tiers-list">
+                  <div *ngFor="let tier of ticketTiers.controls; let i = index"
+                       [formGroupName]="i" class="tier-item">
+                    <div class="tier-row">
+                      <mat-form-field class="tier-field">
+                        <mat-label>Nom du tarif</mat-label>
+                        <input matInput formControlName="name" placeholder="Ex: Standard">
+                      </mat-form-field>
+
+                      <mat-form-field class="tier-field">
+                        <mat-label>Description</mat-label>
+                        <input matInput formControlName="description" placeholder="Ex: Place standard">
+                      </mat-form-field>
+
+                      <mat-form-field class="tier-field">
+                        <mat-label>Prix (MAD)</mat-label>
+                        <input matInput type="number" formControlName="price" placeholder="0.00">
+                      </mat-form-field>
+
+                      <mat-form-field class="tier-field">
+                        <mat-label>Quantité</mat-label>
+                        <input matInput type="number" formControlName="quantity" placeholder="100">
+                      </mat-form-field>
+
+                      <button mat-icon-button color="warn"
+                              (click)="removeTicketTier(i)"
+                              [disabled]="ticketTiers.length === 1">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button mat-stroked-button type="button" (click)="addTicketTier()" color="primary">
+                  <mat-icon>add</mat-icon>
+                  Ajouter un tarif
+                </button>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="action-buttons full-width">
+                <button mat-raised-button color="primary"
+                        (click)="editingEvent ? updateEvent() : createEvent()"
+                        [disabled]="isLoading || eventForm.invalid">
+                  <mat-icon *ngIf="!isLoading">save</mat-icon>
+                  <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+                  {{ editingEvent ? 'Mettre à jour' : 'Créer l\'événement' }}
+                </button>
+
+                <button mat-stroked-button (click)="cancelEditEvent()" *ngIf="editingEvent">
+                  Annuler
+                </button>
+              </div>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Table: Liste des Événements -->
+        <mat-card class="events-list-card">
+          <mat-card-header>
+            <mat-card-title>Liste de Mes Événements</mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            <div class="table-container">
+              <table mat-table [dataSource]="events" class="events-table">
+
+                <!-- Titre Column -->
+                <ng-container matColumnDef="title">
+                  <th mat-header-cell *matHeaderCellDef>Titre</th>
+                  <td mat-cell *matCellDef="let event">{{ event.title }}</td>
+                </ng-container>
+
+                <!-- Catégorie Column -->
+                <ng-container matColumnDef="category">
+                  <th mat-header-cell *matHeaderCellDef>Catégorie</th>
+                  <td mat-cell *matCellDef="let event">
+                    {{ getCategoryName(event.categoryId) }}
+                  </td>
+                </ng-container>
+
+                <!-- Lieu Column -->
+                <ng-container matColumnDef="venue">
+                  <th mat-header-cell *matHeaderCellDef>Lieu</th>
+                  <td mat-cell *matCellDef="let event">
+                    {{ getVenueName(event.venueId) }}
+                  </td>
+                </ng-container>
+
+                <!-- Date Column -->
+                <ng-container matColumnDef="startDate">
+                  <th mat-header-cell *matHeaderCellDef>Date</th>
+                  <td mat-cell *matCellDef="let event">
+                    {{ event.startDate | date: 'dd/MM/yyyy HH:mm' }}
+                  </td>
+                </ng-container>
+
+                <!-- Statut Column -->
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Statut</th>
+                  <td mat-cell *matCellDef="let event">
+                    <mat-chip [ngClass]="'status-' + event.status.toLowerCase()">
+                      {{ event.status }}
+                    </mat-chip>
+                  </td>
+                </ng-container>
+
+                <!-- Actions Column -->
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let event">
+                    <button mat-icon-button matTooltip="Éditer" (click)="editEvent(event)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button matTooltip="Supprimer" color="warn"
+                            (click)="deleteEvent(event.id!)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                    <button mat-icon-button matTooltip="Publier" color="accent"
+                            *ngIf="event.status === 'DRAFT'"
+                            (click)="publishEvent(event.id!)">
+                      <mat-icon>publish</mat-icon>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+              </table>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+      </div>
+    </mat-tab>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: CATÉGORIES -->
+    <!-- ================================================================ -->
+    <mat-tab label="🏷️ Catégories">
+      <ng-template mat-tab-label>
+        <mat-icon>category</mat-icon>
+        <span class="tab-label">Catégories</span>
+      </ng-template>
+
+      <div class="tab-content">
+
+        <!-- Form: Créer/Modifier Catégorie -->
+        <mat-card class="form-card">
+          <mat-card-header>
+            <mat-card-title>
+              {{ editingCategory ? 'Modifier Catégorie' : 'Créer une Catégorie' }}
+            </mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            <form [formGroup]="categoryForm" class="form-grid">
+
+              <mat-form-field class="full-width">
+                <mat-label>Nom *</mat-label>
+                <input matInput formControlName="name" placeholder="Ex: Concert">
+              </mat-form-field>
+
+              <mat-form-field class="full-width">
+                <mat-label>Description</mat-label>
+                <textarea matInput formControlName="description" rows="3"></textarea>
+              </mat-form-field>
+
+              <div class="form-row">
+                <mat-form-field class="half-width">
+                  <mat-label>Icône</mat-label>
+                  <input matInput formControlName="icon" placeholder="music">
+                </mat-form-field>
+
+                <mat-form-field class="half-width">
+                  <mat-label>Couleur</mat-label>
+                  <input matInput type="color" formControlName="color">
+                </mat-form-field>
+              </div>
+
+              <div class="action-buttons full-width">
+                <button mat-raised-button color="primary"
+                        (click)="editingCategory ? updateCategory() : createCategory()"
+                        [disabled]="categoryForm.invalid">
+                  {{ editingCategory ? 'Mettre à jour' : 'Créer' }}
+                </button>
+                <button mat-stroked-button (click)="cancelEditCategory()" *ngIf="editingCategory">
+                  Annuler
+                </button>
+              </div>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Table: Liste des Catégories -->
+        <mat-card class="list-card">
+          <mat-card-header>
+            <mat-card-title>Liste des Catégories</mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            <div class="table-container">
+              <table mat-table [dataSource]="categories" class="list-table">
+
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Nom</th>
+                  <td mat-cell *matCellDef="let cat">{{ cat.name }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="description">
+                  <th mat-header-cell *matHeaderCellDef>Description</th>
+                  <td mat-cell *matCellDef="let cat">{{ cat.description }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let cat">
+                    <button mat-icon-button (click)="editCategory(cat)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deleteCategory(cat.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="categoryColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: categoryColumns;"></tr>
+              </table>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+      </div>
+    </mat-tab>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: LIEUX -->
+    <!-- ================================================================ -->
+    <mat-tab label="📍 Lieux">
+      <ng-template mat-tab-label>
+        <mat-icon>location_on</mat-icon>
+        <span class="tab-label">Lieux</span>
+      </ng-template>
+
+      <div class="tab-content">
+
+        <!-- Form: Créer/Modifier Lieu -->
+        <mat-card class="form-card">
+          <mat-card-header>
+            <mat-card-title>
+              {{ editingVenue ? 'Modifier Lieu' : 'Créer un Lieu' }}
+            </mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            <form [formGroup]="venueForm" class="form-grid">
+
+              <mat-form-field class="full-width">
+                <mat-label>Nom du lieu *</mat-label>
+                <input matInput formControlName="name" placeholder="Ex: Casa Blanca Arena">
+              </mat-form-field>
+
+              <mat-form-field class="full-width">
+                <mat-label>Adresse *</mat-label>
+                <input matInput formControlName="address" placeholder="Ex: 123 Boulevard Mohamed V">
+              </mat-form-field>
+
+              <div class="form-row">
+                <mat-form-field class="half-width">
+                  <mat-label>Ville *</mat-label>
+                  <input matInput formControlName="city" placeholder="Casablanca">
+                </mat-form-field>
+
+                <mat-form-field class="half-width">
+                  <mat-label>Code postal</mat-label>
+                  <input matInput formControlName="postalCode" placeholder="20000">
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field class="half-width">
+                  <mat-label>Capacité *</mat-label>
+                  <input matInput type="number" formControlName="capacity" placeholder="5000">
+                </mat-form-field>
+
+                <mat-form-field class="half-width">
+                  <mat-label>Téléphone</mat-label>
+                  <input matInput formControlName="phone" placeholder="+212...">
+                </mat-form-field>
+              </div>
+
+              <mat-form-field class="full-width">
+                <mat-label>Email</mat-label>
+                <input matInput type="email" formControlName="email" placeholder="contact@lieu.com">
+              </mat-form-field>
+
+              <div class="action-buttons full-width">
+                <button mat-raised-button color="primary"
+                        (click)="editingVenue ? updateVenue() : createVenue()"
+                        [disabled]="venueForm.invalid">
+                  {{ editingVenue ? 'Mettre à jour' : 'Créer' }}
+                </button>
+                <button mat-stroked-button (click)="cancelEditVenue()" *ngIf="editingVenue">
+                  Annuler
+                </button>
+              </div>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Table: Liste des Lieux -->
+        <mat-card class="list-card">
+          <mat-card-header>
+            <mat-card-title>Liste des Lieux</mat-card-title>
+          </mat-card-header>
+
+          <mat-card-content>
+            <div class="table-container">
+              <table mat-table [dataSource]="venues" class="list-table">
+
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Nom</th>
+                  <td mat-cell *matCellDef="let v">{{ v.name }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="city">
+                  <th mat-header-cell *matHeaderCellDef>Ville</th>
+                  <td mat-cell *matCellDef="let v">{{ v.city }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="capacity">
+                  <th mat-header-cell *matHeaderCellDef>Capacité</th>
+                  <td mat-cell *matCellDef="let v">{{ v.capacity }} places</td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let v">
+                    <button mat-icon-button (click)="editVenue(v)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deleteVenue(v.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="venueColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: venueColumns;"></tr>
+              </table>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+      </div>
+    </mat-tab>
+
+  </mat-tab-group>
+</div>

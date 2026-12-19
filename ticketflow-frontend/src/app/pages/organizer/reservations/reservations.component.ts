@@ -1,148 +1,87 @@
-import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { BookingService, OrganizerBookingRow } from '../../../services/booking.service';
 import { EventService } from '../../../services/event.service';
-import { BookingService } from '../../../services/booking.service';
 
 @Component({
   selector: 'app-organizer-reservations',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './reservations.component.html',
   styleUrls: ['./reservations.component.scss']
 })
 export class ReservationsComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly bookingService = inject(BookingService);
-  private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private request?: Subscription;
 
-  reservations: any[] = [];
-  events: any[] = [];
+  reservations: OrganizerBookingRow[] = [];
+  events: { id: number; title: string }[] = [];
   loading = false;
   error: string | null = null;
-
   currentPage = 0;
-  pageSize = 20;
+  readonly pageSize = 20;
   totalElements = 0;
-
   selectedEventId: number | null = null;
   selectedStatus: string | null = null;
+  lastUpdated: Date | null = null;
 
-  ngOnInit() {
-    this.loadEvents();
-    this.loadReservations();
-  }
-
-  loadEvents() {
-    this.eventService.getMyEvents(0, 100).subscribe({
-      next: (page) => {
-        this.events = page.content || [];
-      },
-      error: () => {
-        this.error = 'Erreur lors du chargement des événements';
-      }
+  ngOnInit(): void {
+    this.eventService.getMyEvents(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: page => this.events = page.content,
+      error: () => this.error = 'Impossible de charger vos événements.'
     });
   }
 
-  loadReservations(page = 0) {
-    this.loading = true;
+  loadReservations(page = 0): void {
+    this.request?.unsubscribe();
     this.error = null;
-
-    // Fetch my events first
-    this.eventService.getMyEvents(0, 100).subscribe({
-      next: (eventsPage) => {
-        this.events = eventsPage.content || [];
-        this.reservations = [];
-        this.totalElements = 0;
-        this.currentPage = 0;
+    this.reservations = [];
+    this.totalElements = 0;
+    this.lastUpdated = null;
+    if (this.selectedEventId === null) {
+      this.loading = false;
+      return;
+    }
+    this.loading = true;
+    this.request = this.bookingService.getOrganizerBookings(
+      this.selectedEventId, this.selectedStatus, page, this.pageSize
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.reservations = response.content;
+        this.totalElements = response.totalElements;
+        this.currentPage = page;
+        this.lastUpdated = new Date();
         this.loading = false;
       },
       error: () => {
-        this.error = 'Erreur lors du chargement des événements';
+        this.error = 'Impossible de charger les réservations de cet événement.';
         this.loading = false;
       }
     });
-  }
-
-  filterReservations() {
-    // Apply filters locally (would ideally be done on backend)
-    let filtered = this.reservations;
-
-    if (this.selectedEventId) {
-      filtered = filtered.filter(r => r.eventId === this.selectedEventId);
-    }
-
-    if (this.selectedStatus) {
-      filtered = filtered.filter(r => r.status === this.selectedStatus);
-    }
-
-    return filtered;
-  }
-
-  getStatusClass(status: string): string {
-    switch (status) {
-      case 'CONFIRMED':
-        return 'status-confirmed';
-      case 'PENDING':
-        return 'status-pending';
-      case 'CANCELLED':
-        return 'status-cancelled';
-      default:
-        return 'status-unknown';
-    }
   }
 
   getStatusLabel(status: string): string {
-    switch (status) {
-      case 'CONFIRMED':
-        return 'Confirmée';
-      case 'PENDING':
-        return 'En attente';
-      case 'CANCELLED':
-        return 'Annulée';
-      default:
-        return status;
-    }
+    const labels: Record<string, string> = {
+      CONFIRMED: 'Confirmée', PENDING_PAYMENT: 'En attente de paiement',
+      CANCELLED: 'Annulée', EXPIRED: 'Expirée', PAYMENT_FAILED: 'Paiement échoué'
+    };
+    return labels[status] ?? status;
   }
 
-  getTotalAmount(reservation: any): number {
-    // Calculate total from booking lines
-    if (reservation.lines && Array.isArray(reservation.lines)) {
-      return reservation.lines.reduce((sum: number, line: any) => {
-        return sum + (line.quantity * line.unitPrice);
-      }, 0);
-    }
-    return 0;
+  getStatusClass(status: string): string {
+    const classes: Record<string, string> = {
+      CONFIRMED: 'status-confirmed', PENDING_PAYMENT: 'status-pending', CANCELLED: 'status-cancelled'
+    };
+    return classes[status] ?? 'status-unknown';
   }
 
-  nextPage() {
-    if (this.currentPage < Math.ceil(this.totalElements / this.pageSize) - 1) {
-      this.loadReservations(this.currentPage + 1);
-    }
-  }
-
-  previousPage() {
-    if (this.currentPage > 0) {
-      this.loadReservations(this.currentPage - 1);
-    }
-  }
-
-  get hasNextPage(): boolean {
-    return this.currentPage < Math.ceil(this.totalElements / this.pageSize) - 1;
-  }
-
-  get hasPreviousPage(): boolean {
-    return this.currentPage > 0;
-  }
-
-  get filteredReservations(): any[] {
-    return this.filterReservations();
-  }
-
-  getTotalQuantity(reservation: any): number {
-    if (reservation.lines && Array.isArray(reservation.lines)) {
-      return reservation.lines.reduce((sum: number, line: any) => sum + (line.quantity || 0), 0);
-    }
-    return 0;
-  }
+  get hasPreviousPage(): boolean { return this.currentPage > 0; }
+  get hasNextPage(): boolean { return (this.currentPage + 1) * this.pageSize < this.totalElements; }
+  previousPage(): void { if (this.hasPreviousPage) this.loadReservations(this.currentPage - 1); }
+  nextPage(): void { if (this.hasNextPage) this.loadReservations(this.currentPage + 1); }
 }

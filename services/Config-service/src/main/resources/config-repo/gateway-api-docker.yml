@@ -2,7 +2,7 @@ eureka:
   client:
     enabled: true
     service-url:
-      defaultZone: http://discovery:8761/eureka/
+      defaultZone: ${EUREKA_URI:http://discovery:8761/eureka/}
   instance:
     prefer-ip-address: true
 

@@ -92,6 +92,8 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/venues").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/venues/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/organizer/me").hasRole("ORGANIZER")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/ticket-tiers/{id}").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/management/events/**").authenticated()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/internal/events/**").authenticated()

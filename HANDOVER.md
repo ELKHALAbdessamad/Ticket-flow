@@ -444,3 +444,7 @@ Sprint 9 délivre un espace ADMIN complet avec:
 ---
 
 **Maintainers**: Nihmatouallah Mohamed Amine, Abdessamad Elkhal
+
+## Branche de finalisation
+
+Pour reprendre la branche de finalisation et retrouver le stash local, voir [FINAL_REPORT.md](FINAL_REPORT.md).

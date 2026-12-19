@@ -25,9 +25,9 @@ mcp:
 llm:
   api:
     key: ${LLM_API_KEY:}
-  provider: ${LLM_PROVIDER:openai}
-  api:
     url: ${LLM_API_URL:}
+  provider: ${LLM_PROVIDER:openai}
+  model: ${LLM_MODEL:}
 
 logging:
   level:

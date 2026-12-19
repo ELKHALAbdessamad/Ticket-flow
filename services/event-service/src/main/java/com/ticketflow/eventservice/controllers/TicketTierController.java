@@ -55,7 +55,7 @@ public class TicketTierController {
 
     @GetMapping("/ticket-tiers/{id}")
     public TicketTierResponse get(@PathVariable Long id) {
-        var tier = service.getById(id);
+        var tier = service.getPublicById(id);
         return TicketTierResponse.from(tier);
     }
 

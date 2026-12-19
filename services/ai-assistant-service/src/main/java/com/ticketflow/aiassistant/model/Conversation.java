@@ -19,7 +19,7 @@ public class Conversation {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public void addMessage(Message message) {
+    public synchronized void addMessage(Message message) {
         this.messages.add(message);
         this.updatedAt = LocalDateTime.now();
     }

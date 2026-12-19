@@ -23,7 +23,7 @@ spring:
             - id: events
               uri: lb://event-service
               predicates:
-                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/management/events/**,/api/v1/admin/users,/api/v1/admin/users/**
+                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/management/events/**,/api/v1/admin/events,/api/v1/admin/users,/api/v1/admin/users/**
             - id: payments
               uri: lb://payment-service
               predicates:
@@ -32,3 +32,11 @@ spring:
               uri: lb://ticket-service
               predicates:
                 - Path=/api/v1/tickets/**
+            - id: assistant
+              uri: lb://ai-assistant-service
+              predicates:
+                - Path=/api/assistant/**
+            - id: administration
+              uri: lb://admin-service
+              predicates:
+                - Path=/api/v1/admin/health,/api/v1/admin/health/cached,/api/v1/admin/audit-logs

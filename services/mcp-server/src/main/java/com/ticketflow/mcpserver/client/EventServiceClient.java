@@ -13,7 +13,7 @@ public class EventServiceClient {
 
     public EventServiceClient(WebClient.Builder webClientBuilder, 
                              @Value("${event.service.url:http://event-service:8080}") String eventServiceUrl) {
-        this.webClient = webClientBuilder.build();
+        this.webClient = webClientBuilder.clone().baseUrl(eventServiceUrl).build();
         this.eventServiceUrl = eventServiceUrl;
     }
 

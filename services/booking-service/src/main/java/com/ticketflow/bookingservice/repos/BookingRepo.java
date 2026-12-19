@@ -36,6 +36,21 @@ public interface BookingRepo extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = "lines")
     List<Booking> findWithLinesByIdIn(Collection<Long> ids);
 
+    @Query(value = """
+            select new com.ticketflow.bookingservice.dto.response.OrganizerBookingRow(
+                b.bookingReference, b.createdAt, b.status, b.currency,
+                sum(line.quantity), sum(line.unitPrice * line.quantity))
+            from BookingLine line join line.booking b
+            where line.eventId = :eventId and (:status is null or b.status = :status)
+            group by b.id, b.bookingReference, b.createdAt, b.status, b.currency
+            order by b.createdAt desc, b.id desc
+            """, countQuery = """
+            select count(distinct b.id) from BookingLine line join line.booking b
+            where line.eventId = :eventId and (:status is null or b.status = :status)
+            """)
+    Page<com.ticketflow.bookingservice.dto.response.OrganizerBookingRow> findOrganizerRows(
+            @Param("eventId") Long eventId, @Param("status") BookingStatus status, Pageable pageable);
+
     long countByCustomerIdAndStatus(Long customerId, BookingStatus status);
 
     @Query("select count(distinct line.eventId) from BookingLine line "

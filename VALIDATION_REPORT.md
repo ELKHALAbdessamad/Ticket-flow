@@ -181,3 +181,7 @@ Chaque correction n'a supprimé aucune fonctionnalité métier:
 
 **Fait le**: 17/12/2026 17:56 UTC  
 **Agent**: Kiro
+
+## Branche de finalisation
+
+Les résultats de la branche de finalisation et les validations restantes figurent dans [FINAL_REPORT.md](FINAL_REPORT.md).

@@ -37,26 +37,23 @@ public class ChatController {
         String accessToken = extractAccessToken(auth);
 
         return assistantService.processMessage(userId, conversationId, request.message(), accessToken)
-            .flatMap(message -> {
-                Conversation conversation = assistantService.getConversationHistory(conversationId).block();
-                ChatResponse response = new ChatResponse(conversationId, message, conversation.getMessages());
-                return Mono.just(ResponseEntity.ok(response));
-            })
-            .onErrorResume(e -> Mono.just(ResponseEntity.badRequest().build()));
+            .flatMap(message -> assistantService.getConversationHistory(userId, conversationId)
+                    .map(conversation -> ResponseEntity.ok(
+                            new ChatResponse(conversationId, message, conversation.getMessages()))));
     }
 
     @GetMapping("/conversations/{conversationId}")
     public Mono<ResponseEntity<Conversation>> getConversation(
-            @PathVariable String conversationId) {
-        return assistantService.getConversationHistory(conversationId)
+            @PathVariable String conversationId, Authentication auth) {
+        return assistantService.getConversationHistory(extractUserId(auth), conversationId)
             .map(ResponseEntity::ok)
             .onErrorResume(e -> Mono.just(ResponseEntity.notFound().build()));
     }
 
     @PostMapping("/conversations/{conversationId}/reset")
     public Mono<ResponseEntity<Void>> resetConversation(
-            @PathVariable String conversationId) {
-        return assistantService.resetConversation(conversationId)
+            @PathVariable String conversationId, Authentication auth) {
+        return assistantService.resetConversation(extractUserId(auth), conversationId)
             .then(Mono.just(ResponseEntity.ok().<Void>build()));
     }
 

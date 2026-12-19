@@ -98,6 +98,12 @@ class EventControllerTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getHeader("Location");
         String tierId = tierLocation.substring(tierLocation.lastIndexOf('/') + 1);
+        mockMvc.perform(get("/api/v1/ticket-tiers/{id}", tierId))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/events/organizer/me"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/events/organizer/me").header("Authorization", "Bearer catalog-admin"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/internal/events/{eventId}/ticket-tiers/{ticketTierId}", eventId, tierId).header("Authorization", "Bearer catalog-organizer"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventId").value(Integer.parseInt(eventId)))
@@ -110,6 +116,9 @@ class EventControllerTest {
         mockMvc.perform(get("/api/v1/events/{id}", eventId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value(title));
+        mockMvc.perform(get("/api/v1/ticket-tiers/{id}", tierId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Standard"));
         mockMvc.perform(get("/api/v1/events").param("keyword", title).param("city", "rab"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1));

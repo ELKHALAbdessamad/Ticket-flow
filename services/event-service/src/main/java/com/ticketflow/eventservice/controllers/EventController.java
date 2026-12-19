@@ -97,6 +97,13 @@ public class EventController {
         return EventResponse.from(eventService.getForManagement(id));
     }
 
+    @GetMapping("/management/events/{id}/ownership")
+    @PreAuthorize("hasRole('ORGANIZER')")
+    public ResponseEntity<Void> confirmOwnership(@PathVariable Long id, Principal principal) {
+        eventService.getOwnedEvent(id, organizerIdentity.requireId(principal));
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/internal/events/{id}")
     public EventResponse getInternal(@PathVariable Long id) {
         return EventResponse.from(eventService.getForManagement(id));

@@ -37,8 +37,9 @@ public class TicketTierService {
     }
 
     @Transactional(readOnly = true)
-    public TicketTier getById(Long tierId) {
+    public TicketTier getPublicById(Long tierId) {
         return ticketTierRepo.findById(tierId)
+                .filter(tier -> tier.getEvent().getStatus() == EventStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket tier", tierId));
     }
 
