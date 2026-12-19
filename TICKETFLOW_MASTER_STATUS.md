@@ -114,3 +114,49 @@ EventService charge les tarifs en une requête distincte après pagination pour 
 ### Reprise — état de la validation
 
 Les images Event et Booking ont été construites. Leur déploiement n’a pas pu être vérifié depuis cette session : le canal Docker Desktop refuse l’accès. La vérification via le navigateur fonctionne. Angular, le catalogue Gateway et le document OIDC répondent HTTP 200. Playwright confirme HTTP 200 pour les listes catégories et lieux et HTTP 401 sans authentification pour les routes ADMIN et réservations ORGANIZER. Ces tests ne couvrent pas les sessions authentifiées. Prochaine action : rétablir l’accès Docker, déployer Event et Booking depuis le dernier code puis rejouer les parcours avec des comptes de démonstration vérifiés. Aucun changement du nombre d’exigences FR entièrement validées.
+
+### Reprise depuis d594f26
+
+Docker CLI est présent, mais le processus Codex reçoit Access denied à l’ouverture de npipe:////./pipe/dockerDesktopLinuxEngine. Le Gateway local sur 8080 ne répondait pas lors du contrôle. Depuis un PowerShell disposant déjà de l’accès Docker, démarrer Docker Desktop puis exécuter dans Ticket-flow :
+
+```powershell
+docker version
+$env:MYSQL_PORT = '3307'
+docker compose -f compose.yaml up -d --no-build event-service booking-service customer-service gateway
+docker compose -f compose.yaml ps
+curl.exe --fail --max-time 20 http://127.0.0.1:8080/api/v1/events
+```
+
+infra/mysql/init-data.sql accepte désormais un second identifiant de profil métier vérifié et répartit les 30 nouveaux brouillons en deux groupes de 15. Les noms existants restent inchangés et les références restent préservées. Le rapport SQL compte les brouillons par organisateur. Diff Git vérifié. Les nouvelles branches SQL et le déploiement restent à tester sur MySQL et Docker. Aucun compte, événement ou réservation n’a été créé à cette reprise. Prochaine action : lancer la pile, identifier deux profils de démonstration vérifiés et vérifier l’initialisation sur MySQL avant les parcours authentifiés.
+
+### Pile active et cohérence des manifestes
+
+La pile décrite par l’opérateur correspond à compose.yaml pour Kafka KRaft 4.1.1, Customer sur 8084 et le volume mysql-data. docker-compose.yml utilise Kafka avec ZooKeeper, Customer sur 8081 et un volume mysql_data distinct. Ne pas alterner les deux manifestes pour cette pile. Les deux commandes config --quiet passent. compose.yaml transmet désormais à Booking l’émetteur et l’URL JWKS de Keycloak ainsi que l’adresse Customer sur 8084. Le chemin JWKS par défaut de Booking dans son conteneur pointait auparavant sur son propre localhost. La validation JWT reste active. L’application et la validation authentifiée de ce changement sont en attente.
+
+Depuis la session, le moteur Docker refuse toujours l’ouverture du canal nommé. Le Gateway répond HTTP 200 pour health, événements, catégories et lieux, et HTTP 401 pour les requêtes anonymes ADMIN et réservations ORGANIZER. Le Gateway retourne 16 catégories, 25 lieux dont les 15 de démonstration, et 2 événements publiés. Ces comptes sont des réponses API et ne prouvent pas les quantités de brouillons MySQL. Aucun enregistrement modifié lors du contrôle.
+
+Prochaine action : comparer les identifiants des images des conteneurs à ceux des images locales depuis le PowerShell de l’opérateur. Confirmer la provenance du build Event, puis appliquer uniquement les mises à jour nécessaires. Rejouer ensuite les tests authentifiés et exécuter le script SQL avec deux identifiants métier vérifiés. Aucune validation FR complète ajoutée.
+
+### Préparation des événements et contrôle pendant le redéploiement
+
+Le script de démonstration donne aux 30 nouveaux brouillons des titres distincts, des descriptions localisées, des images Angular existantes et une capacité compatible avec les trois tarifs. Il reconnaît aussi les anciens titres de démonstration pour éviter les doublons lors d’une reprise. Les écritures restent conditionnées aux identifiants métier vérifiés. Le diff Git passe. Le script modifié reste à exécuter dans MySQL et aucune publication n’a été déclenchée.
+
+Au premier contrôle, Gateway (8080), Event (8082), Customer (8084), OIDC Keycloak (8180) et Angular (4200) répondent HTTP 200. Booking (8083) ferme la connexion sans réponse HTTP. L’accès au canal Docker reste refusé, ce qui empêche de confirmer les identifiants des images depuis la session. Étape suivante : obtenir la confirmation du redéploiement et vérifier le rôle et l’identité métier des comptes de test avant initialisation, publication et tests navigateur.
+
+Le catalogue public a retourné deux résidus probables des tests, les événements 1 et 2, dont les titres suivent le motif Event-UUID des tests. Aucune suppression. Les trois images de démonstration référencées ont répondu HTTP 200 sur Angular.
+
+## Reprise de la finalisation globale
+
+Le redéploiement Event et Booking est signalé par l’opérateur. Vérification HTTP locale : Gateway 8080, Event 8082, Booking 8083, Customer 8084, Payment 8085, Ticket 8086, Notification 8087, OIDC 8180 et Angular 4200 répondent 200 à leurs sondes. Catégories et lieux via Gateway répondent 200. Les routes privées sondées (Booking ORGANIZER, tickets, paiements, admin et assistant) renvoient 401 sans jeton. Cela vérifie le refus anonyme, sans preuve de routage de tous les services concernés. Admin 8092 et Assistant 8091 n’ont pas répondu depuis l’hôte. Aucune configuration LLM locale détectée. L’API Docker reste inaccessible par canal nommé depuis Codex.
+
+L’écran de gestion organisateur propose l’annulation uniquement sur DRAFT et PUBLISHED, conformément à Event.cancel. Le catalogue de démonstration n’a pas été chargé dans cette reprise. Pour continuer : identifier deux comptes ORGANIZER et leur profil métier vérifié, un ADMIN et un CUSTOMER, vérifier les routes privées avec leurs JWT puis charger et publier les brouillons. Les parcours transactionnels, le rapprochement Payment, l’audit et le test assistant réel restent ouverts. Telegram est différé. Aucun changement du nombre d’exigences entièrement validées.
+
+Build Angular de production après correction du bouton Annuler : code 0.
+
+### Comptes Keycloak de démonstration
+
+Le client de service configuré dans .env reçoit HTTP 401 lors de la tentative de vérification administrative. Le fichier de realm versionné configure le client Angular public OIDC et ne déclare aucun utilisateur. Les comptes du realm actif restent à identifier via un accès administratif.
+
+infra/initialize-demo-accounts.ps1 cible le realm local ticketflow. Il recherche admin.demo, organizer1.demo, organizer2.demo et customer.demo, crée les absents, attribue les rôles nécessaires aux comptes synthétiques reconnus et indique l’activation et la vérification d’e-mail. Les comptes avec une autre adresse ou désactivés sont préservés. Un rerun ne réinitialise pas les mots de passe. Avec -LinkCustomerProfiles, le script utilise un jeton ADMIN du realm ticketflow saisi de façon masquée pour retrouver ou créer les profils manquants via le Gateway, puis affiche uniquement leurs identifiants métier et états. Aucun mot de passe ou jeton ne figure dans la sortie prévue.
+
+Validation réalisée : analyse syntaxique sous Windows PowerShell 5.1, diff Git. L’exécution administrative reste à faire. Prochaine action : exécuter le script, vérifier deux CustomerId organisateur distincts et actifs, puis charger les données de démonstration et publier via les API métier. Aucun compte ni enregistrement créé dans cette reprise.
