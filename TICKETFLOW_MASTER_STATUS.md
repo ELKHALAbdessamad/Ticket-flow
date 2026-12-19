@@ -80,3 +80,9 @@ Le suivi des réservations par événement utilise GET /api/v1/bookings/organize
 - Angular : compilation de production réussie après raccordement des réservations. Six tests Chrome Headless réussis sur la branche officielle.
 - Les composants Kiro sont conservés dans Git et restent hors des routes actives. Les 22 notes et fichiers d’initialisation locaux restent dans le dossier et dans le snapshot privé. Le script SQL incompatible avec Flyway n’a pas été exécuté.
 - Reste : validation navigateur avec Keycloak et Gateway, scénario MySQL interservices pour la nouvelle route, période, export, statistiques consolidées et audit des référentiels.
+
+## Lot 3 — Référentiels de démonstration
+
+Le script infra/mysql/init-data.sql utilise les tables Flyway et la collation utf8mb4_0900_as_cs. Il ajoute les références absentes, conserve les lignes présentes et prévoit 30 brouillons et 90 tarifs si un identifiant organisateur de démonstration vérifié est fourni. Il ne génère aucune réservation ni aucun paiement. Les événements sont à publier via les API métier.
+
+Deux applications successives sur ticket-flow-mysql-1 ont renvoyé les mêmes quantités : 14 catégories au total, 15 lieux de démonstration, 0 événement et 0 tarif de démonstration. L’identifiant organisateur n’a pas été fourni. Les comptes Keycloak et Customer, les brouillons, la publication et les données transactionnelles restent à valider. Prochaine action : lier un compte organisateur de démonstration avec e-mail vérifié à son profil Customer avant l’activation du volet brouillons. Aucun scénario FR complet supplémentaire n’est validé sur les 9 exigences de la phase.
