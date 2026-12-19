@@ -119,6 +119,12 @@ class EventControllerTest {
         mockMvc.perform(get("/api/v1/ticket-tiers/{id}", tierId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Standard"));
+        mockMvc.perform(get("/api/v1/events/organizer/me").header("Authorization", "Bearer catalog-organizer"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].ticketTiers[0].name").value("Standard"));
+        mockMvc.perform(get("/api/v1/admin/events").header("Authorization", "Bearer catalog-admin"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].ticketTiers[0].name").value("Standard"));
         mockMvc.perform(get("/api/v1/events").param("keyword", title).param("city", "rab"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1));

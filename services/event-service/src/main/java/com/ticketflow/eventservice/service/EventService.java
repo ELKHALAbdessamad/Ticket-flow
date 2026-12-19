@@ -77,6 +77,10 @@ public class EventService {
         }
         Page<Event> page = eventRepo.findAll(publicationFilters(keyword, categoryId, city, venueName,
                 dateFrom, dateTo, minPrice, maxPrice), pageable);
+        return loadDetails(page);
+    }
+
+    private Page<Event> loadDetails(Page<Event> page) {
         if (page.isEmpty()) {
             return page;
         }
@@ -249,12 +253,12 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public Page<Event> getOrganizerEvents(Long organizerId, Pageable pageable) {
-        return eventRepo.findByOrganizerId(organizerId, pageable);
+        return loadDetails(eventRepo.findByOrganizerId(organizerId, pageable));
     }
 
     @Transactional(readOnly = true)
     public Page<Event> getAllEvents(Pageable pageable) {
-        return eventRepo.findAll(pageable);
+        return loadDetails(eventRepo.findAll(pageable));
     }
 
     @Transactional(readOnly = true)

@@ -106,3 +106,7 @@ EventMySqlTest : 6 scénarios, 0 échec, BUILD SUCCESS. Le scénario ajouté exe
 L’écran Statistiques parcourt les pages Event de l’organisateur puis les pages Booking autorisées pour l’événement sélectionné. Il calcule les places confirmées et en attente, les montants confirmés par devise et le taux de remplissage rapporté aux capacités tarifaires. La date de lecture est affichée. Les montants sont ceux des réservations confirmées, sans preuve de rapprochement comptable avec Payment. Les agrégats tous événements et la vérification navigateur avec un organisateur connecté restent à traiter.
 
 Angular production : code 0. Playwright Chrome à 390 px : PASS pour la recherche par ville avec HTTP 200 via Angular et Gateway, la largeur mobile et les 15 lieux de démonstration servis par le Gateway. Le Gateway a démarré après environ 91 secondes et son catalogue a ensuite répondu HTTP 200. Ces preuves ne couvrent pas les pages authentifiées. La matrice de la phase conserve 0 exigence entièrement PASS sur 9.
+
+## Lot 4 — Tarifs sur les listes de gestion
+
+EventService charge les tarifs en une requête distincte après pagination pour les listes ADMIN et ORGANIZER. Les DTO sont ainsi complets après la fermeture de la transaction. EventControllerTest : 3 scénarios réussis, dont les deux listes privées avec le tarif Standard. Prochaine action : déployer le code actuel et vérifier le parcours avec deux organisateurs Keycloak.
