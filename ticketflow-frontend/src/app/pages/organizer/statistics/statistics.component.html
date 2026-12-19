@@ -1,81 +1,40 @@
-<div class="statistics-container">
-  <!-- Header -->
-  <div class="statistics-header">
+<main class="statistics-container">
+  <header class="statistics-header">
     <h1>Statistiques</h1>
-    <p class="subtitle">Vue d'ensemble de votre activité</p>
-    <button (click)="refresh()" class="refresh-btn">
-      Actualiser
-    </button>
-  </div>
+    <p class="subtitle">Réservations et capacité par événement</p>
+  </header>
 
-  <!-- Loading State -->
-  <div *ngIf="loading" class="loading-state">
-    <p>Chargement des statistiques...</p>
-  </div>
+  <label for="statistics-event">Événement</label>
+  <select id="statistics-event" [(ngModel)]="eventId" (change)="refresh()">
+    <option [ngValue]="null">Sélectionner un événement</option>
+    <option *ngFor="let event of events" [ngValue]="event.id">{{ event.title }}</option>
+  </select>
+  <button type="button" class="refresh-btn" [disabled]="eventId === null || loading" (click)="refresh()">
+    Actualiser
+  </button>
 
-  <!-- Error State -->
-  <div *ngIf="error && !loading" class="error-state">
-    <p>{{ error }}</p>
-  </div>
+  <p class="loading-state" *ngIf="loading" role="status">Chargement des statistiques…</p>
+  <p class="error-state" *ngIf="error" role="alert">{{ error }}</p>
 
-  <!-- KPI Cards Grid -->
-  <div *ngIf="!loading && !error && kpiCards.length > 0" class="kpi-grid">
-    <div *ngFor="let card of kpiCards" class="kpi-card" [ngClass]="'color-' + card.color">
-      <div class="kpi-header">
-        <h3>{{ card.label }}</h3>
-      </div>
-      <div class="kpi-value">
-        <span class="value">{{ card.value }}</span>
-        <span *ngIf="card.unit" class="unit">{{ card.unit }}</span>
-      </div>
-    </div>
-  </div>
+  <ng-container *ngIf="updatedAt as timestamp">
+    <p>Dernière actualisation {{ timestamp | date:'medium' }}</p>
 
-  <!-- Chart Section -->
-  <div *ngIf="!loading && !error && chartData" class="chart-section">
-    <h2>Répartition des réservations par statut</h2>
-    <div class="chart-container">
-      <div class="chart-bar-container">
-        <div class="chart-bar-wrapper" *ngFor="let item of chartData.values; let i = index">
-          <div class="bar-label">{{ chartData.labels[i] }}</div>
-          <div class="bar-track">
-            <div 
-              class="bar-fill" 
-              [style.width.%]="getBarPercentage(item)"
-              [style.backgroundColor]="chartData.colors[i]">
-            </div>
-          </div>
-          <div class="bar-value">{{ item }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
+    <section class="kpi-grid" aria-label="Indicateurs de l’événement">
+      <article class="kpi-card"><h2>Réservations confirmées</h2><p>{{ confirmedCount }}</p></article>
+      <article class="kpi-card"><h2>En attente de paiement</h2><p>{{ pendingCount }}</p></article>
+      <article class="kpi-card"><h2>Places confirmées</h2><p>{{ confirmedPlaces }}</p></article>
+      <article class="kpi-card"><h2>Places en attente</h2><p>{{ pendingPlaces }}</p></article>
+      <article class="kpi-card"><h2>Capacité tarifaire</h2><p>{{ offeredPlaces }}</p></article>
+      <article class="kpi-card">
+        <h2>Taux de remplissage confirmé</h2>
+        <p>{{ offeredPlaces ? ((confirmedPlaces / offeredPlaces) | percent:'1.0-1') : 'Indisponible' }}</p>
+      </article>
+    </section>
 
-  <!-- Summary Stats -->
-  <div *ngIf="!loading && !error" class="summary-section">
-    <div class="summary-card summary-revenue">
-      <h3>Chiffre d'affaires confirmé</h3>
-      <div class="summary-value">
-        <span>{{ getTotalAmount(confirmedRevenue) }}</span>
-        <span class="currency">MAD</span>
-      </div>
-    </div>
-    <div class="summary-card summary-performance">
-      <h3>Performance</h3>
-      <ul>
-        <li>
-          <span class="label">Billets vendus:</span>
-          <span class="value">{{ soldTickets }}</span>
-        </li>
-        <li>
-          <span class="label">Taux d'occupation:</span>
-          <span class="value">{{ occupancyPercentage }}%</span>
-        </li>
-        <li>
-          <span class="label">Réservations confirmées:</span>
-          <span class="value">{{ confirmedBookings }}</span>
-        </li>
-      </ul>
-    </div>
-  </div>
-</div>
+    <section class="summary-section">
+      <h2>Montants des réservations confirmées</h2>
+      <p *ngIf="!totals.length">Aucune réservation confirmée.</p>
+      <p *ngFor="let total of totals">{{ total.amount | currency:total.currency }}</p>
+    </section>
+  </ng-container>
+</main>

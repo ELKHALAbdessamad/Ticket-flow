@@ -100,3 +100,9 @@ MySQL, Keycloak, Eureka, Config Server et Event Service ont atteint healthy. La 
 ## Lot 2 — Contrats des référentiels sur MySQL
 
 EventMySqlTest : 6 scénarios, 0 échec, BUILD SUCCESS. Le scénario ajouté exerce création, modification, relecture et suppression des catégories et lieux non utilisés. Il vérifie le refus HTTP 403 d’un organisateur sur la suppression d’un lieu et la création d’une catégorie. Les tests existants vérifient aussi le refus de supprimer un lieu utilisé, les contraintes MySQL et la non-visibilité des brouillons. Les requêtes MockMvc utilisent des JWT de test et les écritures sont annulées par transaction. Vérification Keycloak, ergonomie de l’interface et audit des opérations restent ouverts. Aucun passage complet d’une exigence FR supplémentaire.
+
+### Statistiques par événement et contrôle navigateur
+
+L’écran Statistiques parcourt les pages Event de l’organisateur puis les pages Booking autorisées pour l’événement sélectionné. Il calcule les places confirmées et en attente, les montants confirmés par devise et le taux de remplissage rapporté aux capacités tarifaires. La date de lecture est affichée. Les montants sont ceux des réservations confirmées, sans preuve de rapprochement comptable avec Payment. Les agrégats tous événements et la vérification navigateur avec un organisateur connecté restent à traiter.
+
+Angular production : code 0. Playwright Chrome à 390 px : PASS pour la recherche par ville avec HTTP 200 via Angular et Gateway, la largeur mobile et les 15 lieux de démonstration servis par le Gateway. Le Gateway a démarré après environ 91 secondes et son catalogue a ensuite répondu HTTP 200. Ces preuves ne couvrent pas les pages authentifiées. La matrice de la phase conserve 0 exigence entièrement PASS sur 9.
