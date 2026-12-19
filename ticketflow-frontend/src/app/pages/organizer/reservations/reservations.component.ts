@@ -29,6 +29,8 @@ export class ReservationsComponent implements OnInit {
   selectedEventId: number | null = null;
   selectedStatus: string | null = null;
   lastUpdated: Date | null = null;
+  dateFrom = '';
+  dateTo = '';
 
   ngOnInit(): void {
     this.eventService.getMyEvents(0, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -47,9 +49,18 @@ export class ReservationsComponent implements OnInit {
       this.loading = false;
       return;
     }
+    if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+      this.error = 'La date de début doit précéder la date de fin.';
+      this.loading = false;
+      return;
+    }
+    const createdFrom = this.dateFrom ? new Date(this.dateFrom + 'T00:00:00Z').toISOString() : undefined;
+    const createdBefore = this.dateTo
+      ? new Date(Date.parse(this.dateTo + 'T00:00:00Z') + 86_400_000).toISOString()
+      : undefined;
     this.loading = true;
     this.request = this.bookingService.getOrganizerBookings(
-      this.selectedEventId, this.selectedStatus, page, this.pageSize
+      this.selectedEventId, this.selectedStatus, page, this.pageSize, createdFrom, createdBefore
     ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         this.reservations = response.content;
@@ -63,6 +74,28 @@ export class ReservationsComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  exportPage(): void {
+    if (!this.reservations.length) return;
+    const cells = this.reservations.map(row => [
+      row.bookingReference, row.createdAt, row.status, row.quantity, row.totalAmount, row.currency
+    ]);
+    const encode = (value: string | number): string => {
+      const raw = String(value);
+      const safe = typeof value === 'string' && /^[\s]*[=+\-@\t\r\n]/.test(raw) ? "'" + raw : raw;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const csv = [
+      ['Référence', 'Date (UTC)', 'Statut', 'Quantité', 'Montant', 'Devise'],
+      ...cells
+    ].map(row => row.map(encode).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'reservations-' + this.selectedEventId + '-page-' + (this.currentPage + 1) + '.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   getStatusLabel(status: string): string {

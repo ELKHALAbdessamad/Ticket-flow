@@ -28,6 +28,19 @@
     </div>
   </div>
 
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="bookingFrom">Du (UTC)</label>
+      <input id="bookingFrom" type="date" class="filter-select" [(ngModel)]="dateFrom" (change)="loadReservations(0)">
+    </div>
+    <div class="filter-group">
+      <label for="bookingTo">Au (UTC)</label>
+      <input id="bookingTo" type="date" class="filter-select" [(ngModel)]="dateTo" (change)="loadReservations(0)">
+    </div>
+  </div>
+  <button type="button" class="pagination-btn" *ngIf="reservations.length" (click)="exportPage()">
+    Exporter la page en CSV
+  </button>
   <p *ngIf="lastUpdated">Dernière actualisation {{ lastUpdated | date:'shortTime' }}</p>
   <button type="button" *ngIf="selectedEventId !== null" (click)="loadReservations(currentPage)">
     Actualiser

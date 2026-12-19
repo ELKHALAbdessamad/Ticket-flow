@@ -37,9 +37,11 @@ export class BookingService {
       .pipe(map(response => response.content));
   }
 
-  getOrganizerBookings(eventId: number, status: string | null, page: number, size: number) {
+  getOrganizerBookings(eventId: number, status: string | null, page: number, size: number, createdFrom?: string, createdBefore?: string) {
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) params = params.set('status', status);
+    if (createdFrom) params = params.set('createdFrom', createdFrom);
+    if (createdBefore) params = params.set('createdBefore', createdBefore);
     return this.http.get<PageResponse<OrganizerBookingRow>>(
       `${this.baseUrl}/organizer/events/${eventId}`, { params }
     );

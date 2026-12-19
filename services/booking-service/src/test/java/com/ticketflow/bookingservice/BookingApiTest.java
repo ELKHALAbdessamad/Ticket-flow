@@ -106,6 +106,14 @@ class BookingApiTest {
                 .andExpect(jsonPath("$.content[0].quantity").value(2))
                 .andExpect(jsonPath("$.content[0].totalAmount").value(251))
                 .andExpect(jsonPath("$.content[0].customerId").doesNotExist());
+        mockMvc.perform(get(url, ownedEvent).header("Authorization", "Bearer ORGANIZER")
+                        .param("createdFrom", "2099-01-01T00:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get(url, ownedEvent).header("Authorization", "Bearer ORGANIZER")
+                        .param("createdFrom", "2099-02-01T00:00:00Z")
+                        .param("createdBefore", "2099-01-01T00:00:00Z"))
+                .andExpect(status().isBadRequest());
     }
 
     private long prepareCatalog(int quantity) {

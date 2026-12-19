@@ -9,6 +9,7 @@ import feign.FeignException;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import org.springframework.data.domain.PageRequest;
@@ -38,6 +39,8 @@ public class OrganizerBookingController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable @Positive Long eventId,
             @RequestParam(required = false) BookingStatus status,
+            @RequestParam(required = false) Instant createdFrom,
+            @RequestParam(required = false) Instant createdBefore,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Map<String, Object> realm = jwt.getClaimAsMap("realm_access");
@@ -53,6 +56,10 @@ public class OrganizerBookingController {
             }
             throw e;
         }
-        return PageResponse.from(bookings.findOrganizerRows(eventId, status, PageRequest.of(page, size)));
+        if (createdFrom != null && createdBefore != null && !createdFrom.isBefore(createdBefore)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return PageResponse.from(bookings.findOrganizerRows(eventId, status, createdFrom, createdBefore,
+                PageRequest.of(page, size)));
     }
 }
