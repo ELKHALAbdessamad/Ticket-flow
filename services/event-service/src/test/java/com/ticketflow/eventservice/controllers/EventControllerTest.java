@@ -141,6 +141,43 @@ class EventControllerTest {
                 .andExpect(jsonPath("$.message").exists());
     }
 
+    @Test
+    void administratorUpdatesAndDeletesUnusedReferencesAndOrganizerCannotMutateThem() throws Exception {
+        long category = createCategory();
+        long venue = createVenue();
+        String categoryBody = """
+                {"name":"Updated-%s","description":"Updated description"}
+                """.formatted(UUID.randomUUID());
+        String venueBody = """
+                {"name":"Updated venue","address":"5 Main Street","city":"Rabat","country":"Morocco","capacity":150}
+                """;
+        String admin = "Bearer catalog-admin";
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/v1/categories/{id}", category).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(categoryBody))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Updated description"));
+        mockMvc.perform(get("/api/v1/categories/{id}", category))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Updated description"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put("/api/v1/venues/{id}", venue).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(venueBody))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.capacity").value(150));
+        mockMvc.perform(get("/api/v1/venues/{id}", venue))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Updated venue"));
+        mockMvc.perform(delete("/api/v1/venues/{id}", venue).header("Authorization", "Bearer catalog-organizer"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/categories").header("Authorization", "Bearer catalog-organizer")
+                        .contentType(MediaType.APPLICATION_JSON).content(categoryBody))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/categories/{id}", category).header("Authorization", admin))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/v1/venues/{id}", venue).header("Authorization", admin))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/categories/{id}", category)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/venues/{id}", venue)).andExpect(status().isNotFound());
+    }
+
     private long createVenue() throws Exception {
         String body = """
                 {"name":"Venue-%s","address":"1 Main Street","city":"Rabat","country":"Morocco",

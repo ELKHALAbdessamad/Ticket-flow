@@ -96,3 +96,7 @@ Test BookingApiTest : 7 tests réussis avant extension des assertions. Le rejeu 
 ## Lot 1 — Sondes et dépendances
 
 MySQL, Keycloak, Eureka, Config Server et Event Service ont atteint healthy. La sonde kafka-topics expirait cinq fois à 10 s alors que le broker avait atteint STARTED. compose.yaml espace désormais les sondes de 30 s et accepte une durée de 45 s. Après recréation avec ticket-flow_kafka-data, Docker a déclaré Kafka healthy. Booking a signalé un chargement de coordinateur pendant sa reconnexion. La validation des flux Kafka et de toute la chaîne transactionnelle reste ouverte. Prochaine action : confirmer les routes du Gateway, puis remplacer les images Event et Booking antérieures par les images du code actuel et rejouer les appels authentifiés. Aucun volume supprimé.
+
+## Lot 2 — Contrats des référentiels sur MySQL
+
+EventMySqlTest : 6 scénarios, 0 échec, BUILD SUCCESS. Le scénario ajouté exerce création, modification, relecture et suppression des catégories et lieux non utilisés. Il vérifie le refus HTTP 403 d’un organisateur sur la suppression d’un lieu et la création d’une catégorie. Les tests existants vérifient aussi le refus de supprimer un lieu utilisé, les contraintes MySQL et la non-visibilité des brouillons. Les requêtes MockMvc utilisent des JWT de test et les écritures sont annulées par transaction. Vérification Keycloak, ergonomie de l’interface et audit des opérations restent ouverts. Aucun passage complet d’une exigence FR supplémentaire.
