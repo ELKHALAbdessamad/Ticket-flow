@@ -50,8 +50,9 @@
           </div>
         </div>
 
-        <div class="booking-actions" *ngIf="booking.status === 'CONFIRMED'">
-          <a routerLink="/billets" class="btn-secondary">Voir mes billets</a>
+        <div class="booking-actions">
+          <a *ngIf="booking.status === 'CONFIRMED'" routerLink="/billets" class="btn-secondary">Voir mes billets</a>
+          <button *ngIf="canCancel(booking)" (click)="cancelBooking(booking)" class="btn-danger">Annuler la réservation</button>
         </div>
       </div>
     </div>

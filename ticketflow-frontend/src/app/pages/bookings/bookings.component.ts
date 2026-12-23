@@ -63,4 +63,20 @@ export class BookingsComponent implements OnInit {
   formatPrice(price: number): string {
     return `${price.toFixed(2)} €`;
   }
+
+  cancelBooking(booking: Booking): void {
+    if (!confirm(`Annuler la réservation ${booking.bookingReference} ?`)) return;
+    this.bookingService.cancelBooking(booking.id).subscribe({
+      next: () => {
+        this.bookings = this.bookings.map(b => b.id === booking.id ? { ...b, status: 'CANCELLED' } : b);
+      },
+      error: () => {
+        this.error = 'Erreur lors de l\'annulation de la réservation.';
+      }
+    });
+  }
+
+  canCancel(booking: Booking): boolean {
+    return booking.status !== 'CANCELLED';
+  }
 }

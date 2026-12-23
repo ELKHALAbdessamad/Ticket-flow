@@ -3,11 +3,12 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from './auth/auth.service';
 import { FooterComponent } from './components/footer/footer.component';
+import { ChatbotComponent } from './components/chatbot/chatbot.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, FooterComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, FooterComponent, ChatbotComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })

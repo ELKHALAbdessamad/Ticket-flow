@@ -45,6 +45,24 @@
         <a [routerLink]="['/events', event.id]" class="btn-link">
           👁️ Voir
         </a>
+        <button 
+          *ngIf="canPublish(event)" 
+          (click)="publishEvent(event)" 
+          class="btn-success">
+          📢 Publier
+        </button>
+        <button 
+          *ngIf="canClose(event)" 
+          (click)="closeEvent(event)" 
+          class="btn-warning">
+          🔒 Clôturer
+        </button>
+        <button 
+          *ngIf="canCancel(event)" 
+          (click)="cancelEvent(event)" 
+          class="btn-danger">
+          ✖️ Annuler
+        </button>
       </div>
     </div>
   </div>

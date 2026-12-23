@@ -1,0 +1,40 @@
+<main class="statistics-container">
+  <header class="statistics-header">
+    <h1>Statistiques</h1>
+    <p class="subtitle">Réservations et capacité par événement</p>
+  </header>
+
+  <label for="statistics-event">Événement</label>
+  <select id="statistics-event" [(ngModel)]="eventId" (change)="refresh()">
+    <option [ngValue]="null">Sélectionner un événement</option>
+    <option *ngFor="let event of events" [ngValue]="event.id">{{ event.title }}</option>
+  </select>
+  <button type="button" class="refresh-btn" [disabled]="eventId === null || loading" (click)="refresh()">
+    Actualiser
+  </button>
+
+  <p class="loading-state" *ngIf="loading" role="status">Chargement des statistiques…</p>
+  <p class="error-state" *ngIf="error" role="alert">{{ error }}</p>
+
+  <ng-container *ngIf="updatedAt as timestamp">
+    <p>Dernière actualisation {{ timestamp | date:'medium' }}</p>
+
+    <section class="kpi-grid" aria-label="Indicateurs de l’événement">
+      <article class="kpi-card"><h2>Réservations confirmées</h2><p>{{ confirmedCount }}</p></article>
+      <article class="kpi-card"><h2>En attente de paiement</h2><p>{{ pendingCount }}</p></article>
+      <article class="kpi-card"><h2>Places confirmées</h2><p>{{ confirmedPlaces }}</p></article>
+      <article class="kpi-card"><h2>Places en attente</h2><p>{{ pendingPlaces }}</p></article>
+      <article class="kpi-card"><h2>Capacité tarifaire</h2><p>{{ offeredPlaces }}</p></article>
+      <article class="kpi-card">
+        <h2>Taux de remplissage confirmé</h2>
+        <p>{{ offeredPlaces ? ((confirmedPlaces / offeredPlaces) | percent:'1.0-1') : 'Indisponible' }}</p>
+      </article>
+    </section>
+
+    <section class="summary-section">
+      <h2>Montants des réservations confirmées</h2>
+      <p *ngIf="!totals.length">Aucune réservation confirmée.</p>
+      <p *ngFor="let total of totals">{{ total.amount | currency:total.currency }}</p>
+    </section>
+  </ng-container>
+</main>

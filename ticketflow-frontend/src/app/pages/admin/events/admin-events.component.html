@@ -1,0 +1,78 @@
+<div class="admin-events">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Gestion des événements</h1>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="filter-group">
+      <label>Rechercher:</label>
+      <input type="text" [(ngModel)]="searchKeyword" placeholder="Titre de l'événement" class="search-input">
+    </div>
+
+    <div class="filter-group">
+      <label>Statut:</label>
+      <select [(ngModel)]="selectedStatus" class="filter-select">
+        <option value="">Tous les statuts</option>
+        <option value="PUBLISHED">Publié</option>
+        <option value="DRAFT">Brouillon</option>
+        <option value="CLOSED">Fermé</option>
+        <option value="CANCELLED">Annulé</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-state">Chargement...</div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error-state">{{ error }}</div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && filteredEvents.length === 0 && !error" class="empty-state">
+    <p>Aucun événement trouvé</p>
+  </div>
+
+  <!-- Events Table -->
+  <div *ngIf="!loading && filteredEvents.length > 0" class="table-wrapper">
+    <table class="events-table">
+      <thead>
+        <tr>
+          <th>Titre</th>
+          <th>Date de début</th>
+          <th>Organisateur</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let event of filteredEvents">
+          <td class="title">{{ event.title }}</td>
+          <td class="date">{{ event.startDateTime | date:'short' }}</td>
+          <td class="organizer">{{ event.organizerName || '-' }}</td>
+          <td class="status">
+            <span class="badge" [ngClass]="getStatusClass(event.status)">
+              {{ getStatusLabel(event.status) }}
+            </span>
+          </td>
+          <td class="actions">
+            <button (click)="viewEvent(event.id)" class="btn-view">👁️ Voir</button>
+            <button (click)="editEvent(event.id)" class="btn-edit">✏️ Éditer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!loading && filteredEvents.length > 0" class="pagination">
+    <button [disabled]="!hasPreviousPage" (click)="previousPage()" class="pagination-btn">
+      Précédent
+    </button>
+    <span class="page-info">Page {{ currentPage + 1 }}</span>
+    <button [disabled]="!hasNextPage" (click)="nextPage()" class="pagination-btn">
+      Suivant
+    </button>
+  </div>
+</div>

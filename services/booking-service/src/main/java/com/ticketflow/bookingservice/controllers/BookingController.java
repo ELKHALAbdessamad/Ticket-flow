@@ -7,7 +7,10 @@ import com.ticketflow.bookingservice.dto.response.BookingStatisticsResponse;
 import com.ticketflow.bookingservice.dto.response.PageResponse;
 import com.ticketflow.bookingservice.service.BookingCancellationService;
 import com.ticketflow.bookingservice.service.BookingService;
-import java.security.Principal;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -94,12 +97,29 @@ public class BookingController {
     @Operation(summary = "Get authenticated customer's bookings",
             description = "Returns bookings for the customer identified by JWT email claim")
     public PageResponse<BookingResponse> listForMe(
-            Principal principal,
+            @AuthenticationPrincipal Jwt principal,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        String email = principal.getName();
-        var customer = customerClient.getByEmail(email);
-        return PageResponse.from(bookingService.listForCustomer(customer.id(), page, size).map(BookingResponse::from));
+        return PageResponse.from(bookingService.listForCustomer(customerId(principal), page, size)
+                .map(BookingResponse::from));
+    }
+
+    @GetMapping("/customer/me/reference/{reference}")
+    public BookingResponse getMyBooking(@AuthenticationPrincipal Jwt principal, @PathVariable String reference) {
+        Long owner = customerId(principal);
+        BookingResponse booking = BookingResponse.from(bookingService.getByReference(reference));
+        if (!owner.equals(booking.customerId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return booking;
+    }
+
+    private Long customerId(Jwt principal) {
+        String email = principal.getClaimAsString("email");
+        if (email == null || email.isBlank() || !Boolean.TRUE.equals(principal.getClaimAsBoolean("email_verified"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return customerClient.getByEmail(email).id();
     }
 
     @GetMapping("/customer/{customerId}")

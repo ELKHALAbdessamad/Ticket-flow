@@ -1,5 +1,7 @@
 package com.ticketflow.eventservice.clients;
 
+import java.time.Instant;
+import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -10,11 +12,15 @@ public interface CustomerServiceClient {
     @GetMapping("/api/v1/customers/by-email")
     CustomerDto getByEmail(@RequestParam String email);
 
+    @GetMapping("/api/v1/customers")
+    List<CustomerDto> listAllCustomers();
+
     record CustomerDto(
             Long id,
             String email,
             String firstName,
             String lastName,
-            Boolean active
+            Boolean active,
+            Instant createdAt
     ) {}
 }

@@ -174,3 +174,7 @@ Les douze conteneurs permanents étaient sains après ce redémarrage. La mesure
 de la pile complète avant le test de panne SMTP était d'environ 2,66 Gio sur
 les 3,825 Gio disponibles dans Docker Desktop. Maven `verify` et les suites
 MySQL séparées couvrent ensemble les 77 tests distincts.
+
+## Branche de finalisation
+
+Pour le démarrage avec le manifeste Compose complet, consulter [FINAL_REPORT.md](FINAL_REPORT.md).

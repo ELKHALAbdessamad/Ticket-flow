@@ -1,0 +1,381 @@
+$prune: #93216b;
+$magenta: #ffa3dc;
+$light-gray: #f5f5f5;
+$border-color: #e0e0e0;
+$text-primary: #333;
+$text-secondary: #666;
+$success: #4caf50;
+$warning: #ff9800;
+$danger: #f44336;
+
+.statistics-container {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.statistics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: $prune;
+    margin: 0;
+  }
+
+  .subtitle {
+    color: $text-secondary;
+    font-size: 0.95rem;
+    margin: 0 auto 0 0;
+    padding: 0 1rem;
+  }
+
+  .refresh-btn {
+    padding: 0.6rem 1.2rem;
+    background: $magenta;
+    color: white;
+    border: none;
+    border-radius: 0.4rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: darken($magenta, 10%);
+      transform: translateY(-2px);
+      box-shadow: 0 2px 6px rgba($magenta, 0.3);
+    }
+  }
+}
+
+.loading-state,
+.error-state {
+  text-align: center;
+  padding: 2rem;
+  background: $light-gray;
+  border-radius: 0.5rem;
+  color: $text-secondary;
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+}
+
+.error-state {
+  background: rgba($danger, 0.05);
+  color: $danger;
+}
+
+/* KPI Cards Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+
+  .kpi-card {
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    background: white;
+    border-left: 5px solid;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    transition: all 0.2s;
+
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    &.color-prune {
+      border-left-color: $prune;
+
+      .kpi-header h3 {
+        color: $prune;
+      }
+
+      .kpi-value .value {
+        color: $prune;
+      }
+    }
+
+    &.color-magenta {
+      border-left-color: $magenta;
+
+      .kpi-header h3 {
+        color: $magenta;
+      }
+
+      .kpi-value .value {
+        color: $magenta;
+      }
+    }
+
+    &.color-success {
+      border-left-color: $success;
+
+      .kpi-header h3 {
+        color: $success;
+      }
+
+      .kpi-value .value {
+        color: $success;
+      }
+    }
+
+    &.color-warning {
+      border-left-color: $warning;
+
+      .kpi-header h3 {
+        color: $warning;
+      }
+
+      .kpi-value .value {
+        color: $warning;
+      }
+    }
+
+    .kpi-header {
+      margin-bottom: 1rem;
+
+      h3 {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+    }
+
+    .kpi-value {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+
+      .value {
+        font-size: 2rem;
+        font-weight: 700;
+      }
+
+      .unit {
+        font-size: 0.85rem;
+        color: $text-secondary;
+        font-weight: 500;
+      }
+    }
+  }
+}
+
+/* Chart Section */
+.chart-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 0.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+
+  h2 {
+    font-size: 1.3rem;
+    color: $prune;
+    margin: 0 0 1.5rem 0;
+    font-weight: 600;
+  }
+
+  .chart-container {
+    width: 100%;
+
+    .chart-bar-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+
+      .chart-bar-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+
+        .bar-label {
+          min-width: 150px;
+          font-weight: 500;
+          color: $text-primary;
+          font-size: 0.95rem;
+        }
+
+        .bar-track {
+          flex: 1;
+          height: 30px;
+          background: $light-gray;
+          border-radius: 0.3rem;
+          overflow: hidden;
+
+          .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+            font-size: 0.85rem;
+          }
+        }
+
+        .bar-value {
+          min-width: 50px;
+          text-align: right;
+          font-weight: 600;
+          color: $text-primary;
+        }
+      }
+    }
+  }
+}
+
+/* Summary Section */
+.summary-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+
+  .summary-card {
+    padding: 1.5rem;
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0 0 1rem 0;
+      color: $prune;
+    }
+
+    &.summary-revenue {
+      border-top: 4px solid $magenta;
+
+      .summary-value {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+
+        span:first-child {
+          font-size: 2.5rem;
+          font-weight: 700;
+          color: $magenta;
+        }
+
+        .currency {
+          font-size: 1rem;
+          color: $text-secondary;
+          font-weight: 600;
+        }
+      }
+    }
+
+    &.summary-performance {
+      border-top: 4px solid $prune;
+
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+
+        li {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0.5rem 0;
+          border-bottom: 1px solid $light-gray;
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          .label {
+            color: $text-secondary;
+            font-weight: 500;
+          }
+
+          .value {
+            font-weight: 700;
+            color: $prune;
+            font-size: 1.1rem;
+          }
+        }
+      }
+    }
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .statistics-container {
+    padding: 1rem;
+  }
+
+  .statistics-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+
+    h1 {
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      display: none;
+    }
+
+    .refresh-btn {
+      width: 100%;
+    }
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .chart-section {
+    padding: 1rem;
+
+    .chart-bar-container {
+      .chart-bar-wrapper {
+        flex-direction: column;
+        align-items: flex-start;
+
+        .bar-label {
+          min-width: unset;
+          width: 100%;
+        }
+
+        .bar-track {
+          width: 100%;
+          height: 25px;
+        }
+
+        .bar-value {
+          min-width: unset;
+          text-align: left;
+        }
+      }
+    }
+  }
+
+  .summary-section {
+    grid-template-columns: 1fr;
+
+    .summary-card {
+      &.summary-revenue .summary-value span:first-child {
+        font-size: 1.8rem;
+      }
+    }
+  }
+}

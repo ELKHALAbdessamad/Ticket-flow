@@ -116,6 +116,11 @@
     background: #f5f5f5;
     color: #616161;
   }
+
+  &.status-cancelled {
+    background: #ffebee;
+    color: #c62828;
+  }
 }
 
 .event-title {
@@ -138,10 +143,12 @@
   margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid #e6d5e3;
+  flex-wrap: wrap;
 }
 
 .btn-secondary {
   flex: 1;
+  min-width: 100px;
   padding: 0.5rem 1rem;
   background: white;
   border: 1.5px solid #93216b;
@@ -149,28 +156,66 @@
   text-decoration: none;
   border-radius: 0.5rem;
   font-weight: 600;
-  text-align: center;
-  transition: all 0.2s;
+  font-size: 0.85rem;
+  transition: background 0.2s;
 
   &:hover {
-    background: #93216b;
-    color: white;
+    background: #f9e8f5;
   }
 }
 
 .btn-link {
   flex: 1;
+  min-width: 100px;
   padding: 0.5rem 1rem;
-  background: #f9f2f8;
-  border: none;
+  background: transparent;
   color: #93216b;
   text-decoration: none;
+  border: none;
   border-radius: 0.5rem;
   font-weight: 600;
-  text-align: center;
-  transition: all 0.2s;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s;
 
   &:hover {
-    background: #e6d5e3;
+    background: #f9e8f5;
+  }
+}
+
+.btn-success, .btn-warning, .btn-danger {
+  flex: 1;
+  min-width: 100px;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: white;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-success {
+  background: #4caf50;
+
+  &:hover {
+    background: #388e3c;
+  }
+}
+
+.btn-warning {
+  background: #ff9800;
+
+  &:hover {
+    background: #f57c00;
+  }
+}
+
+.btn-danger {
+  background: #f44336;
+
+  &:hover {
+    background: #d32f2f;
   }
 }

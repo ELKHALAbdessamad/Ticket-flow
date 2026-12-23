@@ -1,6 +1,6 @@
 package com.ticketflow.eventservice.controllers;
 
-import com.ticketflow.eventservice.clients.CustomerServiceClient;
+import com.ticketflow.eventservice.service.OrganizerIdentity;
 import com.ticketflow.eventservice.dto.request.EventRequest;
 import com.ticketflow.eventservice.dto.response.EventResponse;
 import com.ticketflow.eventservice.dto.response.PageResponse;
@@ -15,6 +15,7 @@ import java.time.Instant;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,11 +35,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class EventController {
 
     private final EventService eventService;
-    private final CustomerServiceClient customerClient;
+    private final OrganizerIdentity organizerIdentity;
 
-    public EventController(EventService eventService, CustomerServiceClient customerClient) {
+    public EventController(EventService eventService, OrganizerIdentity organizerIdentity) {
         this.eventService = eventService;
-        this.customerClient = customerClient;
+        this.organizerIdentity = organizerIdentity;
     }
 
     @GetMapping("/events")
@@ -85,8 +86,22 @@ public class EventController {
     }
 
     @GetMapping("/management/events/{id}")
-    public EventResponse getForManagement(@PathVariable Long id) {
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public EventResponse getForManagement(@PathVariable Long id, Principal principal) {
+        var authentication = (org.springframework.security.core.Authentication) principal;
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(role -> "ROLE_ADMIN".equals(role.getAuthority()));
+        if (!admin) {
+            return EventResponse.from(eventService.getOwnedEvent(id, organizerIdentity.requireId(principal)));
+        }
         return EventResponse.from(eventService.getForManagement(id));
+    }
+
+    @GetMapping("/management/events/{id}/ownership")
+    @PreAuthorize("hasRole('ORGANIZER')")
+    public ResponseEntity<Void> confirmOwnership(@PathVariable Long id, Principal principal) {
+        eventService.getOwnedEvent(id, organizerIdentity.requireId(principal));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/internal/events/{id}")
@@ -96,7 +111,7 @@ public class EventController {
 
     @PostMapping("/events")
     public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request, Principal principal) {
-        Long organizerId = extractOrganizerId(principal);
+        Long organizerId = organizerIdentity.requireId(principal);
         EventResponse created = EventResponse.from(eventService.create(request, organizerId));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(created.id()).toUri();
@@ -108,68 +123,53 @@ public class EventController {
             Principal principal,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Long organizerId = extractOrganizerId(principal);
+        Long organizerId = organizerIdentity.requireId(principal);
         var result = eventService.getOrganizerEvents(organizerId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         return PageResponse.from(result.map(EventResponse::from));
     }
 
-    private Long extractOrganizerId(Principal principal) {
-        if (principal == null || principal.getName() == null) {
-            throw new IllegalStateException("Authentication required");
-        }
-        // Resolve email from JWT to customerId via Customer Service
-        // customerId is used as organizerId (1 Customer = 1 Organizer)
-        String email = principal.getName();
-        var customer = customerClient.getByEmail(email);
-        return customer.id();
-    }
-
     @PutMapping("/events/{id}")
     public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request, Principal principal) {
-        // For ORGANIZER: verify ownership
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.update(id, request, organizerId));
-        }
-        // For ADMIN or internal: allow without ownership check
-        return EventResponse.from(eventService.update(id, request));
+        // Always require authentication (no null Principal bypass)
+        Long organizerId = organizerIdentity.requireId(principal);
+        return EventResponse.from(eventService.update(id, request, organizerId));
     }
 
     @DeleteMapping("/events/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            eventService.delete(id, organizerId);
-        } else {
-            eventService.delete(id);
-        }
+        // Always require authentication
+        Long organizerId = organizerIdentity.requireId(principal);
+        eventService.delete(id, organizerId);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/events/{id}/publish")
     public EventResponse publish(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.publish(id, organizerId));
-        }
-        return EventResponse.from(eventService.publish(id));
+        // Always require authentication
+        Long organizerId = organizerIdentity.requireId(principal);
+        return EventResponse.from(eventService.publish(id, organizerId));
     }
 
     @PatchMapping("/events/{id}/close")
     public EventResponse close(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.close(id, organizerId));
-        }
-        return EventResponse.from(eventService.close(id));
+        // Always require authentication
+        Long organizerId = organizerIdentity.requireId(principal);
+        return EventResponse.from(eventService.close(id, organizerId));
     }
 
     @PatchMapping("/events/{id}/cancel")
     public EventResponse cancel(@PathVariable Long id, Principal principal) {
-        if (principal != null) {
-            Long organizerId = extractOrganizerId(principal);
-            return EventResponse.from(eventService.cancel(id, organizerId));
-        }
-        return EventResponse.from(eventService.cancel(id));
+        // Always require authentication
+        Long organizerId = organizerIdentity.requireId(principal);
+        return EventResponse.from(eventService.cancel(id, organizerId));
+    }
+
+    @GetMapping("/admin/events")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PageResponse<EventResponse> getAllEventsAdmin(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        var result = eventService.getAllEvents(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+        return PageResponse.from(result.map(EventResponse::from));
     }
 }

@@ -1,0 +1,243 @@
+$prune: #93216b;
+$magenta: #ffa3dc;
+$light-gray: #f5f5f5;
+$border-color: #e0e0e0;
+$text-primary: #333;
+$text-secondary: #666;
+
+.admin-audit {
+  padding: 2rem;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+
+  h1 {
+    font-size: 1.8rem;
+    color: $prune;
+    margin: 0;
+  }
+}
+
+.loading-state {
+  text-align: center;
+  padding: 2rem;
+  background: white;
+  border-radius: 0.5rem;
+  color: $text-secondary;
+}
+
+.filters-section {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  background: white;
+  padding: 1rem;
+  border-radius: 0.5rem;
+
+  .search-input,
+  .filter-select {
+    padding: 0.75rem;
+    border: 1px solid $border-color;
+    border-radius: 0.3rem;
+    font-size: 0.95rem;
+
+    &:focus {
+      outline: none;
+      border-color: $magenta;
+      box-shadow: 0 0 0 2px rgba($magenta, 0.1);
+    }
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .filter-select {
+    min-width: 150px;
+  }
+}
+
+.table-wrapper {
+  background: white;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+
+  .audit-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead {
+      background: $prune;
+      color: white;
+
+      th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+    }
+
+    tbody {
+      tr {
+        border-bottom: 1px solid $border-color;
+        transition: background 0.2s;
+
+        &:hover {
+          background: rgba($magenta, 0.05);
+        }
+
+        td {
+          padding: 1rem;
+          font-size: 0.9rem;
+
+          &.timestamp {
+            color: $text-secondary;
+            font-size: 0.85rem;
+          }
+
+          &.action,
+          &.status {
+            .badge {
+              display: inline-block;
+              padding: 0.3rem 0.8rem;
+              border-radius: 20px;
+              font-size: 0.75rem;
+              font-weight: 600;
+              text-transform: uppercase;
+            }
+          }
+
+          &.action {
+            .badge {
+              &.action-create {
+                background: rgba(76, 175, 80, 0.15);
+                color: #2e7d32;
+              }
+
+              &.action-update {
+                background: rgba(255, 152, 0, 0.15);
+                color: #e65100;
+              }
+
+              &.action-delete {
+                background: rgba(244, 67, 54, 0.15);
+                color: #c62828;
+              }
+
+              &.action-activate {
+                background: rgba(76, 175, 80, 0.15);
+                color: #2e7d32;
+              }
+
+              &.action-deactivate {
+                background: rgba(244, 67, 54, 0.15);
+                color: #c62828;
+              }
+            }
+          }
+
+          &.status {
+            .badge {
+              &.status-success {
+                background: rgba(76, 175, 80, 0.15);
+                color: #2e7d32;
+              }
+
+              &.status-failure {
+                background: rgba(244, 67, 54, 0.15);
+                color: #c62828;
+              }
+            }
+          }
+
+          &.name {
+            font-weight: 500;
+            color: $prune;
+          }
+
+          &.actor {
+            color: $text-secondary;
+            font-size: 0.85rem;
+          }
+        }
+      }
+    }
+  }
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-top: 1px solid $border-color;
+  background: $light-gray;
+
+  .page-btn {
+    padding: 0.5rem 1rem;
+    background: white;
+    color: $text-primary;
+    border: 1px solid $border-color;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover:not(:disabled) {
+      background: $magenta;
+      color: white;
+      border-color: $magenta;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .page-info {
+    color: $text-secondary;
+    font-size: 0.9rem;
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  background: white;
+  border-radius: 0.5rem;
+  color: $text-secondary;
+}
+
+@media (max-width: 768px) {
+  .admin-audit {
+    padding: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.3rem;
+  }
+
+  .filters-section {
+    flex-direction: column;
+
+    .search-input,
+    .filter-select {
+      width: 100%;
+    }
+  }
+
+  .table-wrapper .audit-table {
+    font-size: 0.8rem;
+
+    thead th,
+    tbody td {
+      padding: 0.5rem;
+    }
+  }
+}

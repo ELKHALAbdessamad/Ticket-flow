@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: admin-service
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:admin_db}?useSSL=false&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/ticketflow}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+server:
+  port: ${ADMIN_SERVICE_PORT:8092}
+
+event:
+  service:
+    url: ${EVENT_SERVICE_URL:http://event-service:8080}
+
+booking:
+  service:
+    url: ${BOOKING_SERVICE_URL:http://booking-service:8080}
+
+mcp:
+  server:
+    url: ${MCP_SERVER_URL:http://mcp-server:8090}
+
+ai:
+  assistant:
+    url: ${AI_ASSISTANT_URL:http://ai-assistant-service:8091}
+
+logging:
+  level:
+    com.ticketflow: DEBUG
+    org.springframework.security: DEBUG

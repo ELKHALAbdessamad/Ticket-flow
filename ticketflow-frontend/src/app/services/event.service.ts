@@ -58,6 +58,116 @@ export class EventService {
     return this.http.get<PageResponse<Event>>(`${this.apiUrl}/events/organizer/me`, { params });
   }
 
+  // Ticket Tier operations
+  createTicketTier(eventId: number, payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/events/${eventId}/ticket-tiers`, payload);
+  }
+
+  updateTicketTier(tierId: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/ticket-tiers/${tierId}`, payload);
+  }
+
+  deleteTicketTier(tierId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/ticket-tiers/${tierId}`);
+  }
+
+  getTicketTiers(eventId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/events/${eventId}/ticket-tiers`);
+  }
+
+  // Admin: Get all events (public endpoint, returns published events)
+  getAllEvents(page = 0, size = 100): Observable<PageResponse<Event>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<PageResponse<Event>>(`${this.apiUrl}/events`, { params });
+  }
+
+  // Admin CRUD for categories
+  createCategory(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/categories`, payload);
+  }
+
+  updateCategory(id: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/categories/${id}`, payload);
+  }
+
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/categories/${id}`);
+  }
+
+  // Admin CRUD for venues
+  createVenue(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/venues`, payload);
+  }
+
+  updateVenue(id: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/venues/${id}`, payload);
+  }
+
+  deleteVenue(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/venues/${id}`);
+  }
+
+  // Admin: Get all events (including drafts/closed)
+  getAdminAllEvents(page = 0, size = 100): Observable<PageResponse<Event>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<PageResponse<Event>>(`${this.apiUrl}/admin/events`, { params });
+  }
+
+  /**
+   * Récupérer tous les événements ADMIN en parcourant toutes les pages
+   * Max 100 par page, fetch itérativement jusqu'au bout
+   */
+  getAllAdminEventsForDashboard(): Observable<Event[]> {
+    return new Observable(subscriber => {
+      let allEvents: Event[] = [];
+      let currentPage = 0;
+      const pageSize = 100;
+      let hasMore = true;
+
+      const fetchPage = () => {
+        this.getAdminAllEvents(currentPage, pageSize).subscribe({
+          next: (page) => {
+            const events = page.content || [];
+            allEvents = [...allEvents, ...events];
+            
+            // Vérifier s'il y a d'autres pages
+            if (currentPage + 1 < page.totalPages) {
+              currentPage++;
+              fetchPage();
+            } else {
+              subscriber.next(allEvents);
+              subscriber.complete();
+            }
+          },
+          error: (err) => subscriber.error(err)
+        });
+      };
+
+      fetchPage();
+    });
+  }
+
+  // Event state transition methods
+  publishEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/publish`, {});
+  }
+
+  closeEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/close`, {});
+  }
+
+  cancelEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/cancel`, {});
+  }
+
+  archiveEvent(eventId: number): Observable<Event> {
+    return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/archive`, {});
+  }
+
   private toInstant(date: string, endOfDay = false): string {
     const time = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
     return new Date(`${date}${time}`).toISOString();

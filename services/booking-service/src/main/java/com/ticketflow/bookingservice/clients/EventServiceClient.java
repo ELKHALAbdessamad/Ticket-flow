@@ -9,6 +9,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(name = "event-service", url = "${ticketflow.clients.event-service.url:}")
 public interface EventServiceClient {
 
+    @GetMapping("/api/v1/management/events/{eventId}/ownership")
+    void getManagedEvent(@PathVariable("eventId") Long eventId,
+                         @org.springframework.web.bind.annotation.RequestHeader("Authorization") String authorization);
+
     @GetMapping("/api/v1/internal/events/{eventId}")
     EventServiceEventResponse getEvent(@PathVariable("eventId") Long eventId);
 
