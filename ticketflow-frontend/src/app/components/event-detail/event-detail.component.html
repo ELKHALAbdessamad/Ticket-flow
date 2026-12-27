@@ -97,7 +97,7 @@
           </div>
           <p class="summary-note">La disponibilité et le prix final sont confirmés lors de la réservation.</p>
         </aside>
-        <a class="btn btn-back" [routerLink]="['/events', event.id, 'checkout']">Disponibilité de la réservation <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-back" [routerLink]="['/events', event.id, 'checkout']" [queryParams]="selectedTier ? { tier: selectedTier.id, quantity: quantity } : null">Disponibilité de la réservation <span aria-hidden="true">↗</span></a>
       </section>
 
       <section class="no-tickets-section surface" *ngIf="event.ticketTiers.length === 0">

@@ -11,6 +11,9 @@ spring:
     gateway:
       server:
         webflux:
+          default-filters:
+            # Browser origins are checked by Gateway security before internal routing.
+            - RemoveRequestHeader=Origin
           routes:
             - id: customers
               uri: lb://customer-service
@@ -23,7 +26,7 @@ spring:
             - id: events
               uri: lb://event-service
               predicates:
-                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/management/events/**,/api/v1/admin/events,/api/v1/admin/users,/api/v1/admin/users/**
+                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/ticket-type-templates/**,/api/v1/management/events/**,/api/v1/admin/events,/api/v1/admin/users,/api/v1/admin/users/**
             - id: payments
               uri: lb://payment-service
               predicates:

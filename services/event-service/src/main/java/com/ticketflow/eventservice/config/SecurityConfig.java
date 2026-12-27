@@ -91,6 +91,8 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/categories/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/venues").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/venues/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/ticket-type-templates").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/ticket-type-templates/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/organizer/me").hasRole("ORGANIZER")
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/ticket-tiers/{id}").permitAll()
@@ -108,7 +110,10 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/venues/**").hasRole("ADMIN")
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/venues/**").hasRole("ADMIN")
                 
-                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/admin/events").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/ticket-type-templates").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/v1/ticket-type-templates/**").hasRole("ADMIN")
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/ticket-type-templates/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/admin/**", "/api/v1/test/**").hasRole("ADMIN")
                 
                 // Organizer endpoints
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/events").hasRole("ORGANIZER")

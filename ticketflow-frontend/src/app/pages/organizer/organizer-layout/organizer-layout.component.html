@@ -1,43 +1,45 @@
 <div class="organizer-layout">
-  <aside class="sidebar" [class.open]="sidebarOpen">
+  <aside class="organizer-sidebar">
     <div class="sidebar-header">
-      <h2>Organisateur</h2>
-      <button class="close-btn" (click)="toggleSidebar()" aria-label="Fermer menu">×</button>
+      <h2>TicketFlow Organizer</h2>
     </div>
-    
+
     <nav class="sidebar-nav">
-      <a routerLink="/organisateur" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-item">
+      <a routerLink="/organizer/dashboard" routerLinkActive="active" class="nav-item">
         <span class="icon">📊</span>
         <span>Tableau de bord</span>
       </a>
-      <a routerLink="/organisateur/evenements" routerLinkActive="active" class="nav-item">
-        <span class="icon">🎫</span>
+      <a routerLink="/organizer/my-events" routerLinkActive="active" class="nav-item">
+        <span class="icon">📅</span>
         <span>Mes événements</span>
       </a>
-      <a routerLink="/organisateur/evenements/nouveau" routerLinkActive="active" class="nav-item">
+      <a routerLink="/organizer/event-form" routerLinkActive="active" class="nav-item">
         <span class="icon">➕</span>
-        <span>Créer un événement</span>
+        <span>Créer événement</span>
       </a>
-      <hr>
-      <a routerLink="/" class="nav-item secondary">
-        <span class="icon">←</span>
-        <span>Retour au site</span>
+      <a routerLink="/organizer/reservations" routerLinkActive="active" class="nav-item">
+        <span class="icon">🎫</span>
+        <span>Réservations</span>
+      </a>
+      <a routerLink="/organizer/statistics" routerLinkActive="active" class="nav-item">
+        <span class="icon">📈</span>
+        <span>Statistiques</span>
+      </a>
+      <a routerLink="/organizer/profile" routerLinkActive="active" class="nav-item">
+        <span class="icon">👤</span>
+        <span>Profil</span>
       </a>
     </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <span class="username">{{ userDisplayName }}</span>
+      </div>
+      <button (click)="logout()" class="btn-logout">Se déconnecter</button>
+    </div>
   </aside>
 
-  <div class="content-wrapper">
-    <header class="organizer-header">
-      <button class="menu-toggle" (click)="toggleSidebar()" aria-label="Ouvrir menu">
-        ☰
-      </button>
-      <div class="user-info">
-        <span>{{ auth.firstName || 'Organisateur' }}</span>
-      </div>
-    </header>
-    
-    <main class="organizer-content">
-      <router-outlet></router-outlet>
-    </main>
-  </div>
+  <main class="organizer-content">
+    <router-outlet></router-outlet>
+  </main>
 </div>

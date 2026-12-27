@@ -107,7 +107,16 @@ public class BookingController {
     @GetMapping("/customer/me/reference/{reference}")
     public BookingResponse getMyBooking(@AuthenticationPrincipal Jwt principal, @PathVariable String reference) {
         Long owner = customerId(principal);
-        BookingResponse booking = BookingResponse.from(bookingService.getByReference(reference));
+        return requireOwnedBooking(owner, BookingResponse.from(bookingService.getByReference(reference)));
+    }
+
+    @GetMapping("/customer/me/{id}")
+    public BookingResponse getMyBookingById(@AuthenticationPrincipal Jwt principal, @PathVariable @Positive Long id) {
+        Long owner = customerId(principal);
+        return requireOwnedBooking(owner, BookingResponse.from(bookingService.get(id)));
+    }
+
+    private BookingResponse requireOwnedBooking(Long owner, BookingResponse booking) {
         if (!owner.equals(booking.customerId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }

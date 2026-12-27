@@ -48,9 +48,13 @@ public class EventService {
         Venue venue = getVenue(request.venueId());
         Category category = getCategory(request.categoryId());
         validateCapacity(request.capacity(), venue);
-        return eventRepo.save(new Event(request.title().trim(), request.description().trim(),
+        Event event = new Event(request.title().trim(), request.description().trim(),
                 request.startDateTime(), request.endDateTime(), request.imageUrl(),
-                venue, category, request.capacity(), organizerId));
+                venue, category, request.capacity(), organizerId);
+        if (request.ticketTiers() != null) {
+            applyTicketTiers(event, request.ticketTiers());
+        }
+        return eventRepo.save(event);
     }
 
     @Transactional(readOnly = true)
@@ -145,11 +149,14 @@ public class EventService {
         Category category = getCategory(request.categoryId());
         validateCapacity(request.capacity(), venue);
         long offeredQuantity = event.getTicketTiers().stream().mapToLong(TicketTier::getQuantity).sum();
-        if (offeredQuantity > request.capacity()) {
+        if (request.ticketTiers() == null && offeredQuantity > request.capacity()) {
             throw new BusinessException("Event capacity cannot be lower than the ticket quantities offered");
         }
         event.update(request.title().trim(), request.description().trim(), request.startDateTime(),
                 request.endDateTime(), request.imageUrl(), venue, category, request.capacity());
+        if (request.ticketTiers() != null) {
+            applyTicketTiers(event, request.ticketTiers());
+        }
         return event;
     }
 
@@ -207,6 +214,31 @@ public class EventService {
         verifyOwnership(event, organizerId);
         return cancel(id);
     }
+
+    private void applyTicketTiers(Event event, List<EventRequest.TierChange> changes) {
+        if (changes.stream().mapToLong(change -> change.details().quantity()).sum() > event.getCapacity()) {
+            throw new BusinessException("Ticket quantities cannot exceed the event capacity");
+        }
+        Map<Long, TicketTier> existing = event.getTicketTiers().stream()
+                .collect(Collectors.toMap(TicketTier::getId, Function.identity()));
+        for (EventRequest.TierChange change : changes) {
+            var details = change.details();
+            TicketTierService.validateRequest(details, event);
+            if (change.id() == null) {
+                event.addTicketTier(new TicketTier(details.name().trim(), details.description(), details.price(),
+                        details.quantity(), details.salesStartDate(), details.salesEndDate()));
+                continue;
+            }
+            TicketTier tier = existing.remove(change.id());
+            if (tier == null) {
+                throw new BusinessException("Invalid or duplicate ticket tier ID for this event");
+            }
+            tier.update(details.name().trim(), details.description(), details.price(), details.quantity(),
+                    details.salesStartDate(), details.salesEndDate());
+        }
+        existing.values().forEach(event::removeTicketTier);
+    }
+
 
     private void validateForPublication(Event event) {
         validateDates(event.getStartDateTime(), event.getEndDateTime());

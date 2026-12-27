@@ -39,11 +39,11 @@
       <p class="event-venue">{{ event.venue.name }}</p>
       
       <div class="event-actions">
-        <a [routerLink]="['/organisateur/evenements', event.id, 'modifier']" class="btn-secondary">
+        <a *ngIf="event.status === 'DRAFT'" [routerLink]="['/organizer/event-form', event.id]" class="btn-secondary">
           ✏️ Modifier
         </a>
-        <a [routerLink]="['/events', event.id]" class="btn-link">
-          👁️ Voir
+        <a [routerLink]="['/organizer/event-detail', event.id]" class="btn-link">
+          👁️ Voir le détail
         </a>
         <button 
           *ngIf="canPublish(event)" 
@@ -63,6 +63,7 @@
           class="btn-danger">
           ✖️ Annuler
         </button>
+        <button type="button" *ngIf="event.status === 'DRAFT'" class="btn-danger" (click)="deleteDraft(event)">Supprimer le brouillon</button>
       </div>
     </div>
   </div>

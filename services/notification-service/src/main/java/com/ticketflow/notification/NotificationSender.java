@@ -2,6 +2,8 @@ package com.ticketflow.notification;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Optional;
+import org.springframework.web.client.HttpClientErrorException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,7 +86,7 @@ class NotificationSender {
             scheduleReminder(job.bookingId(), booking.lines().getFirst().eventId());
         }
         if ("EventReminder".equals(job.kind()) && (!"CONFIRMED".equals(booking.status())
-                || !eventStart(booking.lines().getFirst().eventId()).isAfter(Instant.now()))) {
+                || eventStart(booking.lines().getFirst().eventId()).filter(start -> start.isAfter(Instant.now())).isEmpty())) {
             updateStatus(id, "SKIPPED");
             return;
         }
@@ -129,18 +131,21 @@ class NotificationSender {
     }
 
     private void scheduleReminder(long bookingId, long eventId) {
-        Instant start = eventStart(eventId);
-        if (start.isAfter(Instant.now())) {
+        eventStart(eventId).filter(start -> start.isAfter(Instant.now())).ifPresent(start -> {
             jdbc.update("""
                     INSERT INTO notification_jobs (booking_id, kind, next_attempt_at)
                     VALUES (?, 'EventReminder', ?) ON DUPLICATE KEY UPDATE id = id
                     """, bookingId, Timestamp.from(start.minusSeconds(86_400)));
-        }
+        });
     }
 
-    private Instant eventStart(long eventId) {
-        return events.get().uri("/api/v1/internal/events/{id}", eventId)
-                .retrieve().body(Event.class).startDateTime();
+    private Optional<Instant> eventStart(long eventId) {
+        try {
+            var event = events.get().uri("/api/v1/events/{id}", eventId).retrieve().body(Event.class);
+            return Optional.ofNullable(event).map(Event::startDateTime);
+        } catch (HttpClientErrorException.NotFound unavailable) {
+            return Optional.empty();
+        }
     }
 
     private void updateStatus(long id, String status) {

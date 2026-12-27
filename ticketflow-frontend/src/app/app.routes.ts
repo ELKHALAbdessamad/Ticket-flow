@@ -29,16 +29,20 @@ export const routes: Routes = [
   { path: 'reservations', title: 'Mes réservations | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/bookings/bookings.component').then(m => m.BookingsComponent) },
   { path: 'billets', title: 'Mes billets | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/tickets/tickets.component').then(m => m.TicketsComponent) },
   { 
-    path: 'organisateur', 
+    path: 'organizer',
     canActivate: [authGuard],
+    data: { roles: ['ORGANIZER'] },
     loadComponent: () => import('./pages/organizer/organizer-layout/organizer-layout.component').then(m => m.OrganizerLayoutComponent),
     children: [
-      { path: '', loadComponent: () => import('./pages/organizer/dashboard/organizer-dashboard.component').then(m => m.OrganizerDashboardComponent) },
-      { path: 'evenements', loadComponent: () => import('./pages/organizer/event-list/event-list.component').then(m => m.EventListComponent) },
-      { path: 'evenements/nouveau', title: 'Créer un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
-      { path: 'evenements/:id/modifier', title: 'Modifier un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
+      { path: '', loadComponent: () => import('./pages/organizer/organizer-dashboard/organizer-dashboard.component').then(m => m.OrganizerDashboardComponent) },
+      { path: 'dashboard', loadComponent: () => import('./pages/organizer/organizer-dashboard/organizer-dashboard.component').then(m => m.OrganizerDashboardComponent) },
+      { path: 'my-events', loadComponent: () => import('./pages/organizer/event-list/event-list.component').then(m => m.EventListComponent) },
+      { path: 'event-form', title: 'Créer un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
+      { path: 'event-form/:id', title: 'Modifier un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
+      { path: 'event-detail/:id', title: 'Détails | TicketFlow', loadComponent: () => import('./pages/organizer/event-detail/event-detail.component').then(m => m.EventDetailComponent) },
       { path: 'reservations', title: 'Réservations | TicketFlow', loadComponent: () => import('./pages/organizer/reservations/reservations.component').then(m => m.ReservationsComponent) },
-      { path: 'statistiques', title: 'Statistiques | TicketFlow', loadComponent: () => import('./pages/organizer/statistics/statistics.component').then(m => m.StatisticsComponent) },
+      { path: 'statistics', title: 'Statistiques | TicketFlow', loadComponent: () => import('./pages/organizer/statistics/statistics.component').then(m => m.StatisticsComponent) },
+      { path: 'profile', title: 'Profil | TicketFlow', loadComponent: () => import('./pages/organizer/profile/profile.component').then(m => m.ProfileComponent) },
     ]
   },
   { ...accessRoute('checkout', checkout), canActivate: [authGuard] },
@@ -47,11 +51,12 @@ export const routes: Routes = [
     description: 'Consultez les billets associés à vos réservations.',
     notice: 'Consultez les billets associés à vos réservations.'
   }), canActivate: [authGuard] },
-  { ...accessRoute('organisateur', {
-    title: 'Espace organisateur',
-    description: 'Retrouvez vos événements et leur billetterie.',
-    notice: 'Cet espace nécessite un accès organisateur.'
-  }, ['ORGANIZER']), canActivate: [authGuard] },
+  { path: 'organisateur/evenements/nouveau', redirectTo: 'organizer/event-form', pathMatch: 'full' },
+  { path: 'organisateur/evenements/:id/modifier', redirectTo: 'organizer/event-form/:id', pathMatch: 'full' },
+  { path: 'organisateur/evenements', redirectTo: 'organizer/my-events', pathMatch: 'full' },
+  { path: 'organisateur/reservations', redirectTo: 'organizer/reservations', pathMatch: 'full' },
+  { path: 'organisateur/statistiques', redirectTo: 'organizer/statistics', pathMatch: 'full' },
+  { path: 'organisateur', redirectTo: 'organizer', pathMatch: 'full' },
   {
     path: 'administration',
     canActivate: [adminGuard],

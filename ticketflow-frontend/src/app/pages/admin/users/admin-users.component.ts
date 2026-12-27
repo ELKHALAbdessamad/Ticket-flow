@@ -55,7 +55,7 @@ export class AdminUsersComponent implements OnInit {
           this.users = [];
           this.totalUsers = 0;
           this.totalPages = 0;
-          this.error = this.httpError(error);
+          this.error = this.httpError(error, true);
           this.loading = false;
         }
       });
@@ -114,11 +114,11 @@ export class AdminUsersComponent implements OnInit {
     this.loadUsers();
   }
 
-  private httpError(error: HttpErrorResponse): string {
+  private httpError(error: HttpErrorResponse, listing = false): string {
     switch (error.status) {
       case 401: return 'Votre session a expiré. Reconnectez-vous.';
       case 403: return 'Cette opération est réservée aux administrateurs autorisés.';
-      case 404: return 'Ce compte est introuvable dans Keycloak.';
+      case 404: return listing ? 'Le service de liste Keycloak est introuvable.' : 'Ce compte est introuvable dans Keycloak.';
       case 409: return 'Ce rôle ne peut pas être modifié ici. Vérifiez sa configuration dans Keycloak.';
       case 503: return 'Keycloak est indisponible ou le compte de service ne dispose pas des permissions requises.';
       default: return 'L’opération a échoué. Réessayez.';

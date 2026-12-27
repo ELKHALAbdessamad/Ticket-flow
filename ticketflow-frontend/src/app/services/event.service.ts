@@ -35,6 +35,10 @@ export class EventService {
     return this.http.get<Event>(`${this.apiUrl}/events/${id}`);
   }
 
+  getManagedEvent(id: number): Observable<Event> {
+    return this.http.get<Event>(`${this.apiUrl}/management/events/${id}`);
+  }
+
   getCategories(): Observable<Category[]> {
     return this.http.get<Category[]>(`${this.apiUrl}/categories`);
   }
@@ -49,6 +53,10 @@ export class EventService {
 
   updateEvent(id: number, payload: any): Observable<Event> {
     return this.http.put<Event>(`${this.apiUrl}/events/${id}`, payload);
+  }
+
+  deleteEvent(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/events/${id}`);
   }
 
   getMyEvents(page = 0, size = 20): Observable<PageResponse<Event>> {
@@ -166,6 +174,23 @@ export class EventService {
 
   archiveEvent(eventId: number): Observable<Event> {
     return this.http.patch<Event>(`${this.apiUrl}/events/${eventId}/archive`, {});
+  }
+
+  // Ticket Type Templates (ADMIN reference data)
+  getTicketTypeTemplates(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/ticket-type-templates`);
+  }
+
+  createTicketTypeTemplate(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/ticket-type-templates`, payload);
+  }
+
+  updateTicketTypeTemplate(id: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/ticket-type-templates/${id}`, payload);
+  }
+
+  deleteTicketTypeTemplate(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/ticket-type-templates/${id}`);
   }
 
   private toInstant(date: string, endOfDay = false): string {

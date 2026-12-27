@@ -88,7 +88,7 @@
           </div>
 
           <div class="form-group">
-            <label for="categoryId">Catégorie <span class="required">*</span></label>
+            <label for="categoryId">Catégorie événementielle <span class="required">*</span></label>
             @if (loadingCategories) {
               <p class="helper-text">Chargement...</p>
             } @else {
@@ -138,28 +138,33 @@
       <!-- Ticket Tiers Section -->
       <div class="form-section">
         <div class="section-header">
-          <h2>Catégories de billets <span class="required">*</span></h2>
-          <button type="button" class="btn-add" (click)="addTicketTier()">+ Ajouter une catégorie</button>
+          <datalist id="ticket-type-suggestions">
+            <option value="Normal"></option>
+            <option value="VIP"></option>
+            <option value="VVIP"></option>
+            @for (template of ticketTypeTemplates; track template.id) {
+              <option [value]="template.name"></option>
+            }
+          </datalist>
+          <h2>Types de billets <span class="required">*</span></h2>
+          <button type="button" class="btn-add" (click)="addTicketTier()">+ Ajouter un type de billet</button>
         </div>
 
         <div formArrayName="ticketTiers" class="ticket-tiers-list">
           <div *ngFor="let tier of ticketTiers.controls; let i = index" [formGroupName]="i" class="ticket-tier-card">
               <div class="card-header">
-                <h3>Catégorie {{ i + 1 }}</h3>
+                <h3>Type de billet {{ i + 1 }}</h3>
                 <button *ngIf="ticketTiers.length > 1" type="button" class="btn-remove" (click)="removeTicketTier(i)">✕</button>
               </div>
 
               <div class="form-group">
-                <label for="tier-name-{{ i }}">Nom <span class="required">*</span></label>
-                <input 
-                  [id]="'tier-name-' + i" 
-                  type="text" 
-                  [formControl]="getFormControl(i, 'name')"
-                  placeholder="ex: Standard, VIP, Premium"
-                  [class.invalid]="getFormControl(i, 'name')?.invalid && getFormControl(i, 'name')?.touched"
-                />
-                <span *ngIf="getFormControl(i, 'name')?.invalid && getFormControl(i, 'name')?.touched" class="error-text">Le nom est requis (max 50 caractères)</span>
+                <label [for]="'tier-name-' + i">Type de billet <span class="required">*</span></label>
+                <input type="text" [id]="'tier-name-' + i" list="ticket-type-suggestions" maxlength="150"
+                  formControlName="name" placeholder="Normal, VIP, VVIP…" />
+                <span *ngIf="getFormControl(i, 'name')?.invalid && getFormControl(i, 'name')?.touched"
+                  class="error-text">Le type est requis</span>
               </div>
+
 
               <div class="form-group">
                 <label for="tier-description-{{ i }}">Description</label>
@@ -222,7 +227,7 @@
               </div>
             </div>
 
-          <p *ngIf="ticketTiers.length === 0" class="empty-message">Aucune catégorie de billet. Cliquez sur "Ajouter une catégorie" pour commencer.</p>
+          <p *ngIf="ticketTiers.length === 0" class="empty-message">Aucun type de billet. Cliquez sur "Ajouter un type de billet" pour commencer.</p>
         </div>
 
         <div *ngIf="ticketTiers.length > 0 && !validateCapacity()" class="warning-message">

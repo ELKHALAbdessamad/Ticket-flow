@@ -2,9 +2,10 @@ export interface Ticket {
   id: number;
   bookingId: number;
   eventId: number;
-  tierName: string;
+  ticketTierName: string;
   ticketCode: string;
   status: 'ACTIVE' | 'USED' | 'CANCELLED';
   eventTitle?: string;
-  eventDate?: string;
+  issuedAt?: string;
+  qrCodeData?: string;
 }

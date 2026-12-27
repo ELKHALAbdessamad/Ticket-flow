@@ -72,10 +72,10 @@ export class AdminUsersService {
 
   getKeycloakUsers(page: number, size: number, search: string): Observable<PageResponse<KeycloakUserDto>> {
     const params = new HttpParams().set('page', page).set('size', size).set('search', search);
-    return this.http.get<PageResponse<KeycloakUserDto>>(`${this.API_URL}/users/keycloak`, { params });
+    return this.http.get<PageResponse<KeycloakUserDto>>(`${this.API_URL}/admin/users/keycloak`, { params });
   }
 
   setRole(userId: string, role: EditableRole, assigned: boolean): Observable<void> {
-    return this.http.put<void>(`${this.API_URL}/users/keycloak/${encodeURIComponent(userId)}/roles/${role}`, { assigned });
+    return this.http.put<void>(`${this.API_URL}/admin/users/keycloak/${encodeURIComponent(userId)}/roles/${role}`, { assigned });
   }
 }

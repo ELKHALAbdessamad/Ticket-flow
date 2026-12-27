@@ -26,16 +26,13 @@ export class EventListComponent implements OnInit {
 
   loadEvents(): void {
     this.loading = true;
-    this.eventService.searchEvents({
-      keyword: this.searchKeyword || undefined,
-      page: 0,
-      size: 100
-    }).subscribe({
+    this.error = '';
+    const keyword = this.searchKeyword.trim().toLocaleLowerCase('fr');
+    this.eventService.getMyEvents(0, 100).subscribe({
       next: (response) => {
-        this.events = response.content;
-        if (this.statusFilter) {
-          this.events = this.events.filter(e => e.status === this.statusFilter);
-        }
+        this.events = response.content.filter(event =>
+          (!keyword || event.title.toLocaleLowerCase('fr').includes(keyword)) &&
+          (!this.statusFilter || event.status === this.statusFilter));
         this.loading = false;
       },
       error: () => {
@@ -110,6 +107,14 @@ export class EventListComponent implements OnInit {
     });
   }
 
+  deleteDraft(event: Event): void {
+    if (event.status !== 'DRAFT' || !confirm('Supprimer ce brouillon ?')) return;
+    this.eventService.deleteEvent(event.id).subscribe({
+      next: () => this.loadEvents(),
+      error: () => { this.error = 'Impossible de supprimer ce brouillon.'; }
+    });
+  }
+
   canPublish(event: Event): boolean {
     return event.status === 'DRAFT';
   }
@@ -119,6 +124,6 @@ export class EventListComponent implements OnInit {
   }
 
   canCancel(event: Event): boolean {
-    return event.status !== 'CANCELLED';
+    return event.status === 'DRAFT' || event.status === 'PUBLISHED';
   }
 }

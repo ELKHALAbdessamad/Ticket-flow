@@ -25,8 +25,10 @@ export class EventFormComponent implements OnInit {
   
   venues: any[] = [];
   categories: any[] = [];
+  ticketTypeTemplates: any[] = [];
   loadingVenues = false;
   loadingCategories = false;
+  loadingTemplates = false;
 
   ngOnInit() {
     this.eventId = this.route.snapshot.params['id'] ? +this.route.snapshot.params['id'] : null;
@@ -46,6 +48,7 @@ export class EventFormComponent implements OnInit {
 
     this.loadVenues();
     this.loadCategories();
+    this.loadTicketTypeTemplates();
 
     if (this.isEditMode && this.eventId) {
       this.loadEvent(this.eventId);
@@ -62,9 +65,9 @@ export class EventFormComponent implements OnInit {
   createTicketTierForm(tier?: any): FormGroup {
     return this.fb.group({
       id: [tier?.id || null],
-      name: [tier?.name || '', [Validators.required, Validators.maxLength(50)]],
+      name: [tier?.name ?? '', [Validators.required, Validators.maxLength(150)]],
       description: [tier?.description || '', Validators.maxLength(500)],
-      price: [tier?.price || '', [Validators.required, Validators.min(0)]],
+      price: [tier?.price ?? '', [Validators.required, Validators.min(0)]],
       quantity: [tier?.quantity || '', [Validators.required, Validators.min(1)]],
       salesStartDate: [tier ? this.toDatetimeLocal(tier.salesStartDate) : '', Validators.required],
       salesEndDate: [tier ? this.toDatetimeLocal(tier.salesEndDate) : '', Validators.required]
@@ -104,6 +107,7 @@ export class EventFormComponent implements OnInit {
         this.loadingVenues = false;
       },
       error: () => {
+        this.error = 'Impossible de charger les lieux.';
         this.loadingVenues = false;
       }
     });
@@ -117,14 +121,28 @@ export class EventFormComponent implements OnInit {
         this.loadingCategories = false;
       },
       error: () => {
+        this.error = 'Impossible de charger les catégories événementielles.';
         this.loadingCategories = false;
+      }
+    });
+  }
+
+  loadTicketTypeTemplates() {
+    this.loadingTemplates = true;
+    this.eventService.getTicketTypeTemplates().subscribe({
+      next: (templates) => {
+        this.ticketTypeTemplates = templates;
+        this.loadingTemplates = false;
+      },
+      error: () => {
+        this.loadingTemplates = false;
       }
     });
   }
 
   loadEvent(id: number) {
     this.loading = true;
-    this.eventService.getEvent(id).subscribe({
+    this.eventService.getManagedEvent(id).subscribe({
       next: (event) => {
         this.eventForm.patchValue({
           title: event.title,
@@ -157,100 +175,65 @@ export class EventFormComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.eventForm.invalid) {
+    if (this.loading || this.eventForm.invalid || !this.ticketTiers.length) {
       this.eventForm.markAllAsTouched();
       return;
     }
 
-    // Validate capacity constraint
-    if (!this.validateCapacity()) {
-      this.error = `La capacité totale des catégories (${this.getTotalTicketCapacity()}) ne peut pas dépasser la capacité de l'événement (${this.eventForm.get('capacity')?.value})`;
+    const formValue = this.eventForm.value;
+    const starts = new Date(formValue.startDateTime);
+    const ends = new Date(formValue.endDateTime);
+    if (!(starts < ends)) {
+      this.error = 'La date de fin doit suivre la date de début.';
       return;
     }
-
-    // Validate at least one ticket tier
-    if (this.ticketTiers.length === 0) {
-      this.error = 'Au moins une catégorie de billet est requise';
+    if (!this.validateCapacity()) {
+      this.error = 'Le nombre de billets dépasse la capacité de l’événement.';
       return;
+    }
+    const ticketTiers = [];
+    for (const tier of formValue.ticketTiers) {
+      const salesStart = new Date(tier.salesStartDate);
+      const salesEnd = new Date(tier.salesEndDate);
+      const name = tier.name.trim();
+      if (!name || !(salesStart < salesEnd && salesEnd <= starts)) {
+        this.error = 'Chaque type de billet doit avoir un nom et une période de vente valide avant le début de l’événement.';
+        return;
+      }
+      ticketTiers.push({
+        id: tier.id,
+        details: {
+          name, description: tier.description, price: tier.price, quantity: tier.quantity,
+          salesStartDate: salesStart.toISOString(), salesEndDate: salesEnd.toISOString()
+        }
+      });
     }
 
     this.loading = true;
     this.error = null;
-
-    const formValue = this.eventForm.value;
     const payload = {
-      title: formValue.title,
-      description: formValue.description,
-      startDateTime: new Date(formValue.startDateTime).toISOString(),
-      endDateTime: new Date(formValue.endDateTime).toISOString(),
-      venueId: formValue.venueId,
-      categoryId: formValue.categoryId,
+      title: formValue.title.trim(),
+      description: formValue.description.trim(),
+      startDateTime: starts.toISOString(),
+      endDateTime: ends.toISOString(),
+      venueId: Number(formValue.venueId),
+      categoryId: Number(formValue.categoryId),
       capacity: formValue.capacity,
-      imageUrl: formValue.imageUrl
+      imageUrl: formValue.imageUrl,
+      ticketTiers
     };
-
-    // First create/update the event
-    const eventRequest = this.isEditMode && this.eventId
-      ? this.eventService.updateEvent(this.eventId, payload)
-      : this.eventService.createEvent(payload);
-
-    eventRequest.subscribe({
-      next: (event) => {
-        const eventIdToUse = this.eventId || event.id;
-        
-        // Handle ticket tiers
-        this.saveTicketTiers(eventIdToUse, formValue.ticketTiers).then(() => {
-          this.router.navigate(['/organisateur/evenements']);
-        }).catch((err) => {
-          this.error = 'Erreur lors de l\'enregistrement des catégories de billets';
-          this.loading = false;
-        });
-      },
+    const request = this.eventId === null
+      ? this.eventService.createEvent(payload)
+      : this.eventService.updateEvent(this.eventId, payload);
+    request.subscribe({
+      next: () => this.router.navigate(['/organizer/my-events']),
       error: (err) => {
-        this.error = err.error?.message || 'Erreur lors de l\'enregistrement';
+        this.error = err.error?.detail || err.error?.message || 'Erreur lors de l’enregistrement.';
         this.loading = false;
       }
     });
   }
 
-  private saveTicketTiers(eventId: number, tiers: any[]): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const promises = [];
-        
-        for (const tier of tiers) {
-          if (tier.name && tier.price !== null && tier.price !== '' && tier.quantity) {
-            const tierPayload = {
-              name: tier.name,
-              description: tier.description || '',
-              price: parseFloat(tier.price),
-              quantity: parseInt(tier.quantity, 10),
-              salesStartDate: new Date(tier.salesStartDate).toISOString(),
-              salesEndDate: new Date(tier.salesEndDate).toISOString()
-            };
-            
-            if (tier.id) {
-              // Update existing tier
-              promises.push(
-                this.eventService.updateTicketTier(tier.id, tierPayload).toPromise()
-              );
-            } else {
-              // Create new tier
-              promises.push(
-                this.eventService.createTicketTier(eventId, tierPayload).toPromise()
-              );
-            }
-          }
-        }
-        
-        // Wait for all tier operations to complete
-        await Promise.all(promises);
-        resolve();
-      } catch (err) {
-        reject(err);
-      }
-    });
-  }
 
   toDatetimeLocal(isoString: string): string {
     const date = new Date(isoString);

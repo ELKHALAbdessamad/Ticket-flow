@@ -42,13 +42,13 @@
       <p>Accédez à vos billets et préparez votre prochaine entrée.</p>
       <span class="card-arrow" aria-hidden="true">↗</span>
     </a>
-    <a class="account-card" routerLink="/organisateur">
+    <a *ngIf="auth.hasRole('ORGANIZER')" class="account-card" routerLink="/organizer">
       <span class="card-index">03</span>
       <h2>Espace organisateur</h2>
       <p>Gérez vos événements et suivez votre billetterie.</p>
       <span class="card-arrow" aria-hidden="true">↗</span>
     </a>
-    <a class="account-card" routerLink="/administration">
+    <a *ngIf="auth.hasRole('ADMIN')" class="account-card" routerLink="/administration">
       <span class="card-index">04</span>
       <h2>Administration</h2>
       <p>Retrouvez les outils de gestion de la plateforme.</p>

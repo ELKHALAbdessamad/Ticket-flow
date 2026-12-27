@@ -55,8 +55,8 @@ class EventClientContractTest {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.setExecutor(Executors.newCachedThreadPool());
-            server.createContext("/api/v1/internal/events/", EventClientContractTest::handleEvent);
-            server.createContext("/api/v1/internal/events/12/ticket-tiers/", EventClientContractTest::handleTier);
+            server.createContext("/api/v1/events/", EventClientContractTest::handleEvent);
+            server.createContext("/api/v1/ticket-tiers/", EventClientContractTest::handleTier);
             server.start();
             return server;
         } catch (IOException exception) {
@@ -94,13 +94,13 @@ class EventClientContractTest {
     }
 
     @Test
-    void fetchesTheInternalEventAndTicketTierContractsAndBooksOverHttp() throws Exception {
+    void fetchesThePublishedEventAndTicketTierContractsAndBooksOverHttp() throws Exception {
         EventServiceEventResponse event = client.getEvent(12L);
         assertThat(event.status()).isEqualTo("PUBLISHED");
         assertThat(event.title()).isEqualTo("Jazz night");
         assertThat(event.eventStart()).isAfter(Instant.now());
 
-        assertThat(client.getTicketTier(12L, 31L).price()).isEqualByComparingTo("150.00");
+        assertThat(client.getTicketTier(31L).price()).isEqualByComparingTo("150.00");
 
         mockMvc.perform(post("/api/v1/bookings").contentType(MediaType.APPLICATION_JSON)
                         .content("""

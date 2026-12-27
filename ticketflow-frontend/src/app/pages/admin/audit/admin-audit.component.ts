@@ -1,3 +1,4 @@
+import { downloadCsv } from '../../../services/download-csv';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,6 +57,16 @@ export class AdminAuditComponent implements OnInit {
         console.error('Audit logs error:', err);
       }
     });
+  }
+
+  exportPage(): void {
+    if (!this.logs.length) return;
+    downloadCsv('audit-page-' + this.currentPage + '.csv', [
+      ['Date', 'Auteur', 'Action', 'Ressource', 'Identifiant', 'Nom', 'Statut'],
+      ...this.logs.map(log => [
+        log.timestamp, log.actor, log.action, log.resource, log.resourceId, log.resourceName, log.status
+      ])
+    ]);
   }
 
   applyFilters() {

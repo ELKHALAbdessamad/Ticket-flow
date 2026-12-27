@@ -172,4 +172,5 @@ public class EventController {
         var result = eventService.getAllEvents(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         return PageResponse.from(result.map(EventResponse::from));
     }
+
 }

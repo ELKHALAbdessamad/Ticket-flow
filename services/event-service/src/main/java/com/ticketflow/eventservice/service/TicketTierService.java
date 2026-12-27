@@ -101,7 +101,7 @@ public class TicketTierService {
                 .orElseThrow(() -> new ResourceNotFoundException("Event", eventId));
     }
 
-    private void validateRequest(TicketTierRequest request, Event event) {
+    static void validateRequest(TicketTierRequest request, Event event) {
         if (request.price().signum() < 0 || !request.salesStartDate().isBefore(request.salesEndDate())
                 || request.salesEndDate().isAfter(event.getStartDateTime())) {
             throw new BusinessException("Ticket tier price and sales dates are invalid");

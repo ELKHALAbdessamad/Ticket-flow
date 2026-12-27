@@ -122,7 +122,7 @@ class BookingApiTest {
         Instant start = Instant.now().plusSeconds(3600);
         when(events.getEvent(eventId)).thenReturn(new EventServiceEventResponse(eventId, "Jazz night",
                 start, null, start.plusSeconds(7200), "PUBLISHED", quantity, List.of()));
-        when(events.getTicketTier(eventId, tierId)).thenReturn(new EventServiceTicketTierResponse(tierId,
+        when(events.getTicketTier(tierId)).thenReturn(new EventServiceTicketTierResponse(tierId,
                 "Standard", new BigDecimal("125.50"), quantity, Instant.now().minusSeconds(10),
                 start.minusSeconds(30), eventId));
         return eventId;
@@ -252,7 +252,7 @@ class BookingApiTest {
 
         long otherEvent = prepareCatalog(10);
         long otherTier = otherEvent + 100_000;
-        when(events.getTicketTier(otherEvent, otherTier)).thenReturn(new EventServiceTicketTierResponse(
+        when(events.getTicketTier(otherTier)).thenReturn(new EventServiceTicketTierResponse(
                 otherTier, "Standard", BigDecimal.TEN, 10, Instant.now().plusSeconds(600),
                 start.minusSeconds(30), otherEvent));
         mockMvc.perform(post("/api/v1/bookings").contentType(MediaType.APPLICATION_JSON)

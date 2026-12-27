@@ -57,6 +57,37 @@ class EventControllerTest {
     }
 
     @Test
+    void createsEventWithSeveralTicketTypesInOneRequest() throws Exception {
+        long venueId = createVenue();
+        long categoryId = createCategory();
+        Instant start = Instant.now().plus(30, ChronoUnit.DAYS);
+        Instant salesStart = start.minus(10, ChronoUnit.DAYS);
+        Instant salesEnd = start.minus(1, ChronoUnit.DAYS);
+        String body = """
+                {"title":"Atomic ticket types","description":"A live event","startDateTime":"%s","endDateTime":"%s",
+                 "venueId":%d,"categoryId":%d,"capacity":100,"ticketTiers":[
+                  {"details":{"name":"Normal","price":0,"quantity":70,"salesStartDate":"%s","salesEndDate":"%s"}},
+                  {"details":{"name":"VIP","price":60,"quantity":30,"salesStartDate":"%s","salesEndDate":"%s"}}
+                 ]}
+                """.formatted(start, start.plus(3, ChronoUnit.HOURS), venueId, categoryId,
+                salesStart, salesEnd, salesStart, salesEnd);
+        String location = mockMvc.perform(post("/api/v1/events").header("Authorization", "Bearer catalog-organizer")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ticketTiers.length()").value(2))
+                .andReturn().getResponse().getHeader("Location");
+
+        String eventId = location.substring(location.lastIndexOf('/') + 1);
+        mockMvc.perform(get("/api/v1/management/events/{id}", eventId).header("Authorization", "Bearer catalog-organizer"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketTiers.length()").value(2));
+        mockMvc.perform(post("/api/v1/events").header("Authorization", "Bearer catalog-organizer")
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("\"capacity\":100", "\"capacity\":99")))
+                .andExpect(status().isConflict());
+    }
+
+
+    @Test
     void managesDraftsAndOnlyPublishesEventsWithValidTicketOffers() throws Exception {
         long venueId = createVenue();
         long categoryId = createCategory();
@@ -182,6 +213,16 @@ class EventControllerTest {
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/categories/{id}", category)).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/v1/venues/{id}", venue)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void administratorEventPathsRequireTheAdministratorRole() throws Exception {
+        for (String path : List.of("/api/v1/admin/events", "/api/v1/admin/events/test",
+                "/api/v1/test/admin/events")) {
+            mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mockMvc.perform(get(path).header("Authorization", "Bearer catalog-organizer"))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     private long createVenue() throws Exception {

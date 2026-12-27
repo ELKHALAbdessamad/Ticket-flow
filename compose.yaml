@@ -106,6 +106,7 @@ services:
       KEYCLOAK_ROLES_CLIENT_SECRET: ${KEYCLOAK_ROLES_CLIENT_SECRET:-}
       DB_HOST: mysql
       DB_PORT: 3306
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
       DB_NAME: ticketflow_event
       DB_USERNAME: ${MYSQL_USER:?Set MYSQL_USER in .env}
       DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
@@ -199,6 +200,8 @@ services:
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
       TICKETFLOW_TICKET_EVENTS_ENABLED: "true"
       TICKETFLOW_CLIENTS_BOOKING_URL: http://booking-service:8083
       TICKETFLOW_CLIENTS_CUSTOMER_URL: http://customer-service:8084
@@ -295,6 +298,38 @@ services:
       retries: 12
       start_period: 30s
     networks: [ticketflow]
+
+  admin-service:
+    build:
+      context: .
+      dockerfile: services/admin-service/Dockerfile
+    environment:
+      <<: *java-env
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_admin
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
+      EUREKA_URL: http://discovery:8761/eureka/
+      EVENT_SERVICE_URL: http://event-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      discovery:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8092/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [ticketflow]
+
 
   gateway:
     build:

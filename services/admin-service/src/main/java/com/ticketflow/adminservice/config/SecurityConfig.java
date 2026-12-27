@@ -8,6 +8,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -35,10 +39,23 @@ public class SecurityConfig {
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.decoder(jwtDecoder()))
+                .jwt(jwt -> jwt.decoder(jwtDecoder()).jwtAuthenticationConverter(realmAuthentication()))
             );
 
         return http.build();
+    }
+
+    private JwtAuthenticationConverter realmAuthentication() {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            var realm = jwt.getClaimAsMap("realm_access");
+            Object roles = realm == null ? null : realm.get("roles");
+            if (!(roles instanceof Collection<?> values) || !values.contains("ADMIN")) {
+                return List.of();
+            }
+            return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        });
+        return converter;
     }
 
     @Bean

@@ -14,7 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @RestController
@@ -79,11 +81,14 @@ public class TicketController {
     @GetMapping("/customer/me")
     @Operation(summary = "Get authenticated customer's tickets", 
                description = "Returns tickets for the customer identified by JWT email claim")
-    public ResponseEntity<List<TicketResponse>> getMyTickets(Principal principal) {
-        String email = principal.getName();
-        log.info("Fetching tickets for authenticated customer email: {}", email);
-        
+    public ResponseEntity<List<TicketResponse>> getMyTickets(@AuthenticationPrincipal Jwt principal) {
+        if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        String email = principal.getClaimAsString("email");
+        if (email == null || email.isBlank() || !Boolean.TRUE.equals(principal.getClaimAsBoolean("email_verified"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         var customer = customerClient.getByEmail(email);
+        if (!Boolean.TRUE.equals(customer.active())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         List<TicketResponse> tickets = ticketService.getTicketsByCustomerId(customer.id());
         
         return ResponseEntity.ok(tickets);

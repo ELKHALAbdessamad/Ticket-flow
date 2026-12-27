@@ -1,131 +1,47 @@
 <div class="organizer-dashboard">
   <div class="dashboard-header">
-    <div class="header-content">
-      <h1>Tableau de Bord Organisateur</h1>
-      <p>Gérez vos événements, réservations et revenus</p>
+    <h1>Tableau de bord - Organisateur</h1>
+    <button (click)="refresh()" class="btn-refresh">Actualiser</button>
+  </div>
+
+  @if (error) {
+    <div class="error-message">{{ error }}</div>
+  }
+
+  @if (loading) {
+    <div class="loading">Chargement...</div>
+  } @else if (!error) {
+    <div class="dashboard-grid">
+      <div class="stat-card">
+        <h3>Mes événements</h3>
+        <div class="stat-value">{{ totalEvents }}</div>
+      </div>
+
+      <a class="stat-card" routerLink="/organizer/statistics">Voir les statistiques de vente</a>
     </div>
-    <button mat-raised-button color="primary" (click)="refreshStats()">
-      <mat-icon>refresh</mat-icon>
-      Actualiser
-    </button>
-  </div>
 
-  <!-- Statistics Cards Row -->
-  <div class="stats-grid">
-    <!-- Total Events Card -->
-    <mat-card class="stat-card">
-      <mat-card-content>
-        <div class="stat-header">
-          <mat-icon class="stat-icon">event</mat-icon>
-          <span class="stat-value">{{ stats.totalEvents }}</span>
+    <div class="events-section">
+      <h2>Mes événements</h2>
+      @if (myEvents.length === 0) {
+        <p class="empty-state">Aucun événement créé. <a routerLink="/organizer/event-form">Créer un événement</a></p>
+      } @else {
+        <div class="events-list">
+          @for (event of myEvents; track event.id) {
+            <div class="event-card">
+              <div class="event-header">
+                <h3>{{ event.title }}</h3>
+                <span class="status" [ngClass]="'status-' + event.status">{{ event.status }}</span>
+              </div>
+              <p class="event-date">{{ event.startDateTime | date:'medium' }}</p>
+              <p class="event-venue">📍 {{ event.venue?.name || 'Lieu non assigné' }}</p>
+              <div class="event-actions">
+                <a *ngIf="event.status === 'DRAFT'" [routerLink]="['/organizer/event-form', event.id]" class="btn-secondary">Modifier</a>
+                <a [routerLink]="['/organizer/event-detail', event.id]" class="btn-primary">Voir détails</a>
+              </div>
+            </div>
+          }
         </div>
-        <div class="stat-label">Total Événements</div>
-        <div class="stat-breakdown">
-          <span class="badge draft">{{ stats.draftEvents }} Brouillons</span>
-          <span class="badge published">{{ stats.publishedEvents }} Publiés</span>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Reservations Card -->
-    <mat-card class="stat-card">
-      <mat-card-content>
-        <div class="stat-header">
-          <mat-icon class="stat-icon" matBadge="{{ stats.totalReservations }}" matBadgeColor="warn">
-            shopping_cart
-          </mat-icon>
-          <span class="stat-value">{{ stats.totalReservations }}</span>
-        </div>
-        <div class="stat-label">Réservations Totales</div>
-        <mat-progress-bar mode="determinate" value="65" class="progress"></mat-progress-bar>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Revenue Card -->
-    <mat-card class="stat-card highlight">
-      <mat-card-content>
-        <div class="stat-header">
-          <mat-icon class="stat-icon">attach_money</mat-icon>
-          <span class="stat-value">{{ stats.totalRevenue | number: '1.0-0' }} MAD</span>
-        </div>
-        <div class="stat-label">Revenu Total</div>
-        <mat-progress-bar mode="determinate" value="85" class="progress accent"></mat-progress-bar>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Action Card -->
-    <mat-card class="stat-card action-card">
-      <mat-card-content>
-        <div class="action-buttons">
-          <button mat-mini-fab color="primary" routerLink="../event-management" matTooltip="Créer événement">
-            <mat-icon>add</mat-icon>
-          </button>
-          <div>
-            <div class="action-label">Créer Nouvel</div>
-            <div class="action-desc">Événement</div>
-          </div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-  </div>
-
-  <!-- Recent Activities Section -->
-  <mat-card class="activities-card">
-    <mat-card-header>
-      <mat-card-title>Activités Récentes</mat-card-title>
-      <div class="refresh-btn">
-        <button mat-icon-button (click)="refreshStats()" matTooltip="Actualiser">
-          <mat-icon>refresh</mat-icon>
-        </button>
-      </div>
-    </mat-card-header>
-
-    <mat-card-content>
-      <div class="activities-list" *ngIf="stats.recentActivities.length > 0; else noActivities">
-        <div *ngFor="let activity of stats.recentActivities" class="activity-item">
-          <div class="activity-icon" [style.background-color]="activity.color">
-            <mat-icon>{{ getActivityIcon(activity) }}</mat-icon>
-          </div>
-          <div class="activity-content">
-            <div class="activity-title">{{ activity.title }}</div>
-            <div class="activity-description">{{ activity.description }}</div>
-            <div class="activity-time">{{ activity.timestamp | date: 'dd/MM/yyyy HH:mm' }}</div>
-          </div>
-        </div>
-      </div>
-      <ng-template #noActivities>
-        <div class="no-data">
-          <mat-icon>info</mat-icon>
-          <p>Aucune activité récente</p>
-        </div>
-      </ng-template>
-    </mat-card-content>
-  </mat-card>
-
-  <!-- Quick Actions -->
-  <div class="quick-actions">
-    <mat-card class="action-box" routerLink="../event-management">
-      <mat-icon>calendar_today</mat-icon>
-      <h3>Mes Événements</h3>
-      <p>Créer, modifier, publier</p>
-    </mat-card>
-
-    <mat-card class="action-box" routerLink="../reservations">
-      <mat-icon>receipt_long</mat-icon>
-      <h3>Réservations</h3>
-      <p>Consulter et gérer</p>
-    </mat-card>
-
-    <mat-card class="action-box" routerLink="../statistics">
-      <mat-icon>bar_chart</mat-icon>
-      <h3>Statistiques</h3>
-      <p>Analyses en temps réel</p>
-    </mat-card>
-
-    <mat-card class="action-box" routerLink="../settings">
-      <mat-icon>settings</mat-icon>
-      <h3>Paramètres</h3>
-      <p>Profil et préférences</p>
-    </mat-card>
-  </div>
+      }
+    </div>
+  }
 </div>

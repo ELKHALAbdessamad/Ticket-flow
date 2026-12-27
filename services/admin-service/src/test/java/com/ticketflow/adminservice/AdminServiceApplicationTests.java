@@ -7,6 +7,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
+import java.util.Map;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
@@ -19,8 +30,11 @@ import static org.assertj.core.api.Assertions.assertThat;
         "eureka.client.enabled=false",
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:8180/realms/ticketflow/protocol/openid-connect/certs"
 })
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AdminServiceApplicationTests {
+    @Autowired MockMvc mockMvc;
+    @MockitoBean JwtDecoder jwtDecoder;
 
     @Autowired
     private AuditService auditService;
@@ -46,7 +60,25 @@ class AdminServiceApplicationTests {
     @Test
     void canLogFailureAction() {
         auditService.logFailure("DELETE", "USER", "456", "Test User", "admin@test.com", "User not found");
-        // Verify it was saved
-        assertThat(true).isTrue();
+        assertThat(auditService.filterByStatus("FAILURE", PageRequest.of(0, 10)).getContent()).anySatisfy(log -> assertThat(log.getResourceId()).isEqualTo("456"));
     }
+
+    @Test
+    void protectsAuditWithTheKeycloakRealmRole() throws Exception {
+        when(jwtDecoder.decode("audit-admin")).thenReturn(jwt("audit-admin", "ADMIN"));
+        when(jwtDecoder.decode("audit-organizer")).thenReturn(jwt("audit-organizer", "ORGANIZER"));
+
+        mockMvc.perform(get("/api/v1/admin/audit-logs"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/admin/audit-logs").header("Authorization", "Bearer audit-organizer"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/audit-logs").header("Authorization", "Bearer audit-admin"))
+                .andExpect(status().isOk());
+    }
+
+    private Jwt jwt(String subject, String role) {
+        return Jwt.withTokenValue(subject).header("alg", "RS256").subject(subject)
+                .claim("realm_access", Map.of("roles", List.of(role))).build();
+    }
+
 }
