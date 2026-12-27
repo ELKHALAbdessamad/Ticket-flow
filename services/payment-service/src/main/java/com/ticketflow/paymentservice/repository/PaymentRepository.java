@@ -44,4 +44,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p where p.bookingId = :bookingId and p.status = :status and p.transactionId is not null order by p.id")
     List<Payment> findLockedByBookingIdAndStatus(Long bookingId, PaymentStatus status);
+
+    long countByStatus(PaymentStatus status);
+
+    @Query("select p.currency as currency, sum(p.amount) as total from Payment p where p.status = :status group by p.currency")
+    List<CurrencyTotal> sumTotalsByCurrencyAndStatus(@Param("status") PaymentStatus status);
+
+    interface CurrencyTotal {
+        String getCurrency();
+        java.math.BigDecimal getTotal();
+    }
 }

@@ -15,6 +15,15 @@ public interface CustomerServiceClient {
     @GetMapping("/api/v1/customers")
     List<CustomerDto> listAllCustomers();
 
+    @org.springframework.web.bind.annotation.PostMapping("/api/v1/customers")
+    CustomerDto create(@org.springframework.web.bind.annotation.RequestBody CreateCustomerRequest request);
+
+    record CreateCustomerRequest(
+            String firstName,
+            String lastName,
+            String email
+    ) {}
+
     record CustomerDto(
             Long id,
             String email,

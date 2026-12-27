@@ -93,6 +93,73 @@ public class KeycloakRolesClient {
                 .contentType(MediaType.APPLICATION_JSON).body(List.of(role)).retrieve().toBodilessEntity(), true);
     }
 
+    public List<Account> membersOfRole(String roleName) {
+        return send(() -> admin.get().uri("/roles/{name}/users", roleName)
+                .headers(h -> h.setBearerAuth(accessToken()))
+                .retrieve().body(ACCOUNTS), false);
+    }
+
+    public String createAccount(String username, String email, String firstName, String lastName,
+                                String password, boolean temporaryPassword) {
+        var credential = new java.util.LinkedHashMap<String, Object>();
+        credential.put("type", "password");
+        credential.put("value", password);
+        credential.put("temporary", temporaryPassword);
+
+        var body = new java.util.LinkedHashMap<String, Object>();
+        body.put("username", username);
+        body.put("email", email);
+        body.put("emailVerified", true);
+        body.put("firstName", firstName);
+        body.put("lastName", lastName);
+        body.put("enabled", true);
+        body.put("credentials", List.of(credential));
+
+        try {
+            var response = admin.post().uri("/users")
+                    .headers(h -> h.setBearerAuth(accessToken()))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+            URI location = response.getHeaders().getLocation();
+            if (location != null) {
+                String path = location.getPath();
+                int idx = path.lastIndexOf('/');
+                if (idx >= 0 && idx + 1 < path.length()) {
+                    return path.substring(idx + 1);
+                }
+            }
+            List<Account> matches = accounts(0, 5, username);
+            return matches.stream()
+                    .filter(a -> username.equalsIgnoreCase(a.username()))
+                    .map(Account::id)
+                    .findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Identifiant Keycloak introuvable après création"));
+        } catch (RestClientResponseException error) {
+            int status = error.getStatusCode().value();
+            if (status == 409) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce nom d’utilisateur ou cet e-mail existe déjà dans Keycloak");
+            }
+            if (status == 401 || status == 403) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Permissions du compte de service Keycloak insuffisantes");
+            }
+            if (status == 400) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Données du compte invalides (vérifiez le mot de passe et l’e-mail)");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Échec de la création du compte Keycloak");
+        } catch (RestClientException error) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service Keycloak indisponible");
+        }
+    }
+
+    public void deleteAccount(String id) {
+        send(() -> admin.delete().uri("/users/{id}", id)
+                .headers(h -> h.setBearerAuth(accessToken()))
+                .retrieve()
+                .toBodilessEntity(), true);
+    }
+
     private synchronized String accessToken() {
         if (clientId.isBlank() || clientSecret.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Compte de service Keycloak non configuré");

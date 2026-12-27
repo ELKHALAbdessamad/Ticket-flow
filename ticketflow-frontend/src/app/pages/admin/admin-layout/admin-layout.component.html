@@ -1,47 +1,76 @@
 <div class="admin-layout">
-  <!-- Sidebar -->
   <aside class="sidebar" [class.closed]="!sidebarOpen">
     <div class="sidebar-header">
-      <h2>Administration</h2>
-      <button class="toggle-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
-        {{ sidebarOpen ? '◀' : '▶' }}
+      <span class="sidebar-title">Administration</span>
+      <button
+        type="button"
+        class="toggle-btn"
+        (click)="toggleSidebar()"
+        [attr.aria-expanded]="sidebarOpen"
+        aria-label="Afficher ou réduire le menu d’administration">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
       </button>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" [class.open]="mobileOpen" aria-label="Navigation administration">
       <ul>
-        <li *ngFor="let item of navItems">
-          <a 
-            *ngIf="item.available"
-            [routerLink]="item.route" 
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: false }"
-            class="nav-link">
-            <span class="icon">{{ item.icon }}</span>
-            <span *ngIf="sidebarOpen" class="label">{{ item.label }}</span>
-          </a>
-          <span 
-            *ngIf="!item.available"
-            class="nav-link disabled"
-            [title]="'Fonctionnalité indisponible'">
-            <span class="icon">{{ item.icon }}</span>
-            <span *ngIf="sidebarOpen" class="label">{{ item.label }}</span>
-            <span *ngIf="sidebarOpen" class="badge">Bientôt</span>
-          </span>
-        </li>
+        @for (item of navItems; track item.route) {
+          <li>
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.route === '/administration' }"
+              (click)="closeMobile()"
+              class="nav-link">
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @switch (item.icon) {
+                  @case ('dashboard') {
+                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+                  }
+                  @case ('users') {
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  }
+                  @case ('events') {
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                  }
+                  @case ('categories') {
+                    <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/>
+                  }
+                  @case ('venues') {
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                  }
+                  @case ('supervision') {
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                  }
+                  @case ('audit') {
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+                  }
+                }
+              </svg>
+              <span class="label">{{ item.label }}</span>
+            </a>
+          </li>
+        }
       </ul>
     </nav>
 
     <div class="sidebar-footer">
-      <button (click)="backToSite()" class="back-btn" aria-label="Back to site">
-        <span class="icon">🏠</span>
-        <span *ngIf="sidebarOpen">Retour au site</span>
+      <button type="button" (click)="backToSite()" class="back-btn" aria-label="Retour au site">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+        <span class="label">Retour au site</span>
       </button>
     </div>
   </aside>
 
-  <!-- Main Content -->
-  <main class="main-content">
+  <main id="main-content" class="main-content" tabindex="-1">
     <router-outlet></router-outlet>
   </main>
 </div>

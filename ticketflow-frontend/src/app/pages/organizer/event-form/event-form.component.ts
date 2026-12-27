@@ -22,7 +22,7 @@ export class EventFormComponent implements OnInit {
   eventId: number | null = null;
   loading = false;
   error: string | null = null;
-  
+
   venues: any[] = [];
   categories: any[] = [];
   ticketTypeTemplates: any[] = [];
@@ -53,13 +53,72 @@ export class EventFormComponent implements OnInit {
     if (this.isEditMode && this.eventId) {
       this.loadEvent(this.eventId);
     } else {
-      // Add one empty tier by default for new events
       this.addTicketTier();
     }
   }
 
   get ticketTiers(): FormArray {
     return this.eventForm.get('ticketTiers') as FormArray;
+  }
+
+  get selectedVenue(): any | undefined {
+    const id = Number(this.eventForm.get('venueId')?.value);
+    return id ? this.venues.find(v => v.id === id) : undefined;
+  }
+
+  get eventCapacity(): number {
+    const value = parseInt(this.eventForm.get('capacity')?.value || '0', 10);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  get remainingCapacity(): number {
+    return this.eventCapacity - this.getTotalTicketCapacity();
+  }
+
+  get capacityUsagePercent(): number {
+    if (!this.eventCapacity) return 0;
+    return Math.min(100, Math.round((this.getTotalTicketCapacity() / this.eventCapacity) * 100));
+  }
+
+  get venueCapacityError(): string | null {
+    const venue = this.selectedVenue;
+    if (venue && this.eventCapacity > venue.capacity) {
+      return `La capacité dépasse celle du lieu (${venue.capacity} places max).`;
+    }
+    return null;
+  }
+
+  get eventDatesError(): string | null {
+    const startVal = this.eventForm.get('startDateTime')?.value;
+    const endVal = this.eventForm.get('endDateTime')?.value;
+    if (!startVal || !endVal) return null;
+    return new Date(startVal) < new Date(endVal)
+      ? null
+      : 'La date de fin doit être postérieure à la date de début.';
+  }
+
+  getTierSalesError(index: number): string | null {
+    const tier = this.ticketTiers.at(index);
+    const salesStart = tier?.get('salesStartDate')?.value;
+    const salesEnd = tier?.get('salesEndDate')?.value;
+    if (!salesStart || !salesEnd) return null;
+    const start = new Date(salesStart);
+    const end = new Date(salesEnd);
+    if (!(start < end)) {
+      return 'La fin des ventes doit suivre le début des ventes.';
+    }
+    const eventStartVal = this.eventForm.get('startDateTime')?.value;
+    if (eventStartVal && end > new Date(eventStartVal)) {
+      return 'La fin des ventes doit précéder le début de l’événement.';
+    }
+    return null;
+  }
+
+  get hasAnyTierSalesError(): boolean {
+    for (let i = 0; i < this.ticketTiers.length; i++) {
+      if (this.getTierSalesError(i)) return true;
+    }
+    return false;
   }
 
   createTicketTierForm(tier?: any): FormGroup {
@@ -85,18 +144,17 @@ export class EventFormComponent implements OnInit {
   getTotalTicketCapacity(): number {
     let total = 0;
     for (let i = 0; i < this.ticketTiers.length; i++) {
-      const quantity = this.ticketTiers.at(i).get('quantity')?.value;
-      if (quantity) {
-        total += parseInt(quantity, 10);
+      const quantity = parseInt(this.ticketTiers.at(i).get('quantity')?.value || '0', 10);
+      if (Number.isFinite(quantity) && quantity > 0) {
+        total += quantity;
       }
     }
     return total;
   }
 
   validateCapacity(): boolean {
-    const eventCapacity = parseInt(this.eventForm.get('capacity')?.value || '0', 10);
-    const totalTierCapacity = this.getTotalTicketCapacity();
-    return totalTierCapacity <= eventCapacity;
+    if (!this.eventCapacity) return true;
+    return this.getTotalTicketCapacity() <= this.eventCapacity;
   }
 
   loadVenues() {
@@ -154,21 +212,20 @@ export class EventFormComponent implements OnInit {
           capacity: event.capacity,
           imageUrl: event.imageUrl
         });
-        
-        // Load existing ticket tiers
+
         this.ticketTiers.clear();
         if (event.ticketTiers && event.ticketTiers.length > 0) {
           event.ticketTiers.forEach((tier: any) => {
             this.ticketTiers.push(this.createTicketTierForm(tier));
           });
         } else {
-          this.addTicketTier(); // Add at least one empty tier
+          this.addTicketTier();
         }
-        
+
         this.loading = false;
       },
-      error: (err) => {
-        this.error = 'Erreur lors du chargement de l\'événement';
+      error: () => {
+        this.error = 'Erreur lors du chargement de l’événement.';
         this.loading = false;
       }
     });
@@ -177,37 +234,35 @@ export class EventFormComponent implements OnInit {
   onSubmit() {
     if (this.loading || this.eventForm.invalid || !this.ticketTiers.length) {
       this.eventForm.markAllAsTouched();
+      this.error = 'Veuillez corriger les champs signalés en rouge.';
+      return;
+    }
+
+    if (this.eventDatesError || this.venueCapacityError || this.hasAnyTierSalesError) {
+      this.eventForm.markAllAsTouched();
+      this.error = this.eventDatesError || this.venueCapacityError || 'Vérifiez les périodes de vente des tarifs.';
+      return;
+    }
+
+    if (!this.validateCapacity()) {
+      this.error = 'Le nombre total de billets dépasse la capacité de l’événement.';
       return;
     }
 
     const formValue = this.eventForm.value;
     const starts = new Date(formValue.startDateTime);
     const ends = new Date(formValue.endDateTime);
-    if (!(starts < ends)) {
-      this.error = 'La date de fin doit suivre la date de début.';
-      return;
-    }
-    if (!this.validateCapacity()) {
-      this.error = 'Le nombre de billets dépasse la capacité de l’événement.';
-      return;
-    }
-    const ticketTiers = [];
-    for (const tier of formValue.ticketTiers) {
-      const salesStart = new Date(tier.salesStartDate);
-      const salesEnd = new Date(tier.salesEndDate);
-      const name = tier.name.trim();
-      if (!name || !(salesStart < salesEnd && salesEnd <= starts)) {
-        this.error = 'Chaque type de billet doit avoir un nom et une période de vente valide avant le début de l’événement.';
-        return;
+    const ticketTiers = formValue.ticketTiers.map((tier: any) => ({
+      id: tier.id,
+      details: {
+        name: tier.name.trim(),
+        description: tier.description,
+        price: tier.price,
+        quantity: tier.quantity,
+        salesStartDate: new Date(tier.salesStartDate).toISOString(),
+        salesEndDate: new Date(tier.salesEndDate).toISOString()
       }
-      ticketTiers.push({
-        id: tier.id,
-        details: {
-          name, description: tier.description, price: tier.price, quantity: tier.quantity,
-          salesStartDate: salesStart.toISOString(), salesEndDate: salesEnd.toISOString()
-        }
-      });
-    }
+    }));
 
     this.loading = true;
     this.error = null;
@@ -218,7 +273,7 @@ export class EventFormComponent implements OnInit {
       endDateTime: ends.toISOString(),
       venueId: Number(formValue.venueId),
       categoryId: Number(formValue.categoryId),
-      capacity: formValue.capacity,
+      capacity: Number(formValue.capacity),
       imageUrl: formValue.imageUrl,
       ticketTiers
     };
@@ -234,7 +289,6 @@ export class EventFormComponent implements OnInit {
     });
   }
 
-
   toDatetimeLocal(isoString: string): string {
     const date = new Date(isoString);
     const year = date.getFullYear();
@@ -246,7 +300,6 @@ export class EventFormComponent implements OnInit {
   }
 
   getFormControl(index: number, fieldName: string): any {
-    const control = this.ticketTiers.at(index)?.get(fieldName);
-    return control || null;
+    return this.ticketTiers.at(index)?.get(fieldName) || null;
   }
 }

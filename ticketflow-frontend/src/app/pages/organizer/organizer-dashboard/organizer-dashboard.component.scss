@@ -1,5 +1,5 @@
 .organizer-dashboard {
-  padding: 24px;
+  padding: clamp(1.25rem, 3vw, 2rem);
   max-width: 1200px;
   margin: 0 auto;
 
@@ -7,91 +7,124 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--border-color, #e5dde2);
 
     h1 {
       margin: 0;
-      font-size: 28px;
-      color: #333;
+      font-size: clamp(1.45rem, 3vw, 1.9rem);
+      font-weight: 760;
+      color: var(--plum, #1b1120);
+      letter-spacing: -0.025em;
     }
 
     .btn-refresh {
-      padding: 8px 16px;
-      background: linear-gradient(135deg, #6b1b6b 0%, #9d1b4a 100%);
-      color: white;
-      border: none;
-      border-radius: 4px;
+      min-height: 40px;
+      padding: 0.5rem 1.05rem;
+      background: var(--bg-primary, #fff);
+      color: var(--text-primary, #1c161d);
+      border: 1px solid var(--control-border, #c5b8c2);
+      border-radius: var(--radius-sm, 6px);
       cursor: pointer;
-      font-size: 14px;
-      transition: opacity 0.2s;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: background-color 140ms ease, border-color 140ms ease;
 
       &:hover {
-        opacity: 0.9;
+        background: var(--bg-hover, #f5f0f3);
+        border-color: #a695a2;
       }
     }
   }
 
   .error-message {
-    background-color: #fee;
-    border: 1px solid #fcc;
-    color: #c33;
-    padding: 12px 16px;
-    border-radius: 4px;
-    margin-bottom: 16px;
+    background-color: #fdf4f4;
+    border: 1px solid #e8bcbc;
+    color: var(--danger-color, #9e2a2b);
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-sm, 6px);
+    margin-bottom: 1rem;
+    font-size: 0.92rem;
   }
 
   .loading {
     text-align: center;
-    padding: 32px;
-    color: #999;
+    padding: 2.5rem 1.5rem;
+    color: var(--text-secondary, #5f5361);
   }
 
   .dashboard-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    margin-bottom: 32px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
   }
 
   .stat-card {
-    background: white;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    background: var(--bg-primary, #fff);
+    border: 1px solid var(--border-color, #e5dde2);
+    padding: 1.25rem 1.4rem;
+    border-radius: var(--radius-md, 10px);
+    color: var(--plum, #1b1120);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.45rem;
+    transition: border-color 140ms ease, background-color 140ms ease;
 
     h3 {
-      margin: 0 0 12px 0;
-      font-size: 14px;
-      color: #666;
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 680;
+      color: var(--text-secondary, #5f5361);
       text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     .stat-value {
-      font-size: 32px;
-      font-weight: 600;
-      color: #6b1b6b;
+      font-size: 2rem;
+      font-weight: 760;
+      color: var(--plum, #1b1120);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+  }
+
+  a.stat-card {
+    font-weight: 650;
+    color: var(--primary-color, #861b5a);
+    font-size: 0.95rem;
+
+    &:hover {
+      background: var(--bg-tint, #f4ecf1);
+      border-color: var(--primary-color, #861b5a);
     }
   }
 
   .events-section {
     h2 {
-      margin-top: 0;
-      margin-bottom: 20px;
-      font-size: 20px;
-      color: #333;
+      margin: 0 0 1rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--plum, #1b1120);
     }
 
     .empty-state {
-      background: #f9f9f9;
-      padding: 32px;
+      background: var(--bg-primary, #fff);
+      border: 1px solid var(--border-color, #e5dde2);
+      padding: 2.25rem 1.5rem;
       text-align: center;
-      border-radius: 8px;
-      color: #999;
+      border-radius: var(--radius-md, 10px);
+      color: var(--text-secondary, #5f5361);
 
       a {
-        color: #9d1b4a;
+        color: var(--primary-color, #861b5a);
         text-decoration: none;
-        font-weight: 500;
+        font-weight: 600;
 
         &:hover {
           text-decoration: underline;
@@ -101,101 +134,109 @@
 
     .events-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1rem;
     }
 
     .event-card {
-      background: white;
-      padding: 16px;
-      border-radius: 8px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-      transition: box-shadow 0.2s;
+      background: var(--bg-primary, #fff);
+      border: 1px solid var(--border-color, #e5dde2);
+      padding: 1.15rem 1.2rem;
+      border-radius: var(--radius-md, 10px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      transition: border-color 140ms ease;
 
       &:hover {
-        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        border-color: var(--control-border, #c5b8c2);
       }
 
       .event-header {
         display: flex;
         justify-content: space-between;
-        align-items: start;
-        margin-bottom: 12px;
+        align-items: flex-start;
+        gap: 0.65rem;
+        margin-bottom: 0.25rem;
 
         h3 {
           margin: 0;
-          font-size: 16px;
-          color: #333;
+          font-size: 1rem;
+          font-weight: 680;
+          color: var(--plum, #1b1120);
           flex: 1;
         }
 
         .status {
-          font-size: 12px;
-          padding: 4px 8px;
-          border-radius: 3px;
-          font-weight: 500;
+          font-size: 0.7rem;
+          padding: 0.2rem 0.5rem;
+          border-radius: 4px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
           text-transform: uppercase;
           white-space: nowrap;
 
           &.status-PUBLISHED {
-            background: #e8f5e9;
-            color: #2e7d32;
+            background: var(--success-bg, #edf7f1);
+            color: var(--success-color, #1c5c39);
           }
 
           &.status-DRAFT {
-            background: #fff3e0;
-            color: #e65100;
+            background: var(--warning-bg, #fdf5e8);
+            color: var(--warning-color, #8a4b08);
           }
 
-          &.status-CLOSED {
-            background: #f3e5f5;
-            color: #7b1fa2;
+          &.status-CLOSED,
+          &.status-CANCELLED {
+            background: var(--bg-tint, #f4ecf1);
+            color: var(--text-secondary, #5f5361);
           }
         }
       }
 
-      .event-date {
-        margin: 8px 0;
-        font-size: 13px;
-        color: #666;
-      }
-
+      .event-date,
       .event-venue {
-        margin: 8px 0;
-        font-size: 13px;
-        color: #999;
+        margin: 0;
+        font-size: 0.86rem;
+        color: var(--text-secondary, #5f5361);
       }
 
       .event-actions {
         display: flex;
-        gap: 8px;
-        margin-top: 12px;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 0.85rem;
 
         a {
           flex: 1;
-          padding: 8px 12px;
-          border-radius: 4px;
+          min-height: 38px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.45rem 0.85rem;
+          border-radius: var(--radius-sm, 6px);
           text-align: center;
-          font-size: 13px;
+          font-size: 0.85rem;
+          font-weight: 600;
           text-decoration: none;
-          transition: all 0.2s;
+          transition: background-color 140ms ease, border-color 140ms ease;
 
           &.btn-primary {
-            background: linear-gradient(135deg, #6b1b6b 0%, #9d1b4a 100%);
-            color: white;
+            background: var(--primary-color, #861b5a);
+            color: #fff;
 
             &:hover {
-              opacity: 0.9;
+              background: var(--primary-hover, #691446);
             }
           }
 
           &.btn-secondary {
-            background: #f0f0f0;
-            color: #333;
-            border: 1px solid #ddd;
+            background: var(--bg-primary, #fff);
+            color: var(--text-primary, #1c161d);
+            border: 1px solid var(--control-border, #c5b8c2);
 
             &:hover {
-              background: #e8e8e8;
+              background: var(--bg-hover, #f5f0f3);
             }
           }
         }

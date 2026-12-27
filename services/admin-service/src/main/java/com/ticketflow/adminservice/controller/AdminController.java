@@ -3,6 +3,7 @@ package com.ticketflow.adminservice.controller;
 import com.ticketflow.adminservice.model.AuditLog;
 import com.ticketflow.adminservice.model.ServiceHealth;
 import com.ticketflow.adminservice.service.AuditService;
+import com.ticketflow.adminservice.service.OverviewService;
 import com.ticketflow.adminservice.service.SupervisionService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,10 +23,20 @@ import java.util.Map;
 public class AdminController {
     private final SupervisionService supervisionService;
     private final AuditService auditService;
+    private final OverviewService overviewService;
 
-    public AdminController(SupervisionService supervisionService, AuditService auditService) {
+    public AdminController(SupervisionService supervisionService, AuditService auditService, OverviewService overviewService) {
         this.supervisionService = supervisionService;
         this.auditService = auditService;
+        this.overviewService = overviewService;
+    }
+
+    // ======== GLOBAL OVERVIEW ========
+
+    @GetMapping("/overview")
+    public ResponseEntity<Map<String, Object>> getOverview(Authentication auth) {
+        String token = (auth != null && auth.getPrincipal() instanceof Jwt jwt) ? jwt.getTokenValue() : null;
+        return ResponseEntity.ok(overviewService.collect(token));
     }
 
     // ======== SUPERVISION ========

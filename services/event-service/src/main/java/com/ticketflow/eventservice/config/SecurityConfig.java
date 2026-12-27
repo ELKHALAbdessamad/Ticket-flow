@@ -98,6 +98,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/ticket-tiers/{id}").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/management/events/**").authenticated()
+                .requestMatchers("/api/v1/management/**").authenticated()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/internal/events/**").authenticated()
                 
                 // Admin endpoints

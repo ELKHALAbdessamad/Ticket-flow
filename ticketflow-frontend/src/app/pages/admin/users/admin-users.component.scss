@@ -57,19 +57,17 @@ $warning: #ff9800;
   }
 
   .add-btn {
-    padding: 0.6rem 1.2rem;
-    background: $magenta;
+    padding: 0.65rem 1.25rem;
+    background: $prune;
     color: white;
     border: none;
-    border-radius: 0.4rem;
-    font-weight: 500;
+    border-radius: 0.45rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
 
     &:hover {
-      background: darken($magenta, 10%);
-      transform: translateY(-2px);
-      box-shadow: 0 2px 6px rgba($magenta, 0.3);
+      background: darken($prune, 8%);
     }
   }
 }
@@ -566,5 +564,136 @@ $warning: #ff9800;
       min-height: 32px;
       padding: 0.2rem;
     }
+  }
+}
+
+.role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.role-pill {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #f4e6f1;
+  color: #741653;
+
+  &.role-admin {
+    background: #28132e;
+    color: #ffa3dc;
+  }
+
+  &.role-organizer {
+    background: #f3e0ef;
+    color: #6b1b6b;
+  }
+
+  &.role-entry_agent {
+    background: #e1f4e7;
+    color: #154d2d;
+  }
+
+  &.role-customer {
+    background: #f1eef2;
+    color: #48334d;
+  }
+}
+
+.policy-note {
+  margin: 0.35rem 0 0;
+  color: #5e4862;
+  font-size: 0.9rem;
+  max-width: 52rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.create-user-form {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+
+  label {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #28132e;
+  }
+
+  input:not([type='checkbox']),
+  select {
+    width: 100%;
+    min-height: 42px;
+    padding: 0.5rem 0.7rem;
+    border: 1.5px solid #c9b2c6;
+    border-radius: 0.45rem;
+    font: inherit;
+    margin: 0;
+  }
+}
+
+.name-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: #48334d;
+}
+
+.dialog-subtitle {
+  margin: 0.3rem 0 0.5rem;
+  color: #5e4862;
+  font-size: 0.9rem;
+}
+
+.btn-danger-outline {
+  color: #8f1d1d !important;
+  border-color: #d68d8d !important;
+  background: #fff !important;
+
+  &:hover:not(:disabled) {
+    background: #fdecec !important;
+  }
+}
+
+.protected-label {
+  color: #5e4862;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.roles-dialog .add-btn {
+  padding: 0.6rem 1.15rem;
+  background: #93216b;
+  color: #fff;
+  border: none;
+  border-radius: 0.45rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 520px) {
+  .name-row {
+    grid-template-columns: 1fr;
   }
 }

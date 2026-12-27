@@ -11,7 +11,13 @@ import org.springframework.security.web.SecurityFilterChain;
 class TicketCustomerSecurity {
     @Bean
     SecurityFilterChain customerTicketSecurity(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/api/v1/tickets/customer/me")
+        return http.securityMatcher(
+                        "/api/v1/tickets/customer/me",
+                        "/api/v1/tickets/customer/me/**",
+                        "/api/v1/tickets/*/validate",
+                        "/api/v1/entries/**",
+                        "/api/v1/admin/**")
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))

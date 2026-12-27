@@ -1,12 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 interface NavItem {
   label: string;
   route: string;
-  icon: string;
-  available: boolean;
+  icon: 'dashboard' | 'users' | 'events' | 'categories' | 'venues' | 'supervision' | 'audit';
 }
 
 @Component({
@@ -17,28 +16,33 @@ interface NavItem {
   styleUrls: ['./admin-layout.component.scss']
 })
 export class AdminLayoutComponent {
+  private readonly router = inject(Router);
   sidebarOpen = true;
+  mobileOpen = false;
 
   navItems: NavItem[] = [
-    { label: 'Tableau de bord', route: '/administration', icon: '📊', available: true },
-    { label: 'Utilisateurs', route: '/administration/utilisateurs', icon: '👥', available: true },
-    { label: 'Événements', route: '/administration/evenements', icon: '🎭', available: true },
-    { label: 'Catégories', route: '/administration/categories', icon: '📂', available: true },
-    { label: 'Lieux', route: '/administration/lieux', icon: '📍', available: true },
-    { label: 'Réservations', route: '/administration/reservations', icon: '📋', available: false },
-    { label: 'Supervision', route: '/administration/supervision', icon: '⚙️', available: true },
-    { label: 'Journal d\'audit', route: '/administration/audit', icon: '📜', available: true },
+    { label: 'Tableau de bord', route: '/administration', icon: 'dashboard' },
+    { label: 'Utilisateurs', route: '/administration/utilisateurs', icon: 'users' },
+    { label: 'Événements', route: '/administration/evenements', icon: 'events' },
+    { label: 'Catégories', route: '/administration/categories', icon: 'categories' },
+    { label: 'Lieux', route: '/administration/lieux', icon: 'venues' },
+    { label: 'Supervision', route: '/administration/supervision', icon: 'supervision' },
+    { label: 'Journal d’audit', route: '/administration/audit', icon: 'audit' },
   ];
 
-  toggleSidebar() {
-    this.sidebarOpen = !this.sidebarOpen;
+  toggleSidebar(): void {
+    if (window.matchMedia('(max-width: 768px)').matches) {
+      this.mobileOpen = !this.mobileOpen;
+    } else {
+      this.sidebarOpen = !this.sidebarOpen;
+    }
   }
 
-  backToSite() {
-    window.location.href = '/';
+  closeMobile(): void {
+    this.mobileOpen = false;
   }
 
-  getNavItemClass(item: NavItem): string {
-    return !item.available ? 'disabled' : '';
+  backToSite(): void {
+    void this.router.navigateByUrl('/');
   }
 }

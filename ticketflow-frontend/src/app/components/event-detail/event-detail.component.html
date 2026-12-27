@@ -68,7 +68,7 @@
             
             <div class="tier-pricing">
               <div class="price">{{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }}</div>
-              <button *ngIf="isOnSale(tier)" type="button" class="btn btn-secondary tier-action"
+              <button *ngIf="canReserve && isOnSale(tier)" type="button" class="btn btn-secondary tier-action"
                 [attr.aria-label]="'Sélectionner le tarif ' + tier.name"
                 [attr.aria-pressed]="selectedTier?.id === tier.id" (click)="selectTier(tier)">
                 {{ selectedTier?.id === tier.id ? 'Sélectionné' : 'Sélectionner' }}
@@ -97,7 +97,7 @@
           </div>
           <p class="summary-note">La disponibilité et le prix final sont confirmés lors de la réservation.</p>
         </aside>
-        <a class="btn btn-back" [routerLink]="['/events', event.id, 'checkout']" [queryParams]="selectedTier ? { tier: selectedTier.id, quantity: quantity } : null">Disponibilité de la réservation <span aria-hidden="true">↗</span></a>
+        <a *ngIf="canReserve && selectedTier" class="btn btn-back" [routerLink]="['/events', event.id, 'checkout']" [queryParams]="selectedTier ? { tier: selectedTier.id, quantity: quantity } : null">Continuer vers la réservation <span aria-hidden="true">↗</span></a>
       </section>
 
       <section class="no-tickets-section surface" *ngIf="event.ticketTiers.length === 0">

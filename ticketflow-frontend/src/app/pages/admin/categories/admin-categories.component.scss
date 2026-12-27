@@ -23,19 +23,17 @@ $white: #fff;
   }
 
   .add-btn {
-    padding: 0.6rem 1.2rem;
-    background: $magenta;
+    padding: 0.65rem 1.25rem;
+    background: $prune;
     color: white;
     border: none;
-    border-radius: 0.4rem;
-    font-weight: 500;
+    border-radius: 0.45rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
 
     &:hover {
-      background: darken($magenta, 10%);
-      transform: translateY(-2px);
-      box-shadow: 0 2px 6px rgba($magenta, 0.3);
+      background: darken($prune, 8%);
     }
   }
 }
@@ -150,6 +148,10 @@ $white: #fff;
     border-radius: 0.5rem;
     padding: 2rem;
     max-width: 600px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
     width: 90%;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
 
@@ -220,13 +222,12 @@ $white: #fff;
           }
 
           &.submit-btn {
-            background: $magenta;
+            background: $prune;
             color: white;
+            font-weight: 600;
 
             &:hover:not(:disabled) {
-              background: darken($magenta, 10%);
-              transform: translateY(-2px);
-              box-shadow: 0 2px 6px rgba($magenta, 0.3);
+              background: darken($prune, 8%);
             }
 
             &:disabled {

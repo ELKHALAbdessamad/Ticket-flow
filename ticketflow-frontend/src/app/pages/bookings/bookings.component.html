@@ -1,60 +1,89 @@
-<div class="bookings-page">
+<main id="main-content" class="bookings-page" tabindex="-1">
   <div class="container">
-    <div class="page-header">
-      <h1>Mes réservations</h1>
-      <a routerLink="/compte" class="back-link">← Retour au compte</a>
-    </div>
-
-    <div *ngIf="loading" class="loading-state">
-      <p>Chargement de vos réservations...</p>
-    </div>
-
-    <div *ngIf="error" class="error-state">
-      <p>{{ error }}</p>
-    </div>
-
-    <div *ngIf="!loading && !error && bookings.length === 0" class="empty-state">
-      <p>Vous n'avez aucune réservation pour le moment.</p>
-      <a routerLink="/evenements" class="btn-primary">Découvrir les événements</a>
-    </div>
-
-    <div *ngIf="!loading && !error && bookings.length > 0" class="bookings-list">
-      <div *ngFor="let booking of bookings" class="booking-card">
-        <div class="booking-header">
-          <h3>{{ booking.eventTitle || 'Événement #' + booking.eventId }}</h3>
-          <span class="booking-status" [ngClass]="getStatusClass(booking.status)">
-            {{ getStatusLabel(booking.status) }}
-          </span>
-        </div>
-        
-        <div class="booking-details">
-          <div class="detail-row">
-            <span class="label">Référence :</span>
-            <span class="value">{{ booking.bookingReference }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Date de réservation :</span>
-            <span class="value">{{ formatDate(booking.createdAt) }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Tarif :</span>
-            <span class="value">{{ booking.tierName }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Quantité :</span>
-            <span class="value">{{ booking.quantity }} billet(s)</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Montant total :</span>
-            <span class="value total-price">{{ formatPrice(booking.totalPrice) }}</span>
-          </div>
-        </div>
-
-        <div class="booking-actions">
-          <a *ngIf="booking.status === 'CONFIRMED'" routerLink="/billets" class="btn-secondary">Voir mes billets</a>
-          <button *ngIf="canCancel(booking)" (click)="cancelBooking(booking)" class="btn-danger">Annuler la réservation</button>
-        </div>
+    <header class="page-header">
+      <div>
+        <h1>Mes réservations</h1>
+        <p class="subtitle">Suivez vos commandes, leur statut de paiement et vos billets associés.</p>
       </div>
-    </div>
+      <a routerLink="/evenements" class="btn btn-secondary">Explorer les événements</a>
+    </header>
+
+    @if (notice) {
+      <p class="notice-state" role="status">{{ notice }}</p>
+    }
+
+    @if (loading) {
+      <div class="loading-state" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Chargement de vos réservations…</p>
+      </div>
+    } @else if (error) {
+      <div class="error-state" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" class="btn btn-primary" (click)="loadBookings()">Réessayer</button>
+      </div>
+    } @else if (bookings.length === 0) {
+      <div class="empty-state">
+        <p>Vous n’avez aucune réservation pour le moment.</p>
+        <a routerLink="/evenements" class="btn btn-primary">Découvrir les événements</a>
+      </div>
+    } @else {
+      <div class="bookings-list">
+        @for (booking of bookings; track booking.id) {
+          <article class="booking-card surface">
+            <div class="booking-header">
+              <div>
+                <h2>{{ getEventTitle(booking) }}</h2>
+                <p class="booking-ref">Référence : <strong>{{ booking.bookingReference }}</strong></p>
+              </div>
+              <span class="booking-status" [ngClass]="getStatusClass(booking.status)">
+                {{ getStatusLabel(booking.status) }}
+              </span>
+            </div>
+
+            <div class="booking-details">
+              <div class="detail-row">
+                <span class="label">Date de réservation</span>
+                <span class="value">{{ formatDate(booking.createdAt) }}</span>
+              </div>
+
+              @if (booking.status === 'PENDING_PAYMENT' && booking.expiresAt) {
+                <div class="detail-row">
+                  <span class="label">Expiration de la retenue</span>
+                  <span class="value">{{ formatDate(booking.expiresAt) }}</span>
+                </div>
+              }
+
+              @for (line of booking.lines; track line.id) {
+                <div class="detail-row line-row">
+                  <span class="label">{{ line.ticketTierName }} × {{ line.quantity }}</span>
+                  <span class="value">{{ formatAmount(line.lineTotal ?? line.unitPrice * line.quantity, booking.currency) }}</span>
+                </div>
+              }
+
+              <div class="detail-row total-row">
+                <span class="label">Total ({{ getTotalQuantity(booking) }} place(s))</span>
+                <span class="value total-price">{{ formatAmount(booking.totalAmount, booking.currency) }}</span>
+              </div>
+            </div>
+
+            <div class="booking-actions">
+              @if (booking.status === 'CONFIRMED') {
+                <a routerLink="/billets" [queryParams]="{ reservation: booking.id }" class="btn btn-primary">Voir mes billets</a>
+              }
+              @if (canCancel(booking)) {
+                <button
+                  type="button"
+                  (click)="cancelBooking(booking)"
+                  [disabled]="cancellingId === booking.id"
+                  class="btn btn-danger">
+                  {{ cancellingId === booking.id ? 'Annulation…' : 'Annuler la réservation' }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
   </div>
-</div>
+</main>

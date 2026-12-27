@@ -1,16 +1,38 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { AuthService } from '../../auth/auth.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink],
   templateUrl: './account.component.html',
   styleUrl: './account.component.scss'
 })
 export class AccountComponent {
   constructor(public auth: AuthService) {}
+
+  editing = false;
+  error = '';
+
+  async editProfile(): Promise<void> {
+    this.editing = true;
+    this.error = '';
+    try {
+      await this.auth.editProfile();
+    } catch {
+      this.error = 'Impossible d’ouvrir le formulaire de modification du profil.';
+    } finally {
+      this.editing = false;
+    }
+  }
+
+  get roleLabel(): string {
+    const labels: Record<string, string> = {
+      ADMIN: 'Administrateur',
+      ORGANIZER: 'Organisateur',
+      ENTRY_AGENT: 'Agent d’entrée',
+      CUSTOMER: 'Client'
+    };
+    return this.auth.workspace ? labels[this.auth.workspace] ?? this.auth.workspace : 'Utilisateur';
+  }
 
   get fullName(): string {
     const first = this.auth.firstName;

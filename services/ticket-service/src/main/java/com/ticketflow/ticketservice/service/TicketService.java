@@ -63,22 +63,20 @@ public class TicketService {
         ticket.setQrCodeData(qrCodeBase64);
 
         ticket = ticketRepository.save(ticket);
-        log.info("Ticket generated with code {}", ticket.getTicketCode());
+        log.info("Ticket generated: bookingId={}, eventId={}", ticket.getBookingId(), ticket.getEventId());
 
         return TicketResponse.from(ticket);
     }
 
     @Transactional
     public TicketResponse validateTicket(String ticketCode) {
-        log.info("Validating ticket {}", ticketCode);
-
-        var ticket = ticketRepository.findByTicketCode(ticketCode)
+        var ticket = ticketRepository.findLockedByTicketCode(ticketCode)
                 .orElseThrow(() -> new TicketException("Ticket not found: " + ticketCode));
 
         ticket.validate(Instant.now());
         ticket = ticketRepository.save(ticket);
 
-        log.info("Ticket {} validated successfully", ticketCode);
+        log.info("Ticket validated successfully: eventId={}", ticket.getEventId());
         return TicketResponse.from(ticket);
     }
 
@@ -104,9 +102,8 @@ public class TicketService {
         for (Ticket ticket : tickets) {
             try {
                 ticket.cancel(now);
-                log.info("Cancelled ticket {}", ticket.getTicketCode());
             } catch (IllegalStateException e) {
-                log.warn("Could not cancel ticket {}: {}", ticket.getTicketCode(), e.getMessage());
+                log.warn("Could not cancel a ticket for booking {}: {}", bookingId, e.getMessage());
             }
         }
 

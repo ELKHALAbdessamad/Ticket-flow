@@ -68,6 +68,15 @@ public interface BookingRepo extends JpaRepository<Booking, Long> {
             + "group by booking.currency")
     List<CurrencyTotal> sumTotalsByCurrency(Long customerId, BookingStatus status);
 
+    long countByStatus(BookingStatus status);
+
+    @Query("select coalesce(sum(line.quantity), 0) from BookingLine line where line.booking.status = :status")
+    long sumQuantitiesByBookingStatus(@Param("status") BookingStatus status);
+
+    @Query("select booking.currency as currency, sum(booking.totalAmount) as total "
+            + "from Booking booking where booking.status = :status group by booking.currency")
+    List<CurrencyTotal> sumGlobalTotalsByCurrency(@Param("status") BookingStatus status);
+
     interface CurrencyTotal {
         String getCurrency();
         BigDecimal getTotal();

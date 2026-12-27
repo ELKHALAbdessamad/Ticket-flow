@@ -12,12 +12,21 @@ import { AuthService } from '../../../auth/auth.service';
 })
 export class OrganizerLayoutComponent {
   private readonly auth = inject(AuthService);
+  mobileOpen = false;
 
   get userDisplayName(): string {
     return this.auth.firstName || this.auth.username;
   }
 
-  logout() {
+  toggleMobile(): void {
+    this.mobileOpen = !this.mobileOpen;
+  }
+
+  closeMobile(): void {
+    this.mobileOpen = false;
+  }
+
+  logout(): void {
     this.auth.logout();
   }
 }

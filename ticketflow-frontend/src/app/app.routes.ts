@@ -1,4 +1,6 @@
-import { Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { AuthService } from './auth/auth.service';
 import { HomeComponent } from './pages/home/home.component';
 import type { AccessPage } from './pages/access/access.component';
 import { authGuard } from './auth/auth.guard';
@@ -17,17 +19,39 @@ const checkout: AccessPage = {
   notice: 'Le service de réservation et de paiement est indisponible. Vous pouvez consulter les tarifs dans le catalogue.'
 };
 
+const entryAgentOnlyRedirect = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.initialize();
+  return auth.workspace === 'ENTRY_AGENT' ? router.parseUrl('/controle-entrees') : true;
+};
+
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', component: HomeComponent, title: 'TicketFlow | Concerts et événements' },
-  { path: 'evenements', title: 'Événements | TicketFlow', loadComponent: () => import('./pages/events/events.component').then(module => module.EventsComponent) },
-  { path: 'events/:id/checkout', title: 'Réservation et paiement | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/checkout/checkout.component').then(module => module.CheckoutComponent) },
-  { path: 'events/:id', title: 'Événement | TicketFlow', loadComponent: () => import('./components/event-detail/event-detail.component').then(module => module.EventDetailComponent) },
+  { path: '', pathMatch: 'full', component: HomeComponent, canActivate: [entryAgentOnlyRedirect], title: 'TicketFlow | Concerts et événements' },
+  { path: 'evenements', canActivate: [entryAgentOnlyRedirect], title: 'Événements | TicketFlow', loadComponent: () => import('./pages/events/events.component').then(module => module.EventsComponent) },
+  { path: 'events/:id/checkout', data: { customerOnly: true }, title: 'Réservation et paiement | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/checkout/checkout.component').then(module => module.CheckoutComponent) },
+  { path: 'events/:id', canActivate: [entryAgentOnlyRedirect], title: 'Événement | TicketFlow', loadComponent: () => import('./components/event-detail/event-detail.component').then(module => module.EventDetailComponent) },
   { path: 'connexion', title: 'Se connecter | TicketFlow', loadComponent: loadAuth, data: { authMode: 'login' } },
   { path: 'inscription', title: 'Créer un compte | TicketFlow', loadComponent: loadAuth, data: { authMode: 'signup' } },
   { path: 'mot-de-passe-oublie', title: 'Mot de passe oublié | TicketFlow', loadComponent: loadAuth, data: { authMode: 'forgot' } },
+  {
+    path: 'apres-connexion',
+    component: HomeComponent,
+    canActivate: [async (route: ActivatedRouteSnapshot) => {
+      const auth = inject(AuthService);
+      const router = inject(Router);
+      await auth.initialize();
+      const returnTo = route.queryParamMap.get('retour');
+      if (auth.workspace === 'CUSTOMER' && returnTo && /^\/events\/\d+\/checkout(?:\?|$)/.test(returnTo)) {
+        return router.parseUrl(returnTo);
+      }
+      return router.parseUrl(auth.workspacePath);
+    }]
+  },
   { path: 'compte', title: 'Mon compte | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/account/account.component').then(module => module.AccountComponent) },
-  { path: 'reservations', title: 'Mes réservations | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/bookings/bookings.component').then(m => m.BookingsComponent) },
-  { path: 'billets', title: 'Mes billets | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/tickets/tickets.component').then(m => m.TicketsComponent) },
+  { path: 'reservations', data: { customerOnly: true }, title: 'Mes réservations | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/bookings/bookings.component').then(m => m.BookingsComponent) },
+  { path: 'billets', data: { customerOnly: true }, title: 'Mes billets | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/tickets/tickets.component').then(m => m.TicketsComponent) },
+  { path: 'controle-entrees', data: { roles: ['ORGANIZER', 'ENTRY_AGENT'] }, title: 'Contrôle des entrées | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/organizer/entry/entry.component').then(m => m.EntryComponent) },
   { 
     path: 'organizer',
     canActivate: [authGuard],
@@ -41,16 +65,12 @@ export const routes: Routes = [
       { path: 'event-form/:id', title: 'Modifier un événement | TicketFlow', loadComponent: () => import('./pages/organizer/event-form/event-form.component').then(m => m.EventFormComponent) },
       { path: 'event-detail/:id', title: 'Détails | TicketFlow', loadComponent: () => import('./pages/organizer/event-detail/event-detail.component').then(m => m.EventDetailComponent) },
       { path: 'reservations', title: 'Réservations | TicketFlow', loadComponent: () => import('./pages/organizer/reservations/reservations.component').then(m => m.ReservationsComponent) },
+      { path: 'entrees', title: 'Contrôle des entrées | TicketFlow', loadComponent: () => import('./pages/organizer/entry/entry.component').then(m => m.EntryComponent) },
       { path: 'statistics', title: 'Statistiques | TicketFlow', loadComponent: () => import('./pages/organizer/statistics/statistics.component').then(m => m.StatisticsComponent) },
-      { path: 'profile', title: 'Profil | TicketFlow', loadComponent: () => import('./pages/organizer/profile/profile.component').then(m => m.ProfileComponent) },
+      { path: 'profile', redirectTo: '/compte', pathMatch: 'full' },
     ]
   },
-  { ...accessRoute('checkout', checkout), canActivate: [authGuard] },
-  { ...accessRoute('billets', {
-    title: 'Mes billets',
-    description: 'Consultez les billets associés à vos réservations.',
-    notice: 'Consultez les billets associés à vos réservations.'
-  }), canActivate: [authGuard] },
+  { ...accessRoute('checkout', checkout), canActivate: [entryAgentOnlyRedirect, authGuard] },
   { path: 'organisateur/evenements/nouveau', redirectTo: 'organizer/event-form', pathMatch: 'full' },
   { path: 'organisateur/evenements/:id/modifier', redirectTo: 'organizer/event-form/:id', pathMatch: 'full' },
   { path: 'organisateur/evenements', redirectTo: 'organizer/my-events', pathMatch: 'full' },

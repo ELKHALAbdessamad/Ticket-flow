@@ -6,21 +6,27 @@ import com.ticketflow.eventservice.clients.KeycloakRolesClient.Account;
 import com.ticketflow.eventservice.clients.KeycloakRolesClient.Role;
 import com.ticketflow.eventservice.dto.response.PageResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,7 +41,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
-    private static final Set<String> DISPLAYED_ROLES = Set.of("CUSTOMER", "ORGANIZER", "ADMIN");
+    private static final Set<String> DISPLAYED_ROLES = Set.of("CUSTOMER", "ORGANIZER", "ADMIN", "ENTRY_AGENT");
 
     private final CustomerServiceClient customerClient;
     private final KeycloakRolesClient keycloak;
@@ -55,6 +61,55 @@ public class AdminController {
         List<Identity> users = keycloak.accounts(page * size, size, query).stream()
                 .map(this::identity).toList();
         return PageResponse.from(new PageImpl<>(users, PageRequest.of(page, size), count));
+    }
+
+    @PostMapping("/users/keycloak")
+    public ResponseEntity<Identity> createKeycloakUser(@Valid @RequestBody CreateUserRequest request) {
+        Role mapping = keycloak.role(request.role().name());
+        if (mapping.composite() || !request.role().name().equals(mapping.name())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La définition de ce rôle doit être vérifiée dans Keycloak");
+        }
+        String email = request.email().trim().toLowerCase(java.util.Locale.ROOT);
+        String username = request.username().trim();
+        String firstName = request.firstName().trim();
+        String lastName = request.lastName().trim();
+        boolean temporary = Boolean.TRUE.equals(request.temporaryPassword());
+
+        String userId = keycloak.createAccount(username, email, firstName, lastName, request.password(), temporary);
+        try {
+            keycloak.changeRole(userId, mapping, true);
+        } catch (RuntimeException error) {
+            try {
+                keycloak.deleteAccount(userId);
+            } catch (RuntimeException ignored) {
+                // Best-effort rollback
+            }
+            throw error;
+        }
+
+        if (request.role() == CreatableRole.ORGANIZER || request.role() == CreatableRole.ADMIN) {
+            ensureBusinessProfile(firstName, lastName, email);
+        }
+
+        Identity created = identity(keycloak.account(userId));
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @DeleteMapping("/users/keycloak/{id}")
+    public ResponseEntity<Void> deleteKeycloakUser(@PathVariable @Size(max = 255) String id, Principal principal) {
+        if (!id.matches("[A-Za-z0-9:_-]+")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identifiant Keycloak invalide");
+        }
+        if (principal != null && id.equals(principal.getName())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Vous ne pouvez pas supprimer votre propre compte");
+        }
+        Account account = keycloak.account(id);
+        if (account.serviceAccountClientId() != null
+                || (account.username() != null && account.username().startsWith("service-account-"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Un compte de service ne peut pas être supprimé");
+        }
+        keycloak.deleteAccount(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/users/keycloak/{id}/roles/{role}")
@@ -84,6 +139,18 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    private void ensureBusinessProfile(String firstName, String lastName, String email) {
+        try {
+            customerClient.getByEmail(email);
+        } catch (Exception missing) {
+            try {
+                customerClient.create(new CustomerServiceClient.CreateCustomerRequest(firstName, lastName, email));
+            } catch (Exception ignored) {
+                // Will be created on demand or surfaced clearly if Customer Service is unreachable
+            }
+        }
+    }
+
     private Identity identity(Account account) {
         List<String> effective = businessRoles(keycloak.roles(account.id(), true));
         List<String> direct = businessRoles(keycloak.roles(account.id(), false));
@@ -100,8 +167,17 @@ public class AdminController {
         return roles.stream().map(Role::name).filter(DISPLAYED_ROLES::contains).distinct().sorted().toList();
     }
 
-    public enum EditableRole { CUSTOMER, ORGANIZER }
+    public enum EditableRole { CUSTOMER, ORGANIZER, ENTRY_AGENT }
+    public enum CreatableRole { ORGANIZER, ADMIN, ENTRY_AGENT }
     public record RoleChange(@NotNull Boolean assigned) {}
+    public record CreateUserRequest(
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{3,50}", message = "Identifiant invalide (3-50 caractères alphanumériques, . _ -)") String username,
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(max = 100) String firstName,
+            @NotBlank @Size(max = 100) String lastName,
+            @NotBlank @Size(min = 8, max = 128) String password,
+            @NotNull CreatableRole role,
+            Boolean temporaryPassword) {}
     public record Identity(String id, String username, String email, String firstName, String lastName,
                            boolean active, Instant createdAt, List<String> roles, List<String> directRoles,
                            boolean editable) {}
@@ -116,28 +192,21 @@ public class AdminController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         try {
-            // Appel au Customer Service pour récupérer tous les clients
             List<?> allCustomers = customerClient.listAllCustomers();
-            
             if (allCustomers == null) {
                 allCustomers = List.of();
             }
-            
-            // Implémenter la pagination en mémoire
             int start = page * size;
             int end = Math.min(start + size, allCustomers.size());
             List<?> pageContent = allCustomers.subList(start, Math.max(start, end));
-            
-            Page<?> customerPage = new PageImpl<>(pageContent, 
-                    PageRequest.of(page, size), 
+            Page<?> customerPage = new PageImpl<>(pageContent,
+                    PageRequest.of(page, size),
                     allCustomers.size());
-            
             return ResponseEntity.ok(PageResponse.from(customerPage.map(c -> c)));
         } catch (Exception e) {
-            // Log l'erreur et retourner une page vide
             System.err.println("Error fetching users from Customer Service: " + e.getMessage());
-            Page<?> emptyPage = new PageImpl<>(List.of(), 
-                    PageRequest.of(page, size), 
+            Page<?> emptyPage = new PageImpl<>(List.of(),
+                    PageRequest.of(page, size),
                     0);
             return ResponseEntity.ok(PageResponse.from(emptyPage));
         }

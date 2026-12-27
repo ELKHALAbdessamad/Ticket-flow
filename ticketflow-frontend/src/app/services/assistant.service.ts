@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface Message {
   id: string;
@@ -31,7 +32,7 @@ export interface ChatResponse {
 @Injectable({ providedIn: 'root' })
 export class AssistantService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = '/api/assistant';
+  private readonly apiUrl = `${environment.apiUrl}/api/assistant`;
 
   createConversation(): Observable<Conversation> {
     return this.http.post<Conversation>(`${this.apiUrl}/conversations`, {});

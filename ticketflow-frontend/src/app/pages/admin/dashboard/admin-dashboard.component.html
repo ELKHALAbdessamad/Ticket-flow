@@ -1,44 +1,111 @@
 <div class="admin-dashboard">
-  <!-- Header -->
-  <div class="dashboard-header">
-    <h1>Tableau de bord d'administration</h1>
-    <button (click)="refresh()" class="refresh-btn">Actualiser</button>
-  </div>
+  <header class="dashboard-header">
+    <div>
+      <h1>Tableau de bord d’administration</h1>
+      @if (overview?.generatedAt) {
+        <p class="updated-at">Données actualisées le {{ overview?.generatedAt | date:'dd/MM/yyyy à HH:mm' }}</p>
+      }
+    </div>
+    <button type="button" (click)="refresh()" class="refresh-btn" [disabled]="loading">Actualiser</button>
+  </header>
 
-  <!-- Loading State -->
-  <div *ngIf="loading" class="loading-state">
-    <p>Chargement des données...</p>
-  </div>
+  <nav class="dashboard-shortcuts" aria-label="Raccourcis d’administration">
+    <a routerLink="/administration/utilisateurs">Utilisateurs</a>
+    <a routerLink="/administration/evenements">Événements</a>
+    <a routerLink="/administration/categories">Catégories</a>
+    <a routerLink="/administration/lieux">Lieux</a>
+    <a routerLink="/administration/supervision">Supervision</a>
+    <a routerLink="/administration/audit">Audit</a>
+  </nav>
 
-  <!-- Error State -->
-  <div *ngIf="error && !loading" class="error-state">
-    <p>{{ error }}</p>
-  </div>
-
-  <!-- KPI Grid -->
-  <div *ngIf="!loading && !error && kpiCards.length > 0" class="kpi-grid">
-    <div *ngFor="let card of kpiCards" class="kpi-card" [ngClass]="'color-' + card.color">
-      <div class="kpi-header">
-        <h3>{{ card.label }}</h3>
+  @if (loading) {
+    <div class="loading-state" role="status">
+      <p>Chargement des données…</p>
+    </div>
+  } @else if (error) {
+    <div class="error-state" role="alert">
+      <p>{{ error }}</p>
+    </div>
+  } @else {
+    <section aria-labelledby="catalog-kpi-title">
+      <h2 id="catalog-kpi-title" class="section-title">Comptes & catalogue</h2>
+      <div class="kpi-grid">
+        @for (card of kpiCards; track card.label) {
+          <article class="kpi-card" [ngClass]="'color-' + card.color">
+            <div class="kpi-header"><h3>{{ card.label }}</h3></div>
+            <div class="kpi-value"><span class="value">{{ card.value }}</span></div>
+          </article>
+        }
       </div>
-      <div class="kpi-value">
-        <span class="value">{{ card.value }}</span>
+    </section>
+
+    <section aria-labelledby="business-kpi-title">
+      <h2 id="business-kpi-title" class="section-title">Ventes, paiements & billetterie</h2>
+      @if (businessCards.length > 0) {
+        <div class="kpi-grid">
+          @for (card of businessCards; track card.label) {
+            <article class="kpi-card" [ngClass]="'color-' + card.color">
+              <div class="kpi-header"><h3>{{ card.label }}</h3></div>
+              <div class="kpi-value"><span class="value">{{ card.value }}</span></div>
+              @if (card.detail) { <p class="kpi-detail">{{ card.detail }}</p> }
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="unavailable-note">Les agrégats globaux de réservations, billets et paiements sont temporairement indisponibles.</p>
+      }
+    </section>
+
+    <div class="summary-section">
+      @if (reconciliationRows.length > 0) {
+        <section class="summary-card summary-revenue" aria-labelledby="reconciliation-title">
+          <h3 id="reconciliation-title">Rapprochement réservations / paiements</h3>
+          <div class="table-scroll">
+            <table class="reconciliation-table">
+              <thead>
+                <tr>
+                  <th>Devise</th>
+                  <th>Réservations confirmées</th>
+                  <th>Paiements réussis</th>
+                  <th>Écart</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of reconciliationRows; track row.currency) {
+                  <tr>
+                    <td><strong>{{ row.currency }}</strong></td>
+                    <td>{{ formatCurrency(row.bookedAmount, row.currency) }}</td>
+                    <td>{{ formatCurrency(row.paidAmount, row.currency) }}</td>
+                    <td>{{ formatCurrency(row.difference, row.currency) }}</td>
+                    <td>
+                      <span class="reconcile-badge" [class.reconcile-ok]="row.matched" [class.reconcile-warn]="!row.matched">
+                        {{ row.matched ? 'Rapproché' : 'Écart à vérifier' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <div class="summary-card summary-performance">
+        <h3>Aperçu global</h3>
+        <ul>
+          <li>
+            <span class="label">Taux de publication</span>
+            <span class="value">{{ getPublicationRate() }} %</span>
+          </li>
+          @if (overview?.bookings?.available) {
+            <li>
+              <span class="label">Annulées / expirées</span>
+              <span class="value">{{ (overview?.bookings?.cancelledBookings ?? 0) + (overview?.bookings?.expiredBookings ?? 0) }}</span>
+            </li>
+          }
+        </ul>
       </div>
     </div>
-  </div>
-
-  <p *ngIf="!loading && !error">Les statistiques globales de réservations, billets et paiements sont indisponibles.</p>
-  <!-- Summary Stats -->
-  <div *ngIf="!loading && !error" class="summary-section">
-    <div class="summary-card summary-performance">
-      <h3>Aperçu global</h3>
-      <ul>
-
-        <li>
-          <span class="label">Taux de publication:</span>
-          <span class="value">{{ getPublicationRate() }}%</span>
-        </li>
-      </ul>
-    </div>
-  </div>
+  }
 </div>

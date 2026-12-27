@@ -33,7 +33,7 @@
                 <span class="status" [ngClass]="'status-' + event.status">{{ event.status }}</span>
               </div>
               <p class="event-date">{{ event.startDateTime | date:'medium' }}</p>
-              <p class="event-venue">📍 {{ event.venue?.name || 'Lieu non assigné' }}</p>
+              <p class="event-venue">{{ event.venue?.name || 'Lieu non assigné' }}</p>
               <div class="event-actions">
                 <a *ngIf="event.status === 'DRAFT'" [routerLink]="['/organizer/event-form', event.id]" class="btn-secondary">Modifier</a>
                 <a [routerLink]="['/organizer/event-detail', event.id]" class="btn-primary">Voir détails</a>

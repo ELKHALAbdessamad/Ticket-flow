@@ -1,12 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Event, TicketTier } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 import { CheckoutService } from '../../services/checkout.service';
 
 @Component({ standalone: true, imports: [CommonModule, RouterLink], templateUrl: './checkout.component.html', styleUrl: './checkout.component.scss' })
 export class CheckoutComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly events = inject(EventService);
   private readonly checkout = inject(CheckoutService);
@@ -35,12 +36,13 @@ export class CheckoutComponent implements OnInit {
     }
     this.checkout.reserveAndPay(this.event.id, this.tier.id, this.quantity, this.attempt.key).subscribe({ next: result => { this.submitting = false;
       if (result.payment.status === 'SUCCESS') {
-        this.success = `Paiement confirmé (${result.payment.paymentReference}). Référence : ${result.booking.bookingReference}.`;
+        this.success = `Paiement confirmé. Référence : ${result.booking.bookingReference}.`;
+        void this.router.navigate(['/billets'], { queryParams: { reservation: result.booking.id }, replaceUrl: true });
       } else if (result.payment.status === 'PENDING' || result.payment.status === 'PROCESSING') {
-        this.success = `Paiement en cours. Référence : ${result.booking.bookingReference}.`;
+        this.success = `Paiement en cours de confirmation. Référence : ${result.booking.bookingReference}.`;
       } else {
         this.attempt = undefined;
-        this.error = `Le paiement a échoué. Référence : ${result.booking.bookingReference}.`;
+        this.error = `Le paiement a échoué. Référence : ${result.booking.bookingReference}. Vous pouvez réessayer.`;
       } }, error: error => { this.error = this.checkoutError(error); this.submitting = false; } });
   }
 

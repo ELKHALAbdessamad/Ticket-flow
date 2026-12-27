@@ -17,18 +17,30 @@ public class SupervisionService {
     private final WebClient webClient;
     private final String eventServiceUrl;
     private final String bookingServiceUrl;
+    private final String customerServiceUrl;
+    private final String paymentServiceUrl;
+    private final String ticketServiceUrl;
+    private final String notificationServiceUrl;
     private final String mcpServerUrl;
     private final String aiAssistantUrl;
     private final ConcurrentHashMap<String, ServiceHealth> healthCache = new ConcurrentHashMap<>();
 
     public SupervisionService(WebClient.Builder webClientBuilder,
-                             @Value("${event.service.url:http://event-service:8080}") String eventServiceUrl,
-                             @Value("${booking.service.url:http://booking-service:8080}") String bookingServiceUrl,
+                             @Value("${event.service.url:http://event-service:8082}") String eventServiceUrl,
+                             @Value("${booking.service.url:http://booking-service:8083}") String bookingServiceUrl,
+                             @Value("${customer.service.url:http://customer-service:8084}") String customerServiceUrl,
+                             @Value("${payment.service.url:http://payment-service:8085}") String paymentServiceUrl,
+                             @Value("${ticket.service.url:http://ticket-service:8086}") String ticketServiceUrl,
+                             @Value("${notification.service.url:http://notification-service:8087}") String notificationServiceUrl,
                              @Value("${mcp.server.url:http://mcp-server:8090}") String mcpServerUrl,
                              @Value("${ai.assistant.url:http://ai-assistant-service:8091}") String aiAssistantUrl) {
         this.webClient = webClientBuilder.build();
         this.eventServiceUrl = eventServiceUrl;
         this.bookingServiceUrl = bookingServiceUrl;
+        this.customerServiceUrl = customerServiceUrl;
+        this.paymentServiceUrl = paymentServiceUrl;
+        this.ticketServiceUrl = ticketServiceUrl;
+        this.notificationServiceUrl = notificationServiceUrl;
         this.mcpServerUrl = mcpServerUrl;
         this.aiAssistantUrl = aiAssistantUrl;
     }
@@ -37,6 +49,10 @@ public class SupervisionService {
         List<ServiceHealth> services = Arrays.asList(
             checkService("Event Service", eventServiceUrl),
             checkService("Booking Service", bookingServiceUrl),
+            checkService("Customer Service", customerServiceUrl),
+            checkService("Payment Service", paymentServiceUrl),
+            checkService("Ticket Service", ticketServiceUrl),
+            checkService("Notification Service", notificationServiceUrl),
             checkService("MCP Server", mcpServerUrl),
             checkService("AI Assistant", aiAssistantUrl)
         );

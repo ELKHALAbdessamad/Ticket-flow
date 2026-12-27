@@ -203,8 +203,10 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
       TICKETFLOW_TICKET_EVENTS_ENABLED: "true"
+      TICKETFLOW_CLIENTS_EVENT_URL: http://event-service:8082
       TICKETFLOW_CLIENTS_BOOKING_URL: http://booking-service:8083
       TICKETFLOW_CLIENTS_CUSTOMER_URL: http://customer-service:8084
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
     ports:
       - "${TICKET_PORT:-8086}:8086"
     depends_on:
@@ -315,6 +317,10 @@ services:
       EUREKA_URL: http://discovery:8761/eureka/
       EVENT_SERVICE_URL: http://event-service:8082
       BOOKING_SERVICE_URL: http://booking-service:8083
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
+      PAYMENT_SERVICE_URL: http://payment-service:8085
+      TICKET_SERVICE_URL: http://ticket-service:8086
+      NOTIFICATION_SERVICE_URL: http://notification-service:8087
     depends_on:
       database-init:
         condition: service_completed_successfully
@@ -386,6 +392,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 120s
     networks: [ticketflow]
 
 volumes:

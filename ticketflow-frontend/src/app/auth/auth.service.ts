@@ -8,7 +8,7 @@ export class AuthService {
   private readonly keycloak: KeycloakInstance = new Keycloak(environment.keycloak);
   private readonly authenticatedSubject = new BehaviorSubject<boolean>(false);
   readonly authenticated$ = this.authenticatedSubject.asObservable();
-  private initialized = false;
+  private initialization?: Promise<void>;
   private profile?: KeycloakProfile;
 
   get isAuthenticated(): boolean { return this.authenticatedSubject.value; }
@@ -18,9 +18,11 @@ export class AuthService {
   get firstName(): string { return this.profile?.['firstName'] as string ?? this.keycloak.tokenParsed?.['given_name'] ?? this.username; }
   get lastName(): string { return this.profile?.['lastName'] as string ?? this.keycloak.tokenParsed?.['family_name'] ?? ''; }
 
-  async initialize(): Promise<void> {
-    if (this.initialized) return;
-    this.initialized = true;
+  initialize(): Promise<void> {
+    return this.initialization ??= this.initializeKeycloak();
+  }
+
+  private async initializeKeycloak(): Promise<void> {
     try {
       const authenticated = await Promise.race([
         this.keycloak.init({ onLoad: 'check-sso', pkceMethod: 'S256', silentCheckSsoRedirectUri: `${window.location.origin}/assets/silent-check-sso.html`, checkLoginIframe: false }),
@@ -34,10 +36,29 @@ export class AuthService {
     }
   }
 
-  async login(): Promise<void> { await this.keycloak.login({ redirectUri: `${window.location.origin}/compte` }); }
-  async register(): Promise<void> { await this.keycloak.register({ redirectUri: `${window.location.origin}/compte` }); }
-  async loginWithGoogle(): Promise<void> { await this.keycloak.login({ idpHint: 'google', prompt: 'select_account', redirectUri: `${window.location.origin}/compte` }); }
-  async loginWithApple(): Promise<void> { await this.keycloak.login({ idpHint: 'apple', redirectUri: `${window.location.origin}/compte` }); }
+  get workspace(): 'ADMIN' | 'ORGANIZER' | 'ENTRY_AGENT' | 'CUSTOMER' | undefined {
+    return (['ADMIN', 'ORGANIZER', 'ENTRY_AGENT', 'CUSTOMER'] as const).find(role => this.hasRole(role));
+  }
+
+  get workspacePath(): string {
+    if (this.workspace === 'ADMIN') return '/administration';
+    if (this.workspace === 'ORGANIZER') return '/organizer/dashboard';
+    if (this.workspace === 'ENTRY_AGENT') return '/controle-entrees';
+    return '/evenements';
+  }
+
+  async editProfile(): Promise<void> {
+    await this.keycloak.login({ action: 'UPDATE_PROFILE', redirectUri: `${window.location.origin}/compte` });
+  }
+
+  async login(returnTo?: string): Promise<void> {
+    const redirectUri = new URL('/apres-connexion', window.location.origin);
+    if (returnTo) redirectUri.searchParams.set('retour', returnTo);
+    await this.keycloak.login({ redirectUri: redirectUri.href });
+  }
+  async register(): Promise<void> { await this.keycloak.register({ redirectUri: `${window.location.origin}/apres-connexion` }); }
+  async loginWithGoogle(): Promise<void> { await this.keycloak.login({ idpHint: 'google', prompt: 'select_account', redirectUri: `${window.location.origin}/apres-connexion` }); }
+  async loginWithApple(): Promise<void> { await this.keycloak.login({ idpHint: 'apple', redirectUri: `${window.location.origin}/apres-connexion` }); }
   async logout(): Promise<void> { await this.keycloak.logout({ redirectUri: window.location.origin }); this.authenticatedSubject.next(false); this.profile = undefined; }
 
   async updateToken(): Promise<string | undefined> {

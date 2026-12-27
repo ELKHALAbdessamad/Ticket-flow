@@ -1,7 +1,7 @@
 <main class="statistics-container">
   <header class="statistics-header">
     <h1>Statistiques</h1>
-    <p class="subtitle">Réservations et capacité par événement</p>
+    <p class="subtitle">Périmètre : uniquement les événements de votre compte organisateur</p>
   </header>
 
   <label for="statistics-event">Événement</label>
@@ -25,6 +25,7 @@
       <article class="kpi-card"><h2>Places confirmées</h2><p>{{ confirmedPlaces }}</p></article>
       <article class="kpi-card"><h2>Places en attente</h2><p>{{ pendingPlaces }}</p></article>
       <article class="kpi-card"><h2>Capacité tarifaire</h2><p>{{ offeredPlaces }}</p></article>
+      <article class="kpi-card"><h2>Places restantes</h2><p>{{ offeredPlaces > confirmedPlaces + pendingPlaces ? offeredPlaces - confirmedPlaces - pendingPlaces : 0 }}</p></article>
       <article class="kpi-card">
         <h2>Taux de remplissage confirmé</h2>
         <p>{{ offeredPlaces ? ((confirmedPlaces / offeredPlaces) | percent:'1.0-1') : 'Indisponible' }}</p>

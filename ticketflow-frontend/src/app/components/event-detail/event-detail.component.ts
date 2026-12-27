@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Event, TicketTier } from '../../models/event.model';
+import { AuthService } from '../../auth/auth.service';
 import { EventService } from '../../services/event.service';
 
 @Component({
@@ -12,6 +13,7 @@ import { EventService } from '../../services/event.service';
   styleUrls: ['./event-detail.component.scss']
 })
 export class EventDetailComponent implements OnInit {
+  get canReserve(): boolean { return !this.auth.isAuthenticated || this.auth.workspace === 'CUSTOMER'; }
   event: Event | null = null;
   loading = false;
   selectedTier?: TicketTier;
@@ -38,7 +40,8 @@ export class EventDetailComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private eventService: EventService
+    private eventService: EventService,
+    private auth: AuthService
   ) {}
 
   ngOnInit(): void {

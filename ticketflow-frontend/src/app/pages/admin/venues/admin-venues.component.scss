@@ -1,13 +1,14 @@
 $prune: #93216b;
+$prune-dark: #741653;
 $magenta: #ffa3dc;
 $light-gray: #f5f5f5;
 $border-color: #e0e0e0;
-$text-primary: #333;
-$text-secondary: #666;
+$text-primary: #25152b;
+$text-secondary: #604b64;
 $white: #fff;
 
 .admin-venues {
-  padding: 2rem;
+  padding: clamp(1rem, 3vw, 2rem);
 }
 
 .page-header {
@@ -18,24 +19,22 @@ $white: #fff;
 
   h1 {
     font-size: 1.8rem;
-    color: $prune;
+    color: $prune-dark;
     margin: 0;
   }
 
   .add-btn {
-    padding: 0.6rem 1.2rem;
-    background: $magenta;
-    color: white;
+    padding: 0.65rem 1.25rem;
+    background: $prune;
+    color: $white;
     border: none;
-    border-radius: 0.4rem;
-    font-weight: 500;
+    border-radius: 0.45rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
 
     &:hover {
-      background: darken($magenta, 10%);
-      transform: translateY(-2px);
-      box-shadow: 0 2px 6px rgba($magenta, 0.3);
+      background: $prune-dark;
     }
   }
 }
@@ -46,26 +45,26 @@ $white: #fff;
 .empty-state {
   text-align: center;
   padding: 2rem;
-  background: white;
+  background: $white;
   border-radius: 0.5rem;
   color: $text-secondary;
 }
 
 .error-state {
-  color: #f44336;
-  background: rgba(244, 67, 54, 0.05);
+  color: #962b29;
+  background: #fdecec;
 }
 
 .success-state {
-  color: #4caf50;
-  background: rgba(76, 175, 80, 0.05);
-  border-left: 4px solid #4caf50;
+  color: #1b5e20;
+  background: #e8f5e9;
+  border-left: 4px solid #2e7d32;
 }
 
 .table-wrapper {
-  background: white;
+  background: $white;
   border-radius: 0.5rem;
-  overflow: hidden;
+  overflow-x: auto;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 
   .venues-table {
@@ -74,7 +73,7 @@ $white: #fff;
 
     thead {
       background: $prune;
-      color: white;
+      color: $white;
 
       th {
         padding: 1rem;
@@ -89,7 +88,7 @@ $white: #fff;
         transition: background 0.2s;
 
         &:hover {
-          background: rgba($magenta, 0.05);
+          background: rgba($magenta, 0.08);
         }
 
         td {
@@ -97,7 +96,7 @@ $white: #fff;
 
           &.name {
             font-weight: 600;
-            color: $prune;
+            color: $prune-dark;
           }
 
           &.actions {
@@ -114,15 +113,13 @@ $white: #fff;
               font-size: 0.85rem;
 
               &:hover {
-                background: rgba($magenta, 0.1);
-                border-color: $magenta;
+                background: rgba($magenta, 0.14);
+                border-color: $prune;
               }
 
-              &.btn-delete {
-                &:hover {
-                  background: rgba(244, 67, 54, 0.1);
-                  border-color: #f44336;
-                }
+              &.btn-delete:hover {
+                background: #fdecec;
+                border-color: #962b29;
               }
             }
           }
@@ -132,14 +129,10 @@ $white: #fff;
   }
 }
 
-/* Modal */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(27, 14, 36, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -147,19 +140,19 @@ $white: #fff;
   padding: 1rem;
 
   .modal {
-    background: white;
-    border-radius: 0.5rem;
+    background: $white;
+    border-radius: 0.6rem;
     padding: 2rem;
     max-width: 600px;
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     box-sizing: border-box;
-    width: 90%;
+    width: 100%;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
 
     h2 {
-      color: $prune;
+      color: $prune-dark;
       margin: 0 0 1.5rem 0;
       font-size: 1.5rem;
     }
@@ -167,7 +160,7 @@ $white: #fff;
     form {
       display: flex;
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 1.25rem;
 
       .form-group {
         display: flex;
@@ -176,26 +169,24 @@ $white: #fff;
         label {
           font-weight: 600;
           color: $text-primary;
-          margin-bottom: 0.5rem;
+          margin-bottom: 0.4rem;
         }
 
         input,
         textarea {
-          padding: 0.75rem;
+          padding: 0.7rem;
           border: 1px solid $border-color;
-          border-radius: 0.3rem;
+          border-radius: 0.35rem;
           font-size: 0.95rem;
-          transition: border 0.2s;
 
           &:focus {
-            outline: none;
-            border-color: $magenta;
-            box-shadow: 0 0 0 2px rgba($magenta, 0.1);
+            outline: 2px solid $prune;
+            border-color: $prune;
           }
         }
 
         .error {
-          color: #f44336;
+          color: #962b29;
           font-size: 0.85rem;
           margin-top: 0.25rem;
         }
@@ -203,17 +194,18 @@ $white: #fff;
 
       .form-actions {
         display: flex;
-        gap: 1rem;
+        gap: 0.75rem;
         justify-content: flex-end;
-        margin-top: 1rem;
+        margin-top: 0.75rem;
+        flex-wrap: wrap;
 
         button {
+          min-height: 42px;
           padding: 0.6rem 1.2rem;
           border: none;
-          border-radius: 0.3rem;
-          font-weight: 500;
+          border-radius: 0.4rem;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.2s;
 
           &.cancel-btn {
             background: $light-gray;
@@ -225,13 +217,11 @@ $white: #fff;
           }
 
           &.submit-btn {
-            background: $magenta;
-            color: white;
+            background: $prune;
+            color: $white;
 
             &:hover:not(:disabled) {
-              background: darken($magenta, 10%);
-              transform: translateY(-2px);
-              box-shadow: 0 2px 6px rgba($magenta, 0.3);
+              background: $prune-dark;
             }
 
             &:disabled {
@@ -251,10 +241,6 @@ $white: #fff;
     gap: 1rem;
     align-items: flex-start;
 
-    h1 {
-      font-size: 1.3rem;
-    }
-
     .add-btn {
       width: 100%;
     }
@@ -264,6 +250,14 @@ $white: #fff;
     flex-direction: column;
 
     button {
+      width: 100%;
+    }
+  }
+
+  .modal-overlay .modal {
+    padding: 1.25rem;
+
+    form .form-actions button {
       width: 100%;
     }
   }

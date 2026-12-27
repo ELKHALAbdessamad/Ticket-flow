@@ -26,7 +26,7 @@ spring:
             - id: events
               uri: lb://event-service
               predicates:
-                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/ticket-type-templates/**,/api/v1/management/events/**,/api/v1/admin/events,/api/v1/admin/users,/api/v1/admin/users/**
+                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/ticket-type-templates/**,/api/v1/management/**,/api/v1/admin/events,/api/v1/admin/users,/api/v1/admin/users/**
             - id: payments
               uri: lb://payment-service
               predicates:
@@ -42,4 +42,8 @@ spring:
             - id: administration
               uri: lb://admin-service
               predicates:
-                - Path=/api/v1/admin/health,/api/v1/admin/health/cached,/api/v1/admin/audit-logs
+                - Path=/api/v1/admin/health,/api/v1/admin/health/cached,/api/v1/admin/audit-logs,/api/v1/admin/overview
+            - id: entries
+              uri: lb://ticket-service
+              predicates:
+                - Path=/api/v1/entries/**

@@ -11,7 +11,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class CustomerBookingSecurityConfig {
     @Bean
     SecurityFilterChain customerBookingSecurity(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/api/v1/bookings/customer/me", "/api/v1/bookings/customer/me/**", "/api/v1/bookings/organizer/**")
+        return http.securityMatcher("/api/v1/bookings/customer/me", "/api/v1/bookings/customer/me/**", "/api/v1/bookings/organizer/**", "/api/v1/admin/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())

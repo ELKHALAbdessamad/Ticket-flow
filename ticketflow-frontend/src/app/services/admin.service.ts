@@ -34,10 +34,52 @@ export interface HealthCheckResponse {
   services: ServiceHealth[];
 }
 
+export interface CurrencyAmount {
+  currency: string;
+  amount: number;
+}
+
+export interface AdminOverviewResponse {
+  generatedAt: string;
+  bookings: {
+    available: boolean;
+    totalBookings?: number;
+    confirmedBookings?: number;
+    pendingPaymentBookings?: number;
+    cancelledBookings?: number;
+    expiredBookings?: number;
+    paymentFailedBookings?: number;
+    confirmedPlaces?: number;
+    confirmedRevenue?: CurrencyAmount[];
+  };
+  tickets: {
+    available: boolean;
+    totalTickets?: number;
+    issuedTickets?: number;
+    validatedTickets?: number;
+    cancelledTickets?: number;
+    activeGroups?: number;
+  };
+  payments: {
+    available: boolean;
+    totalPayments?: number;
+    successfulPayments?: number;
+    pendingPayments?: number;
+    processingPayments?: number;
+    failedPayments?: number;
+    refundedPayments?: number;
+    successfulRevenue?: CurrencyAmount[];
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = '/api/v1/admin';
+
+  getOverview(): Observable<AdminOverviewResponse> {
+    return this.http.get<AdminOverviewResponse>(`${this.apiUrl}/overview`);
+  }
 
   checkHealth(): Observable<HealthCheckResponse> {
     return this.http.get<HealthCheckResponse>(`${this.apiUrl}/health`);

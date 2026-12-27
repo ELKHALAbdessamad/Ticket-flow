@@ -11,8 +11,19 @@ export interface UserDto {
   createdAt?: string;
 }
 
-export type EditableRole = 'CUSTOMER' | 'ORGANIZER';
+export type EditableRole = 'CUSTOMER' | 'ORGANIZER' | 'ENTRY_AGENT';
+export type CreatableRole = 'ORGANIZER' | 'ADMIN' | 'ENTRY_AGENT';
 export type BusinessRole = EditableRole | 'ADMIN';
+
+export interface CreateKeycloakUserRequest {
+  username: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  role: CreatableRole;
+  temporaryPassword?: boolean;
+}
 
 export interface KeycloakUserDto {
   id: string;
@@ -77,5 +88,13 @@ export class AdminUsersService {
 
   setRole(userId: string, role: EditableRole, assigned: boolean): Observable<void> {
     return this.http.put<void>(`${this.API_URL}/admin/users/keycloak/${encodeURIComponent(userId)}/roles/${role}`, { assigned });
+  }
+
+  createKeycloakUser(payload: CreateKeycloakUserRequest): Observable<KeycloakUserDto> {
+    return this.http.post<KeycloakUserDto>(`${this.API_URL}/admin/users/keycloak`, payload);
+  }
+
+  deleteKeycloakUser(userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.API_URL}/admin/users/keycloak/${encodeURIComponent(userId)}`);
   }
 }
