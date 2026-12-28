@@ -24,6 +24,7 @@ export class AdminLayoutComponent {
     { label: 'Tableau de bord', route: '/administration', icon: 'dashboard' },
     { label: 'Utilisateurs', route: '/administration/utilisateurs', icon: 'users' },
     { label: 'Événements', route: '/administration/evenements', icon: 'events' },
+    { label: 'Modération', route: '/administration/moderation', icon: 'audit' },
     { label: 'Catégories', route: '/administration/categories', icon: 'categories' },
     { label: 'Lieux', route: '/administration/lieux', icon: 'venues' },
     { label: 'Supervision', route: '/administration/supervision', icon: 'supervision' },

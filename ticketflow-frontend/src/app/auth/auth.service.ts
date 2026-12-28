@@ -56,6 +56,10 @@ export class AuthService {
     await this.keycloak.login({ action: 'UPDATE_PASSWORD', redirectUri: `${window.location.origin}/compte` });
   }
 
+  async configureOtp(): Promise<void> {
+    await this.keycloak.login({ action: 'CONFIGURE_TOTP', redirectUri: `${window.location.origin}/compte/securite` });
+  }
+
   async login(returnTo?: string): Promise<void> {
     const redirectUri = new URL('/apres-connexion', window.location.origin);
     if (returnTo) redirectUri.searchParams.set('retour', returnTo);

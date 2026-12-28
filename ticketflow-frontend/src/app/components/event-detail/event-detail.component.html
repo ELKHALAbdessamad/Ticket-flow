@@ -63,6 +63,26 @@
         <section class="venue-section surface" *ngIf="event.venue.description">
           <h2>À propos du lieu</h2>
           <p>{{ event.venue.description }}</p>
+          <p style="margin-top:.55rem;"><a routerLink="/organisateurs/ticketflow-live" style="color:var(--primary-color);font-weight:650;text-decoration:none;">Voir la page de l’organisateur →</a></p>
+        </section>
+
+        <section class="venue-section surface" aria-labelledby="reviews-heading">
+          <h2 id="reviews-heading">Avis vérifiés ({{ reviews.length }})</h2>
+          <div *ngFor="let rev of reviews" style="padding:0.65rem 0;border-bottom:1px solid var(--border-subtle);">
+            <div style="font-size:0.84rem;font-weight:700;">{{ rev.customer_name }} · {{ '★'.repeat(rev.rating) }} <span *ngIf="rev.verified" style="color:var(--success-color);font-size:0.76rem;">· Billet vérifié</span></div>
+            <p style="margin:0.2rem 0 0;font-size:0.9rem;color:var(--text-secondary);">{{ rev.comment }}</p>
+          </div>
+          <form *ngIf="isAuthenticated" (ngSubmit)="submitReview()" style="display:grid;gap:0.5rem;margin-top:0.85rem;">
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <label for="rev-rating" style="font-size:0.84rem;font-weight:650;">Note :</label>
+              <select id="rev-rating" name="reviewRating" [(ngModel)]="reviewRating" style="padding:0.35rem 0.5rem;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-primary);color:var(--text-primary);">
+                <option [ngValue]="5">5 ★</option><option [ngValue]="4">4 ★</option><option [ngValue]="3">3 ★</option><option [ngValue]="2">2 ★</option><option [ngValue]="1">1 ★</option>
+              </select>
+            </div>
+            <textarea name="reviewComment" [(ngModel)]="reviewComment" rows="2" placeholder="Partagez votre expérience..." style="width:100%;padding:0.55rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;"></textarea>
+            <button type="submit" class="btn btn-secondary" style="justify-self:start;">Publier mon avis</button>
+          </form>
+          <p *ngIf="reviewNotice" style="margin:0.5rem 0 0;font-size:0.84rem;color:var(--success-color);font-weight:600;">{{ reviewNotice }}</p>
         </section>
 
       </div>
@@ -86,8 +106,10 @@
                 {{ selectedTier?.id === tier.id ? 'Sélectionné' : 'Sélectionner' }}
               </button>
               <small *ngIf="!isOnSale(tier)">Hors vente</small>
+              <button *ngIf="!isOnSale(tier) && isAuthenticated" type="button" class="btn btn-secondary" style="margin-top:0.35rem;font-size:0.76rem;padding:0.25rem 0.55rem;" (click)="joinWaitlist(tier.name)">Liste d’attente</button>
             </div>
           </div>
+          <p *ngIf="waitlistNotice" style="margin:0.5rem 0 0;font-size:0.84rem;color:var(--primary-color);font-weight:600;">{{ waitlistNotice }}</p>
         </div>
 
         <aside *ngIf="selectedTier as tier" class="ticket-summary" aria-labelledby="summary-title">

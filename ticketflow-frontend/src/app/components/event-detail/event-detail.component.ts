@@ -1,21 +1,30 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Event, TicketTier } from '../../models/event.model';
 import { AuthService } from '../../auth/auth.service';
 import { EventService } from '../../services/event.service';
 import { downloadCalendarIcs } from '../../services/calendar.util';
 import { FavoritesService } from '../../services/favorites.service';
+import { ProFeaturesService, ReviewDto } from '../../services/pro-features.service';
 
 @Component({
   selector: 'app-event-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './event-detail.component.html',
   styleUrls: ['./event-detail.component.scss']
 })
 export class EventDetailComponent implements OnInit {
   readonly favorites = inject(FavoritesService);
+  private readonly pro = inject(ProFeaturesService);
+  reviews: ReviewDto[] = [];
+  reviewRating = 5;
+  reviewComment = '';
+  reviewNotice = '';
+  waitlistNotice = '';
+  get isAuthenticated(): boolean { return this.auth.isAuthenticated; }
   get canReserve(): boolean { return !this.auth.isAuthenticated || this.auth.workspace === 'CUSTOMER'; }
   event: Event | null = null;
   loading = false;
@@ -77,7 +86,36 @@ export class EventDetailComponent implements OnInit {
       const id = +params['id'];
       if (id) {
         this.loadEvent(id);
+        this.loadReviews(id);
+        const ref = this.route.snapshot.queryParamMap.get('ref');
+        if (ref) {
+          this.pro.trackReferral(id, ref).subscribe({ error: () => {} });
+        }
       }
+    });
+  }
+
+  loadReviews(eventId: number): void {
+    this.pro.reviewsForEvent(eventId).subscribe({ next: r => (this.reviews = r), error: () => {} });
+  }
+
+  submitReview(): void {
+    if (!this.event || !this.reviewComment.trim()) return;
+    this.pro.postReview(this.event.id, this.reviewRating, this.reviewComment.trim()).subscribe({
+      next: res => {
+        this.reviewNotice = res.verified ? 'Merci ! Votre avis spectateur vérifié a été publié.' : 'Merci ! Votre avis a été publié.';
+        this.reviewComment = '';
+        this.loadReviews(this.event!.id);
+      },
+      error: () => { this.reviewNotice = 'Connectez-vous pour publier un avis.'; }
+    });
+  }
+
+  joinWaitlist(tierName: string): void {
+    if (!this.event) return;
+    this.pro.joinWaitlist(this.event.id, tierName).subscribe({
+      next: () => { this.waitlistNotice = `Inscrit en liste d’attente pour « ${tierName} ».`; },
+      error: () => { this.waitlistNotice = 'Connectez-vous pour rejoindre la liste d’attente.'; }
     });
   }
 

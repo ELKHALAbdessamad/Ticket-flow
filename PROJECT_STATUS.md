@@ -2,6 +2,27 @@
 
 Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
 
+## Lot SaaS Pro (Packs 1, 2 & 3 complets) — 10 nouvelles pages, Flyway `V7`, QR dynamique HMAC, Broadcast Gmail, Live War Room, i18n `FR / EN`, PWA & Playwright
+
+- **Backend & Base de données** :
+  - Migration Flyway `services/ticket-service/src/main/resources/db/migration/V7__pro_features.sql` appliquée en live dans MySQL (`version=7 | pro features | success=1`) : 7 nouvelles tables (`promo_codes`, `waitlist_entries`, `event_reviews`, `event_announcements`, `event_moderations`, `ticket_transfers`, `referral_clicks`).
+  - `ProFeaturesController.java` (`/api/v1/pro/**`) : codes promo (création, toggle, validation), liens ambassadeurs (`?ref=`), liste d’attente, avis vérifiés (`VALIDATED`), QR dynamique HMAC-SHA256 tournant toutes les 30 s, transfert atomique de billet (invalidation de l’ancien code + émission d’un nouveau), historique d’annonces, liste des participants (e-mail masqué pour `SUPPORT`), modération `ADMIN`, et métriques `Live` par heure.
+  - `BroadcastController.java` (`notification-service`) : `POST /api/v1/notifications/broadcast` (envois d’annonces HTML réelles via Gmail SMTP, réservé `ORGANIZER` / `ADMIN`).
+  - `gateway-api` : routes `/api/v1/pro/**` et règles d’accès (`reviews/event/**`, `promos/validate`, `referrals/track` publics ; endpoints métiers protégés JWT).
+- **10 nouvelles pages Angular & fonctionnalités transverses** :
+  - **Pack 1 (Client & Business)** : `/carte` (carte interactive SVG du Maroc + liens OpenStreetMap par date), `/favoris` (événements & organisateurs suivis), `/organisateurs/:id` (vitrine publique + bouton Suivre), `/organizer/promos` (codes promo + générateur `?ref=` + suivi des clics), `/organizer/annonces` (diffusion Gmail HTML réel + historique), codes promo & options additionnelles (parking, boisson, programme) dans `/checkout`, avis vérifiés + liste d’attente + tracking `?ref=` dans `/events/:id`.
+  - **Pack 2 (Anti-fraude & Jour J)** : `/billets/:id/transfert` (QR dynamique rotatif 30 s + transfert atomique invalidant l’ancien code), `/organizer/participants` (liste filtrable + export CSV + liste d’attente), `/organizer/live` (War Room temps réel auto-refresh 10 s + courbe d’entrées par heure), manifest PWA (`manifest.webmanifest`).
+  - **Pack 3 (Gouvernance, i18n & Qualité)** : `/administration/moderation` (suspension/signalement/réhabilitation tracés), `/compte/securite` (2FA/TOTP via Keycloak `CONFIGURE_TOTP`, mot de passe, session), bascule globale **`FR / EN`** dans le header (`I18nService`), et suite smoke E2E Playwright (`ticketflow-frontend/e2e/ticketflow.spec.ts`).
+- **Résultats vérifiés** :
+  - Maven : `gateway-api` **1/1**, `ticket-service` **31/31**, `notification-service` **2/2** (**0 échec**).
+  - Docker Compose : **16/16 conteneurs actifs et `healthy`**.
+  - Probes live Gateway : `reviews_pub=200`, `promo_val_pub=200`, `gw_health=200`, `promos_mine_noauth=401`, `mod_noauth=401`, `live_noauth=401`, `broadcast_noauth=401`.
+  - Angular : `ng build` **OK (`464,69 kB` initial)** ; `ChromeHeadless` **6/6 OK (`0,652 s`)**.
+  - Chrome Headless CDP (`verify-pro.mjs`) : `/carte` (3 villes, 9 dates, `overflow: false`), `/organisateurs/ticketflow-live` (9 cartes, `overflow: false`), `/favoris` (`overflow: false`), bascule `FR → EN` vérifiée (`Events · Calendar · Map · Favorites`), **`0` erreur console**.
+- **Reste à faire / décisions utilisateur** :
+  - Décider si les deux paiements de test historiques `PAY-TEST-001` / `PAY-TEST-002` doivent être supprimés (laissés intacts par prudence).
+  - Installer `@playwright/test` (`npm i -D @playwright/test`) si vous souhaitez exécuter `e2e/ticketflow.spec.ts` en CI.
+
 ## Thème Keycloak personnalisé `ticketflow` (FR/EN) & pages publiques cohérentes
 
 - **Thème Keycloak `ticketflow` (`infra/themes/ticketflow/`) monté dans `compose.yaml` et activé sur le realm live** :

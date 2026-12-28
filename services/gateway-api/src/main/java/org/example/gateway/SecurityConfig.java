@@ -38,11 +38,12 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers("/actuator/health", "/actuator/info").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/venues/**", "/api/v1/categories/**", "/api/v1/ticket-tiers/**", "/api/v1/ticket-type-templates/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/venues/**", "/api/v1/categories/**", "/api/v1/ticket-tiers/**", "/api/v1/ticket-type-templates/**", "/api/v1/pro/reviews/event/**", "/api/v1/pro/promos/validate").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/v1/pro/referrals/track").permitAll()
                         .pathMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .pathMatchers("/api/v1/management/**").hasAnyRole("ORGANIZER", "ADMIN", "ENTRY_AGENT")
                         .pathMatchers("/api/v1/entries/**").hasAnyRole("ORGANIZER", "ENTRY_AGENT", "ADMIN")
-                        .pathMatchers("/api/v1/bookings/**", "/api/v1/inventory/**", "/api/v1/payments/**", "/api/v1/tickets/**", "/api/v1/support/**", "/api/v1/notifications/**", "/api/v1/customers/**", "/api/customers/**").authenticated()
+                        .pathMatchers("/api/v1/bookings/**", "/api/v1/inventory/**", "/api/v1/payments/**", "/api/v1/tickets/**", "/api/v1/support/**", "/api/v1/pro/**", "/api/v1/notifications/**", "/api/v1/customers/**", "/api/customers/**").authenticated()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();

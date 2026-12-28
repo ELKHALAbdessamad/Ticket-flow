@@ -121,6 +121,12 @@
                         (click)="addToCalendar(ticket)">
                         Calendrier (.ics)
                       </button>
+                      <a
+                        class="btn-toggle"
+                        style="width:auto;margin-top:0;display:inline-flex;align-items:center;text-decoration:none;"
+                        [routerLink]="['/billets', ticket.id, 'transfert']">
+                        QR dynamique / Transférer
+                      </a>
                     </div>
                   }
                   @if (downloadError?.id === 'ticket-' + ticket.id) {

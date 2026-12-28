@@ -17,20 +17,31 @@
 
     <nav aria-label="Navigation principale">
       @if (auth.workspace !== 'ENTRY_AGENT') {
-        <a routerLink="/evenements" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Événements</a>
-        <a routerLink="/agenda" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Agenda</a>
+        <a routerLink="/evenements" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('events') }}</a>
+        <a routerLink="/agenda" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('agenda') }}</a>
+        <a routerLink="/carte" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('map') }}</a>
+        <a routerLink="/favoris" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('favorites') }}</a>
       }
       @if (auth.workspace === 'CUSTOMER') {
-        <a routerLink="/reservations" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Réservations</a>
-        <a routerLink="/billets" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Billets</a>
-        <a routerLink="/aide" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Aide</a>
+        <a routerLink="/reservations" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('bookings') }}</a>
+        <a routerLink="/billets" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('tickets') }}</a>
+        <a routerLink="/aide" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('help') }}</a>
       } @else if (auth.workspace === 'ENTRY_AGENT') {
-        <a routerLink="/controle-entrees" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Contrôle des entrées</a>
+        <a routerLink="/controle-entrees" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('entryControl') }}</a>
       } @else if (auth.workspace === 'SUPPORT') {
-        <a routerLink="/support" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Support</a>
+        <a routerLink="/support" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('support') }}</a>
       } @else if (auth.workspace === 'ADMIN' || auth.workspace === 'ORGANIZER') {
-        <a [routerLink]="auth.workspacePath" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Tableau de bord</a>
+        <a [routerLink]="auth.workspacePath" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('dashboard') }}</a>
       }
+
+      <button
+        type="button"
+        class="theme-toggle"
+        style="width:auto;padding:0 .55rem;border-radius:6px;font-size:.74rem;font-weight:750;"
+        (click)="toggleLang()"
+        [attr.aria-label]="lang === 'FR' ? 'Switch language to English' : 'Passer en français'">
+        {{ lang }}
+      </button>
 
       <button
         type="button"
@@ -87,7 +98,18 @@
               <circle cx="12" cy="8" r="4"/>
               <path d="M5 20a7 7 0 0 1 14 0"/>
             </svg>
-            <span>Mon profil</span>
+            <span>{{ i18n.t('profile') }}</span>
+          </a>
+
+          <a
+            routerLink="/compte/securite"
+            class="dropdown-item"
+            role="menuitem"
+            (click)="closeDropdown()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span>{{ i18n.t('security') }}</span>
           </a>
 
           <div class="dropdown-divider"></div>

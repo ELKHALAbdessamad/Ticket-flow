@@ -23,6 +23,10 @@ export class FavoritesService {
     return this.ids.size;
   }
 
+  getAll(): number[] {
+    return [...this.ids];
+  }
+
   private load(): number[] {
     try {
       const raw = localStorage.getItem(this.storageKey);

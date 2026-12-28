@@ -1,19 +1,30 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Event, TicketTier } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 import { CheckoutService } from '../../services/checkout.service';
+import { ProFeaturesService, PromoValidation } from '../../services/pro-features.service';
 
-@Component({ standalone: true, imports: [CommonModule, RouterLink], templateUrl: './checkout.component.html', styleUrl: './checkout.component.scss' })
+@Component({ standalone: true, imports: [CommonModule, FormsModule, RouterLink], templateUrl: './checkout.component.html', styleUrl: './checkout.component.scss' })
 export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly events = inject(EventService);
   private readonly checkout = inject(CheckoutService);
+  private readonly pro = inject(ProFeaturesService);
   private attempt?: { quantity: number; key: string };
   private countdownTimer?: number;
   remainingSeconds = 600;
+  promoCode = '';
+  promoResult: PromoValidation | null = null;
+  promoChecking = false;
+  addons = [
+    { id: 'parking', label: 'Place de parking VIP', price: 8, selected: false },
+    { id: 'drink', label: 'Boisson d’accueil', price: 5, selected: false },
+    { id: 'program', label: 'Programme collector', price: 6, selected: false }
+  ];
   event: Event | null = null; tier: TicketTier | null = null; quantity = 1; loading = true; submitting = false; error = ''; success = '';
   ngOnInit(): void {
     this.startCountdown();
@@ -51,8 +62,19 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   isOnSale(tier: TicketTier): boolean { const now = Date.now(); return this.event?.status === 'PUBLISHED' && now < Date.parse(this.event.startDateTime) && now >= Date.parse(tier.salesStartDate) && now < Date.parse(tier.salesEndDate) && tier.quantity > 0; }
-  get total(): number { return this.tier ? this.tier.price * this.quantity : 0; }
-  changeQuantity(delta: number): void { if (this.tier) this.quantity = Math.max(1, Math.min(this.quantity + delta, this.tier.quantity)); }
+  get addonsTotal(): number { return this.addons.filter(a => a.selected).reduce((sum, a) => sum + a.price, 0); }
+  get subtotal(): number { return (this.tier ? this.tier.price * this.quantity : 0) + this.addonsTotal; }
+  get discountAmount(): number { return this.promoResult?.valid ? Number(this.promoResult.discountAmount ?? 0) : 0; }
+  get total(): number { return Math.max(0, this.subtotal - this.discountAmount); }
+  changeQuantity(delta: number): void { if (this.tier) { this.quantity = Math.max(1, Math.min(this.quantity + delta, this.tier.quantity)); this.promoResult = null; } }
+  applyPromo(): void {
+    if (!this.promoCode.trim() || !this.event) return;
+    this.promoChecking = true;
+    this.pro.validatePromo(this.promoCode.trim(), this.event.id, this.subtotal).subscribe({
+      next: res => { this.promoChecking = false; this.promoResult = res; },
+      error: () => { this.promoChecking = false; this.promoResult = { valid: false, reason: 'Vérification impossible pour le moment.' }; }
+    });
+  }
   submit(): void {
     if (!this.event || !this.tier || this.submitting || this.success) return;
     this.submitting = true; this.error = '';

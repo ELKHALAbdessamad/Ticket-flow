@@ -37,8 +37,29 @@
             <button class="btn btn-secondary" type="button" aria-label="Ajouter une place" [disabled]="quantity >= tier.quantity" (click)="changeQuantity(1)">+</button>
           </div>
         </div>
+        <div style="display:grid;gap:0.45rem;padding:0.75rem 0;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);">
+          <strong style="font-size:0.86rem;">Options additionnelles (optionnelles)</strong>
+          @for (addon of addons; track addon.id) {
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.88rem;cursor:pointer;">
+              <span style="display:inline-flex;align-items:center;gap:0.5rem;">
+                <input type="checkbox" [(ngModel)]="addon.selected" [name]="addon.id">
+                <span>{{ addon.label }}</span>
+              </span>
+              <strong>+{{ addon.price | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong>
+            </label>
+          }
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;padding:0.65rem 0;">
+          <input type="text" [(ngModel)]="promoCode" name="promoCode" placeholder="Code promo (ex. EARLYBIRD)" style="flex:1;min-width:11rem;min-height:38px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+          <button type="button" class="btn btn-secondary" (click)="applyPromo()" [disabled]="promoChecking">{{ promoChecking ? '…' : 'Appliquer' }}</button>
+        </div>
+        @if (promoResult) {
+          <p [style.color]="promoResult.valid ? 'var(--success-color)' : 'var(--danger-color)'" style="margin:0;font-size:0.84rem;font-weight:600;">
+            {{ promoResult.valid ? 'Code ' + promoResult.code + ' appliqué (-' + promoResult.discountPercent + ' %)' : promoResult.reason }}
+          </p>
+        }
         <div class="summary-row total">
-          <strong>Total à payer</strong>
+          <strong>Total tout compris</strong>
           <strong aria-live="polite">{{ total | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong>
         </div>
       </div>

@@ -17,9 +17,13 @@ class TicketCustomerSecurity {
                         "/api/v1/tickets/*/validate",
                         "/api/v1/entries/**",
                         "/api/v1/support/**",
+                        "/api/v1/pro/**",
                         "/api/v1/admin/**")
                 .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/pro/reviews/event/**", "/api/v1/pro/promos/validate").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/pro/referrals/track").permitAll()
+                        .anyRequest().authenticated())
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

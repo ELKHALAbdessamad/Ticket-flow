@@ -46,7 +46,7 @@ spring:
             - id: entries
               uri: lb://ticket-service
               predicates:
-                - Path=/api/v1/entries/**,/api/v1/support/**
+                - Path=/api/v1/entries/**,/api/v1/support/**,/api/v1/pro/**
             - id: notifications
               uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8087}
               predicates:
