@@ -47,6 +47,9 @@
         <a [routerLink]="['/organizer/event-detail', event.id]" class="btn-action btn-detail">
           Détails & agents
         </a>
+        <a [routerLink]="['/organizer/event-form']" [queryParams]="{ duplicate: event.id }" class="btn-action">
+          Dupliquer
+        </a>
         <a *ngIf="event.status === 'DRAFT'" [routerLink]="['/organizer/event-form', event.id]" class="btn-action">
           Modifier
         </a>

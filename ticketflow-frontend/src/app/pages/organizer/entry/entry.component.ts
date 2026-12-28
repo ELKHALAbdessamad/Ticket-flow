@@ -4,6 +4,7 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@an
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../auth/auth.service';
+import { downloadCsv } from '../../../services/download-csv';
 
 interface EntryLookupResponse {
   type: 'INDIVIDUAL' | 'GROUP';
@@ -66,6 +67,15 @@ interface EntryAuditRow {
   validatedAt: string;
 }
 
+interface EntryEventStats {
+  eventId: number;
+  totalActiveTickets: number;
+  validatedCount: number;
+  remainingCount: number;
+  cancelledCount: number;
+  recentScansCount: number;
+}
+
 interface LastAttempt {
   kind: 'ok' | 'error' | 'lookup';
   summary: string;
@@ -84,7 +94,17 @@ interface LastAttempt {
       </header>
 
       <section class="card event-picker" aria-label="Événements autorisés">
-        <label for="event-select">Événement actif</label>
+        <div class="picker-top">
+          <label for="event-select">Événement actif</label>
+          <button
+            type="button"
+            class="sound-toggle"
+            (click)="toggleSound()"
+            [attr.aria-pressed]="soundEnabled"
+            title="Activer ou couper le signal sonore lors de la validation">
+            {{ soundEnabled ? 'Son actif' : 'Son coupé' }}
+          </button>
+        </div>
         @if (entryEvents.length === 0) {
           <p class="muted">Aucun événement n’est actuellement affecté à ce compte.</p>
         } @else {
@@ -93,6 +113,24 @@ interface LastAttempt {
               <option [ngValue]="ev.id">{{ ev.title }} — {{ ev.venue }}</option>
             }
           </select>
+        }
+
+        @if (liveStats; as st) {
+          <div class="live-strip" aria-label="Compteur en direct des entrées">
+            <div class="live-numbers">
+              <strong>{{ st.validatedCount }} / {{ st.totalActiveTickets }}</strong>
+              <span>entrée{{ st.validatedCount > 1 ? 's' : '' }} validée{{ st.validatedCount > 1 ? 's' : '' }}</span>
+              <span class="live-sep">·</span>
+              <span>{{ st.remainingCount }} restante{{ st.remainingCount > 1 ? 's' : '' }}</span>
+              <button type="button" class="live-refresh" (click)="loadLiveStats()" [disabled]="busy">Actualiser</button>
+            </div>
+            <div class="live-bar" role="progressbar"
+                 [attr.aria-valuenow]="st.validatedCount"
+                 [attr.aria-valuemin]="0"
+                 [attr.aria-valuemax]="st.totalActiveTickets">
+              <div class="live-fill" [style.width.%]="st.totalActiveTickets > 0 ? (st.validatedCount * 100 / st.totalActiveTickets) : 0"></div>
+            </div>
+          </div>
         }
       </section>
 
@@ -229,6 +267,20 @@ interface LastAttempt {
             <strong>{{ attempt.summary }}</strong>
           </div>
         }
+
+        @if (sessionScans.length > 0) {
+          <div style="padding-top:0.55rem;border-top:1px solid #ece5ea;display:grid;gap:0.3rem;">
+            <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#5f5361;">Historique de session ({{ sessionScans.length }})</span>
+            <ul style="list-style:none;margin:0;padding:0;display:grid;gap:0.25rem;font-size:0.8rem;font-variant-numeric:tabular-nums;">
+              @for (s of sessionScans; track s.at.getTime()) {
+                <li style="display:flex;justify-content:space-between;gap:0.5rem;padding:0.25rem 0.45rem;background:#f9f7f8;border-radius:4px;">
+                  <span [style.color]="s.kind === 'ok' ? '#1c5c39' : s.kind === 'error' ? '#9e2a2b' : '#5f5361'">{{ s.summary }}</span>
+                  <time style="color:#5f5361;white-space:nowrap;">{{ s.at | date:'HH:mm:ss' }}</time>
+                </li>
+              }
+            </ul>
+          </div>
+        }
       </section>
 
       @if (isOrganizer && selectedEventId) {
@@ -298,7 +350,12 @@ interface LastAttempt {
             <p class="muted">Aucun agent affecté sur cet événement.</p>
           }
 
-          <h3 class="audit-title">Journal récent des admissions</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <h3 class="audit-title" style="margin:0;">Journal récent des admissions</h3>
+            @if (auditRows.length > 0) {
+              <button type="button" class="btn-outline btn-sm" (click)="exportAuditCsv()">Exporter CSV</button>
+            }
+          </div>
           @if (auditRows.length > 0) {
             <ul class="audit-list">
               @for (row of auditRows; track row.id) {
@@ -678,6 +735,16 @@ interface LastAttempt {
     }
     .audit-meta { color: var(--text-secondary, #5f5361); font-size: .8rem; }
     .muted { color: var(--text-secondary, #5f5361); margin: 0; font-size: .88rem; }
+    .picker-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    .sound-toggle { min-height: 30px; padding: .2rem .65rem; font-size: .76rem; font-weight: 600; background: #f9f7f8; color: #5f5361; border: 1px solid #e5dde2; border-radius: 999px; }
+    .sound-toggle[aria-pressed='true'] { background: #f4ecf1; color: #861b5a; border-color: #861b5a; }
+    .live-strip { display: grid; gap: .45rem; padding-top: .7rem; border-top: 1px solid #ece5ea; font-variant-numeric: tabular-nums; }
+    .live-numbers { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; font-size: .85rem; color: #5f5361; }
+    .live-numbers strong { font-size: 1rem; color: #1b1120; }
+    .live-sep { opacity: .5; }
+    .live-refresh { margin-left: auto; min-height: 28px; padding: .15rem .55rem; font-size: .75rem; background: #fff; color: #861b5a; border: 1px solid #e5dde2; border-radius: 4px; }
+    .live-bar { height: 6px; border-radius: 999px; background: #ece5ea; overflow: hidden; }
+    .live-fill { height: 100%; background: #1c5c39; transition: width 220ms ease; }
     @media (max-width: 520px) {
       .name-grid { grid-template-columns: 1fr; }
       .camera-alt { align-items: flex-start; flex-direction: column; }
@@ -715,6 +782,14 @@ export class EntryComponent implements OnInit, OnDestroy {
   agentMessage = '';
   showCreateAgent = false;
   newAgent = { username: '', email: '', firstName: '', lastName: '', password: '' };
+  liveStats: EntryEventStats | null = null;
+  sessionScans: LastAttempt[] = [];
+  soundEnabled = this.readSoundPreference();
+
+  private pushSessionScan(entry: LastAttempt): void {
+    this.lastAttempt = entry;
+    this.sessionScans = [entry, ...this.sessionScans].slice(0, 6);
+  }
 
   get isOrganizer(): boolean {
     return this.auth.hasRole('ORGANIZER');
@@ -759,7 +834,49 @@ export class EntryComponent implements OnInit, OnDestroy {
   changeActiveEvent(): void {
     this.stopCamera();
     this.nextTicket();
+    this.loadLiveStats();
     this.loadEventAdminPanel();
+  }
+
+  toggleSound(): void {
+    this.soundEnabled = !this.soundEnabled;
+    try { localStorage.setItem('tf_entry_sound', this.soundEnabled ? '1' : '0'); } catch { /* ignore */ }
+  }
+
+  private readSoundPreference(): boolean {
+    try { return localStorage.getItem('tf_entry_sound') === '1'; } catch { return false; }
+  }
+
+  private playTone(ok: boolean): void {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      try { navigator.vibrate(ok ? 60 : [80, 50, 80]); } catch { /* ignore */ }
+    }
+    if (!this.soundEnabled || typeof window === 'undefined') return;
+    try {
+      const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = ok ? 784 : 240;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (ok ? 0.14 : 0.24));
+    } catch {
+      // ignore audio errors
+    }
+  }
+
+  loadLiveStats(): void {
+    if (!this.selectedEventId) {
+      this.liveStats = null;
+      return;
+    }
+    this.http.get<EntryEventStats>(`${environment.apiUrl}/api/v1/entries/events/${this.selectedEventId}/stats`)
+      .subscribe({ next: stats => this.liveStats = stats, error: () => this.liveStats = null });
   }
 
   lookup(): void {
@@ -792,7 +909,8 @@ export class EntryComponent implements OnInit, OnDestroy {
       },
       error: response => {
         this.error = this.mapError(response.status);
-        this.lastAttempt = { kind: 'error', summary: this.error, at: new Date() };
+        this.pushSessionScan({ kind: 'error', summary: this.error, at: new Date() });
+        this.playTone(false);
         this.busy = false;
       }
     });
@@ -816,9 +934,11 @@ export class EntryComponent implements OnInit, OnDestroy {
           : 'Toutes les places ont été validées';
         const replay = result.replayed ? ' · rejeu ignoré' : '';
         this.success = `${result.consumedCount} entrée(s) validée(s) · ${result.eventTitle} · ${suffix}${replay}`;
-        this.lastAttempt = { kind: 'ok', summary: this.success, at: new Date() };
+        this.pushSessionScan({ kind: 'ok', summary: this.success, at: new Date() });
+        this.playTone(true);
         this.pendingIdempotencyKey = '';
         this.busy = false;
+        this.loadLiveStats();
         if (result.remainingAfter > 0) {
           this.lookupResult = {
             ...this.lookupResult!,
@@ -836,7 +956,8 @@ export class EntryComponent implements OnInit, OnDestroy {
       },
       error: response => {
         this.error = this.mapError(response.status);
-        this.lastAttempt = { kind: 'error', summary: this.error, at: new Date() };
+        this.pushSessionScan({ kind: 'error', summary: this.error, at: new Date() });
+        this.playTone(false);
         this.busy = false;
       }
     });
@@ -903,6 +1024,7 @@ export class EntryComponent implements OnInit, OnDestroy {
         this.entryEvents = events;
         if (events.length > 0 && this.selectedEventId === null) {
           this.selectedEventId = events[0].id;
+          this.loadLiveStats();
           this.loadEventAdminPanel();
         }
       },
@@ -920,6 +1042,15 @@ export class EntryComponent implements OnInit, OnDestroy {
     this.http.get<AgentCandidate[]>(`${environment.apiUrl}/api/v1/management/entry-agents/candidates`)
       .subscribe({ next: rows => this.candidates = rows, error: () => this.candidates = [] });
     this.loadAudit();
+  }
+
+  exportAuditCsv(): void {
+    if (!this.selectedEventId || !this.auditRows.length) return;
+    const rows: (string | number)[][] = [
+      ['ID', 'Mode', 'Entrées validées', 'Places restantes', 'Tarif', 'Acteur', 'Date'],
+      ...this.auditRows.map(r => [r.id, r.mode, r.consumedCount, r.remainingAfter, r.tierSummary, r.actorName, r.validatedAt])
+    ];
+    downloadCsv(`admissions-evenement-${this.selectedEventId}.csv`, rows);
   }
 
   private loadAudit(): void {

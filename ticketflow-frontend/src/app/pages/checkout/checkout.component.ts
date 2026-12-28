@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Event, TicketTier } from '../../models/event.model';
@@ -6,14 +6,17 @@ import { EventService } from '../../services/event.service';
 import { CheckoutService } from '../../services/checkout.service';
 
 @Component({ standalone: true, imports: [CommonModule, RouterLink], templateUrl: './checkout.component.html', styleUrl: './checkout.component.scss' })
-export class CheckoutComponent implements OnInit {
+export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly events = inject(EventService);
   private readonly checkout = inject(CheckoutService);
   private attempt?: { quantity: number; key: string };
+  private countdownTimer?: number;
+  remainingSeconds = 600;
   event: Event | null = null; tier: TicketTier | null = null; quantity = 1; loading = true; submitting = false; error = ''; success = '';
   ngOnInit(): void {
+    this.startCountdown();
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.events.getEvent(id).subscribe({ next: event => { this.event = event;
       const tier = this.route.snapshot.queryParamMap.get('tier');
@@ -25,6 +28,28 @@ export class CheckoutComponent implements OnInit {
       if (!this.tier && tier !== null) this.error = 'Le tarif sélectionné ne peut plus être réservé.';
       this.loading = false; }, error: () => { this.error = 'Impossible de charger la réservation.'; this.loading = false; } });
   }
+  ngOnDestroy(): void {
+    if (this.countdownTimer !== undefined) {
+      window.clearInterval(this.countdownTimer);
+    }
+  }
+
+  get countdownLabel(): string {
+    const mins = Math.floor(this.remainingSeconds / 60);
+    const secs = this.remainingSeconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  private startCountdown(): void {
+    this.countdownTimer = window.setInterval(() => {
+      if (this.remainingSeconds > 0 && !this.success) {
+        this.remainingSeconds--;
+      } else if (this.remainingSeconds === 0 && this.countdownTimer !== undefined) {
+        window.clearInterval(this.countdownTimer);
+      }
+    }, 1000);
+  }
+
   isOnSale(tier: TicketTier): boolean { const now = Date.now(); return this.event?.status === 'PUBLISHED' && now < Date.parse(this.event.startDateTime) && now >= Date.parse(tier.salesStartDate) && now < Date.parse(tier.salesEndDate) && tier.quantity > 0; }
   get total(): number { return this.tier ? this.tier.price * this.quantity : 0; }
   changeQuantity(delta: number): void { if (this.tier) this.quantity = Math.max(1, Math.min(this.quantity + delta, this.tier.quantity)); }

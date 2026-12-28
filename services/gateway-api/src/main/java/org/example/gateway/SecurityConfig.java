@@ -42,7 +42,7 @@ public class SecurityConfig {
                         .pathMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .pathMatchers("/api/v1/management/**").hasAnyRole("ORGANIZER", "ADMIN", "ENTRY_AGENT")
                         .pathMatchers("/api/v1/entries/**").hasAnyRole("ORGANIZER", "ENTRY_AGENT", "ADMIN")
-                        .pathMatchers("/api/v1/bookings/**", "/api/v1/inventory/**", "/api/v1/payments/**", "/api/v1/tickets/**", "/api/v1/customers/**", "/api/customers/**").authenticated()
+                        .pathMatchers("/api/v1/bookings/**", "/api/v1/inventory/**", "/api/v1/payments/**", "/api/v1/tickets/**", "/api/v1/support/**", "/api/v1/notifications/**", "/api/v1/customers/**", "/api/customers/**").authenticated()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();

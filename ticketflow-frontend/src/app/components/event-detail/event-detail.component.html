@@ -38,6 +38,18 @@
         <div class="event-image-large" *ngIf="event.imageUrl">
           <img [src]="event.imageUrl" alt="" decoding="async">
         </div>
+
+        <div class="event-quick-actions" style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-top:1.15rem;">
+          <button type="button" class="btn btn-secondary" (click)="favorites.toggle(event.id)">
+            {{ favorites.has(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="addToCalendar()">
+            Ajouter au calendrier (.ics)
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="copyEventLink()">
+            {{ shareCopied ? 'Lien copié' : 'Partager le lien' }}
+          </button>
+        </div>
       </div>
     </div>
 

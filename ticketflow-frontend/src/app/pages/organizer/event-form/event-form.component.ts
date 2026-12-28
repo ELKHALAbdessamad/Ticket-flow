@@ -50,8 +50,11 @@ export class EventFormComponent implements OnInit {
     this.loadCategories();
     this.loadTicketTypeTemplates();
 
+    const duplicateId = this.route.snapshot.queryParamMap.get('duplicate');
     if (this.isEditMode && this.eventId) {
-      this.loadEvent(this.eventId);
+      this.loadEvent(this.eventId, false);
+    } else if (duplicateId && Number(duplicateId) > 0) {
+      this.loadEvent(Number(duplicateId), true);
     } else {
       this.addTicketTier();
     }
@@ -198,12 +201,12 @@ export class EventFormComponent implements OnInit {
     });
   }
 
-  loadEvent(id: number) {
+  loadEvent(id: number, asDuplicate = false) {
     this.loading = true;
     this.eventService.getManagedEvent(id).subscribe({
       next: (event) => {
         this.eventForm.patchValue({
-          title: event.title,
+          title: asDuplicate ? `Copie de ${event.title}`.slice(0, 150) : event.title,
           description: event.description,
           startDateTime: this.toDatetimeLocal(event.startDateTime),
           endDateTime: this.toDatetimeLocal(event.endDateTime),
@@ -216,7 +219,7 @@ export class EventFormComponent implements OnInit {
         this.ticketTiers.clear();
         if (event.ticketTiers && event.ticketTiers.length > 0) {
           event.ticketTiers.forEach((tier: any) => {
-            this.ticketTiers.push(this.createTicketTierForm(tier));
+            this.ticketTiers.push(this.createTicketTierForm(asDuplicate ? { ...tier, id: null } : tier));
           });
         } else {
           this.addTicketTier();

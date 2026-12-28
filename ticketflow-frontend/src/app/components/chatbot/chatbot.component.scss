@@ -102,7 +102,7 @@
   .prompt-title {
     font-size: .98rem;
     font-weight: 700;
-    color: var(--plum, #1b1120);
+    color: var(--heading-color, #1b1120);
   }
 
   .prompt-copy {
@@ -270,6 +270,30 @@
   color: var(--text-secondary, #5f5361);
   padding-inline: .25rem;
   font-variant-numeric: tabular-nums;
+}
+
+.msg-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .15rem;
+
+  a {
+    display: inline-block;
+    padding: .22rem .55rem;
+    border: 1px solid var(--border-color, #e5dde2);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--primary-color, #861b5a);
+    font-size: .75rem;
+    font-weight: 650;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--bg-tint, #f4ecf1);
+      border-color: var(--primary-color, #861b5a);
+    }
+  }
 }
 
 .typing-indicator {

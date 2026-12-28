@@ -14,7 +14,17 @@
   } @else if (event && tier) {
     <section class="checkout-card surface" aria-labelledby="checkout-title">
       <div>
-        <p class="eyebrow">TicketFlow · Réservation sécurisée</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <p class="eyebrow">TicketFlow · Réservation sécurisée</p>
+          @if (!success) {
+            <span
+              role="timer"
+              [style.color]="remainingSeconds < 120 ? '#9e2a2b' : '#5f5361'"
+              style="font-size:0.82rem;font-weight:650;font-variant-numeric:tabular-nums;padding:0.2rem 0.6rem;border:1px solid #e5dde2;border-radius:999px;background:#f9f7f8;">
+              {{ remainingSeconds > 0 ? 'Session : ' + countdownLabel : 'Session expirée' }}
+            </span>
+          }
+        </div>
         <h1 id="checkout-title">{{ event.title }}</h1>
         <p class="checkout-muted">{{ tier.name }} · {{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }} par place</p>
       </div>

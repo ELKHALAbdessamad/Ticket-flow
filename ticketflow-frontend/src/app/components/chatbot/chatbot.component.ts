@@ -28,9 +28,10 @@ export class ChatbotComponent {
   error = '';
 
   suggestions = [
-    'Trouver un événement publié',
+    'Donne-moi les dates des événements',
+    'Quels sont les tarifs disponibles ?',
     'Voir mes réservations',
-    'Concert ce mois-ci'
+    'Comment télécharger mon billet PDF ?'
   ];
 
   @HostListener('document:keydown.escape')
@@ -138,6 +139,30 @@ export class ChatbotComponent {
       event.preventDefault();
       this.sendMessage();
     }
+  }
+
+  extractLinks(text: string): { label: string; route: string }[] {
+    if (!text) return [];
+    const found = new Map<string, string>();
+    const matches = text.match(/\/(?:events\/\d+|evenements|agenda|reservations|billets|compte|controle-entrees)/g) ?? [];
+    for (const route of matches) {
+      if (route.startsWith('/events/')) {
+        found.set(route, `Voir l’événement #${route.split('/')[2]}`);
+      } else if (route === '/evenements') {
+        found.set(route, 'Catalogue');
+      } else if (route === '/agenda') {
+        found.set(route, 'Agenda');
+      } else if (route === '/reservations') {
+        found.set(route, 'Mes réservations');
+      } else if (route === '/billets') {
+        found.set(route, 'Mes billets');
+      } else if (route === '/compte') {
+        found.set(route, 'Mon profil');
+      } else if (route === '/controle-entrees') {
+        found.set(route, 'Contrôle d’entrée');
+      }
+    }
+    return Array.from(found.entries()).map(([route, label]) => ({ route, label }));
   }
 
   login(): void {

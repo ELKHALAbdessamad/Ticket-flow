@@ -11,8 +11,8 @@ export interface UserDto {
   createdAt?: string;
 }
 
-export type EditableRole = 'CUSTOMER' | 'ORGANIZER' | 'ENTRY_AGENT';
-export type CreatableRole = 'ORGANIZER' | 'ADMIN' | 'ENTRY_AGENT';
+export type EditableRole = 'CUSTOMER' | 'ORGANIZER' | 'ENTRY_AGENT' | 'SUPPORT';
+export type CreatableRole = 'ORGANIZER' | 'ADMIN' | 'ENTRY_AGENT' | 'SUPPORT';
 export type BusinessRole = EditableRole | 'ADMIN';
 
 export interface CreateKeycloakUserRequest {

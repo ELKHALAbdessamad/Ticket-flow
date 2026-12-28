@@ -2,6 +2,7 @@
 :root {
   color-scheme: light;
   --plum: #1b1120;
+  --heading-color: #1b1120;
   --plum-surface: #25172b;
   --on-plum: #fbf9fa;
   --plum-line: #38283e;
@@ -31,6 +32,31 @@
   --shadow-sm: 0 1px 2px rgba(27, 17, 32, .05);
   --shadow-md: 0 6px 20px rgba(27, 17, 32, .07);
   --shadow-lg: 0 14px 36px rgba(27, 17, 32, .11);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --plum: #1b1120;
+  --heading-color: #f6edf4;
+  --plum-surface: #251a2b;
+  --on-plum: #fbf9fa;
+  --plum-line: #3d2e44;
+  --primary-color: #d14d94;
+  --primary-hover: #e06ba9;
+  --text-primary: #f3ebf2;
+  --text-secondary: #c0b0c3;
+  --success-color: #6fd396;
+  --success-bg: #173022;
+  --warning-color: #f2be72;
+  --warning-bg: #332512;
+  --danger-color: #f28b8c;
+  --bg-primary: #1d1522;
+  --bg-secondary: #120c16;
+  --bg-tint: #2d1f35;
+  --border-color: #3a2b42;
+  --border-subtle: #2f2236;
+  --control-border: #52405d;
+  --bg-hover: #281c30;
+  --primary: #d14d94;
 }
 html { scroll-behavior: smooth; }
 body {

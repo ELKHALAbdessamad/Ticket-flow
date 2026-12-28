@@ -1,41 +1,167 @@
 <main class="statistics-container">
   <header class="statistics-header">
-    <h1>Statistiques</h1>
-    <p class="subtitle">Périmètre : uniquement les événements de votre compte organisateur</p>
+    <div>
+      <h1>Statistiques & aide à la décision</h1>
+      <p class="subtitle">
+        @if (activeSummary; as s) {
+          Vue ciblée : <strong>{{ s.event.title }}</strong>
+        } @else {
+          Vue globale : tous les événements de votre compte organisateur
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="refresh-btn" [disabled]="loading" (click)="loadAll()">Actualiser</button>
+    </div>
   </header>
 
-  <label for="statistics-event">Événement</label>
-  <select id="statistics-event" [(ngModel)]="eventId" (change)="refresh()">
-    <option [ngValue]="null">Sélectionner un événement</option>
-    <option *ngFor="let event of events" [ngValue]="event.id">{{ event.title }}</option>
-  </select>
-  <button type="button" class="refresh-btn" [disabled]="eventId === null || loading" (click)="refresh()">
-    Actualiser
-  </button>
+  <section class="scope-bar" aria-label="Sélection du périmètre d’analyse">
+    <button
+      type="button"
+      class="scope-pill"
+      [class.active]="selectedEventId === null"
+      (click)="selectEvent(null)">
+      Tous mes événements (Global)
+    </button>
+    <select
+      id="statistics-event"
+      [(ngModel)]="selectedEventId"
+      aria-label="Choisir un événement spécifique">
+      <option [ngValue]="null">Vue globale (tous les événements)</option>
+      @for (ev of events; track ev.id) {
+        <option [ngValue]="ev.id">{{ ev.title }} ({{ getStatusLabel(ev.status) }})</option>
+      }
+    </select>
+    @if (updatedAt; as ts) {
+      <span class="updated-meta">Mis à jour à {{ ts | date:'HH:mm:ss' }}</span>
+    }
+  </section>
 
-  <p class="loading-state" *ngIf="loading" role="status">Chargement des statistiques…</p>
-  <p class="error-state" *ngIf="error" role="alert">{{ error }}</p>
+  @if (loading) {
+    <p class="loading-state" role="status">Calcul des statistiques globales et par événement…</p>
+  } @else if (error) {
+    <p class="error-state" role="alert">{{ error }}</p>
+  } @else {
+    @if (selectedEventId === null) {
+      <section class="portfolio-strip" aria-label="État du catalogue organisateur">
+        <article class="mini-kpi"><span>Total événements</span><strong>{{ totalEventsCount }}</strong></article>
+        <article class="mini-kpi"><span>Publiés</span><strong class="ok">{{ publishedCount }}</strong></article>
+        <article class="mini-kpi"><span>Non publiés (brouillons)</span><strong class="warn">{{ draftCount }}</strong></article>
+        <article class="mini-kpi"><span>Clôturés / annulés</span><strong>{{ closedOrCancelledCount }}</strong></article>
+      </section>
+    }
 
-  <ng-container *ngIf="updatedAt as timestamp">
-    <p>Dernière actualisation {{ timestamp | date:'medium' }}</p>
+    @if (displayStats; as st) {
+      <section class="kpi-grid" aria-label="Indicateurs financiers et billetterie">
+        <article class="kpi-card">
+          <h3>Billets payés / confirmés</h3>
+          <div class="kpi-value">{{ st.confirmedPlaces }}</div>
+          <p class="kpi-detail">{{ st.confirmedBookings }} réservation(s) confirmée(s)</p>
+        </article>
+        <article class="kpi-card">
+          <h3>Chiffre d’affaires confirmé</h3>
+          @if (st.revenues.length === 0) {
+            <div class="kpi-value">0,00 €</div>
+          } @else {
+            @for (rev of st.revenues; track rev.currency) {
+              <div class="kpi-value accent">{{ rev.amount | currency:rev.currency:'symbol':'1.2-2':'fr' }}</div>
+            }
+          }
+          <p class="kpi-detail">Commandes au statut CONFIRMED</p>
+        </article>
+        <article class="kpi-card">
+          <h3>Taux de remplissage</h3>
+          <div class="kpi-value">{{ st.fillRate }} %</div>
+          <p class="kpi-detail">{{ st.remainingPlaces }} place(s) restante(s) sur {{ st.offeredPlaces }}</p>
+        </article>
+        <article class="kpi-card">
+          <h3>En attente de paiement</h3>
+          <div class="kpi-value warn">{{ st.pendingPlaces }}</div>
+          <p class="kpi-detail">{{ st.pendingBookings }} commande(s) · {{ st.cancelledBookings }} annulée(s)/expirée(s)</p>
+        </article>
+      </section>
 
-    <section class="kpi-grid" aria-label="Indicateurs de l’événement">
-      <article class="kpi-card"><h2>Réservations confirmées</h2><p>{{ confirmedCount }}</p></article>
-      <article class="kpi-card"><h2>En attente de paiement</h2><p>{{ pendingCount }}</p></article>
-      <article class="kpi-card"><h2>Places confirmées</h2><p>{{ confirmedPlaces }}</p></article>
-      <article class="kpi-card"><h2>Places en attente</h2><p>{{ pendingPlaces }}</p></article>
-      <article class="kpi-card"><h2>Capacité tarifaire</h2><p>{{ offeredPlaces }}</p></article>
-      <article class="kpi-card"><h2>Places restantes</h2><p>{{ offeredPlaces > confirmedPlaces + pendingPlaces ? offeredPlaces - confirmedPlaces - pendingPlaces : 0 }}</p></article>
-      <article class="kpi-card">
-        <h2>Taux de remplissage confirmé</h2>
-        <p>{{ offeredPlaces ? ((confirmedPlaces / offeredPlaces) | percent:'1.0-1') : 'Indisponible' }}</p>
-      </article>
-    </section>
+      <div class="two-col">
+        <section class="panel" aria-label="Répartition visuelle de la capacité">
+          <h2>Répartition de la capacité</h2>
+          @if (st.offeredPlaces > 0) {
+            <div class="capacity-bar">
+              <div class="seg-ok" [style.width.%]="(st.confirmedPlaces * 100) / st.offeredPlaces"></div>
+              <div class="seg-warn" [style.width.%]="(st.pendingPlaces * 100) / st.offeredPlaces"></div>
+            </div>
+            <ul class="legend">
+              <li><span class="dot seg-ok"></span><span>Confirmées (payées)</span><strong>{{ st.confirmedPlaces }}</strong></li>
+              <li><span class="dot seg-warn"></span><span>En attente</span><strong>{{ st.pendingPlaces }}</strong></li>
+              <li><span class="dot seg-rest"></span><span>Restantes disponibles</span><strong>{{ st.remainingPlaces }}</strong></li>
+            </ul>
+          } @else {
+            <p class="muted">Aucune capacité tarifaire configurée sur ce périmètre.</p>
+          }
+        </section>
 
-    <section class="summary-section">
-      <h2>Montants des réservations confirmées</h2>
-      <p *ngIf="!totals.length">Aucune réservation confirmée.</p>
-      <p *ngFor="let total of totals">{{ total.amount | currency:total.currency }}</p>
-    </section>
-  </ng-container>
+        <section class="panel" aria-label="Recommandations décisionnelles">
+          <h2>Aide à la décision</h2>
+          <div class="insights">
+            @for (ins of insights; track ins.title) {
+              <article class="insight" [ngClass]="'tone-' + ins.tone">
+                <strong>{{ ins.title }}</strong>
+                <p>{{ ins.text }}</p>
+              </article>
+            }
+          </div>
+          @if (activeSummary; as s) {
+            <div class="inline-actions">
+              <a [routerLink]="['/organizer/event-detail', s.event.id]" class="btn-outline">Détails & agents</a>
+              <a routerLink="/controle-entrees" class="btn-outline">Contrôle des entrées</a>
+            </div>
+          }
+        </section>
+      </div>
+    }
+
+    @if (selectedEventId === null && summaries.length > 0) {
+      <section class="panel" aria-labelledby="compare-title">
+        <div class="panel-head">
+          <h2 id="compare-title">Comparatif par événement (cliquez pour filtrer cette page)</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Événement</th>
+                <th>Statut</th>
+                <th>Payées</th>
+                <th>Capacité</th>
+                <th>Remplissage</th>
+                <th>CA confirmé</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of summaries; track row.event.id) {
+                <tr class="clickable" (click)="selectEvent(row.event.id)">
+                  <td><strong>{{ row.event.title }}</strong></td>
+                  <td><span class="status-chip" [ngClass]="'st-' + row.event.status">{{ getStatusLabel(row.event.status) }}</span></td>
+                  <td>{{ row.confirmedPlaces }}</td>
+                  <td>{{ row.offeredPlaces }}</td>
+                  <td>
+                    <div class="mini-bar"><div [style.width.%]="row.fillRate"></div></div>
+                    <span>{{ row.fillRate }} %</span>
+                  </td>
+                  <td>
+                    @if (row.revenueByCurrency.length === 0) {
+                      0,00 €
+                    } @else {
+                      @for (rev of row.revenueByCurrency; track rev.currency) {
+                        <span>{{ rev.amount | currency:rev.currency:'symbol':'1.2-2':'fr' }}</span>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
 </main>

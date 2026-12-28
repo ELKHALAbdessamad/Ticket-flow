@@ -80,7 +80,14 @@
 }
 .editorial-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 .editorial-media { margin: 0; border-radius: var(--radius-md); overflow: hidden; }
-.editorial-media img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.editorial-media img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 440px;
+  object-fit: cover;
+  object-position: center 22%;
+}
+.editorial-copy h2, .section-head h2, .step h3 { color: var(--heading-color); }
 
 @media (max-width: 780px) {
   .steps-grid, .editorial { grid-template-columns: 1fr; }

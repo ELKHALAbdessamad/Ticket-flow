@@ -4,20 +4,50 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from './auth/auth.service';
 import { FooterComponent } from './components/footer/footer.component';
 import { ChatbotComponent } from './components/chatbot/chatbot.component';
+import { NotificationBellComponent } from './components/notification-bell/notification-bell.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, FooterComponent, ChatbotComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, FooterComponent, ChatbotComponent, NotificationBellComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent implements OnInit {
   title = 'TicketFlow';
   isDropdownOpen = false;
+  darkMode = this.readDarkMode();
+  lang: 'FR' | 'EN' = this.readLang();
   @ViewChild('accountDropdown', { read: ElementRef }) accountDropdown?: ElementRef;
 
-  constructor(public auth: AuthService) {}
+  constructor(public auth: AuthService) {
+    this.applyTheme();
+  }
+
+  toggleDarkMode(): void {
+    this.darkMode = !this.darkMode;
+    try { localStorage.setItem('tf_dark_mode', this.darkMode ? '1' : '0'); } catch { /* ignore */ }
+    this.applyTheme();
+  }
+
+  toggleLang(): void {
+    this.lang = this.lang === 'FR' ? 'EN' : 'FR';
+    try { localStorage.setItem('tf_lang', this.lang); } catch { /* ignore */ }
+    document.documentElement.lang = this.lang.toLowerCase();
+  }
+
+  private applyTheme(): void {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', this.darkMode ? 'dark' : 'light');
+  }
+
+  private readDarkMode(): boolean {
+    try { return localStorage.getItem('tf_dark_mode') === '1'; } catch { return false; }
+  }
+
+  private readLang(): 'FR' | 'EN' {
+    try { return localStorage.getItem('tf_lang') === 'EN' ? 'EN' : 'FR'; } catch { return 'FR'; }
+  }
 
   async ngOnInit(): Promise<void> {
     await this.auth.initialize();

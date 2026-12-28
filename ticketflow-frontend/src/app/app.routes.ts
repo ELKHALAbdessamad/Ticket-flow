@@ -29,6 +29,7 @@ const entryAgentOnlyRedirect = async () => {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: HomeComponent, canActivate: [entryAgentOnlyRedirect], title: 'TicketFlow | Concerts et événements' },
   { path: 'evenements', canActivate: [entryAgentOnlyRedirect], title: 'Événements | TicketFlow', loadComponent: () => import('./pages/events/events.component').then(module => module.EventsComponent) },
+  { path: 'agenda', canActivate: [entryAgentOnlyRedirect], title: 'Agenda | TicketFlow', loadComponent: () => import('./pages/agenda/agenda.component').then(module => module.AgendaComponent) },
   { path: 'events/:id/checkout', data: { customerOnly: true }, title: 'Réservation et paiement | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/checkout/checkout.component').then(module => module.CheckoutComponent) },
   { path: 'events/:id', canActivate: [entryAgentOnlyRedirect], title: 'Événement | TicketFlow', loadComponent: () => import('./components/event-detail/event-detail.component').then(module => module.EventDetailComponent) },
   { path: 'connexion', title: 'Se connecter | TicketFlow', loadComponent: loadAuth, data: { authMode: 'login' } },
@@ -52,6 +53,8 @@ export const routes: Routes = [
   { path: 'reservations', data: { customerOnly: true }, title: 'Mes réservations | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/bookings/bookings.component').then(m => m.BookingsComponent) },
   { path: 'billets', data: { customerOnly: true }, title: 'Mes billets | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/tickets/tickets.component').then(m => m.TicketsComponent) },
   { path: 'controle-entrees', data: { roles: ['ORGANIZER', 'ENTRY_AGENT'] }, title: 'Contrôle des entrées | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/organizer/entry/entry.component').then(m => m.EntryComponent) },
+  { path: 'support', data: { roles: ['SUPPORT', 'ADMIN'] }, title: 'Support client | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/support/support-dashboard.component').then(m => m.SupportDashboardComponent) },
+  { path: 'aide', title: 'Aide & Support | TicketFlow', canActivate: [authGuard], loadComponent: () => import('./pages/support/customer-help.component').then(m => m.CustomerHelpComponent) },
   { 
     path: 'organizer',
     canActivate: [authGuard],

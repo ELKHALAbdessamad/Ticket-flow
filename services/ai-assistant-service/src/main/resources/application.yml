@@ -1,6 +1,9 @@
 spring:
   application:
     name: ai-assistant-service
+  mvc:
+    async:
+      request-timeout: 75000
   security:
     oauth2:
       resourceserver:

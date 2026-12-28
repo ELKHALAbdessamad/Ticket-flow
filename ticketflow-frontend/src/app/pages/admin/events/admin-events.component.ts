@@ -14,6 +14,7 @@ export class AdminEventsComponent implements OnInit {
   private readonly eventService = inject(EventService);
 
   events: any[] = [];
+  selectedEvent: any | null = null;
   loading = false;
   error: string | null = null;
 
@@ -24,44 +25,37 @@ export class AdminEventsComponent implements OnInit {
   searchKeyword = '';
   selectedStatus = '';
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.loadEvents();
   }
 
-  loadEvents(page = 0) {
+  loadEvents(page = 0): void {
     this.loading = true;
     this.error = null;
-
-    // Use admin endpoint to get all events (all statuses)
     this.eventService.getAdminAllEvents(page, this.pageSize).subscribe({
-      next: (page) => {
-        this.events = page.content || [];
-        this.totalElements = page.totalElements || 0;
-        this.currentPage = page.page || 0;
+      next: res => {
+        this.events = res.content || [];
+        this.totalElements = res.totalElements || 0;
+        this.currentPage = res.page || 0;
         this.loading = false;
       },
-      error: (err) => {
-        this.error = 'Erreur lors du chargement des événements';
+      error: () => {
+        this.error = 'Erreur lors du chargement des événements.';
         this.loading = false;
-        console.error(err);
       }
     });
   }
 
-  filterEvents() {
-    let filtered = this.events;
-
-    if (this.searchKeyword) {
-      filtered = filtered.filter(e =>
-        e.title?.toLowerCase().includes(this.searchKeyword.toLowerCase())
-      );
-    }
-
-    if (this.selectedStatus) {
-      filtered = filtered.filter(e => e.status === this.selectedStatus);
-    }
-
-    return filtered;
+  get filteredEvents(): any[] {
+    return this.events.filter(e => {
+      if (this.searchKeyword && !e.title?.toLowerCase().includes(this.searchKeyword.toLowerCase())) {
+        return false;
+      }
+      if (this.selectedStatus && e.status !== this.selectedStatus) {
+        return false;
+      }
+      return true;
+    });
   }
 
   getStatusClass(status: string): string {
@@ -78,30 +72,30 @@ export class AdminEventsComponent implements OnInit {
     switch (status) {
       case 'PUBLISHED': return 'Publié';
       case 'DRAFT': return 'Brouillon';
-      case 'CLOSED': return 'Fermé';
+      case 'CLOSED': return 'Clôturé';
       case 'CANCELLED': return 'Annulé';
       default: return status;
     }
   }
 
-  viewEvent(id: number) {
-    alert(`Consultation événement #${id}: À implémenter`);
+  viewEvent(event: any): void {
+    this.selectedEvent = event;
   }
 
-  editEvent(id: number) {
-    alert(`Édition événement #${id}: À implémenter`);
+  closeModal(): void {
+    this.selectedEvent = null;
   }
 
-  nextPage() {
-    if (this.currentPage < Math.ceil(this.totalElements / this.pageSize) - 1) {
-      this.loadEvents(this.currentPage + 1);
-    }
+  getTierCapacity(event: any): number {
+    return (event?.ticketTiers ?? []).reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
   }
 
-  previousPage() {
-    if (this.currentPage > 0) {
-      this.loadEvents(this.currentPage - 1);
-    }
+  nextPage(): void {
+    if (this.hasNextPage) this.loadEvents(this.currentPage + 1);
+  }
+
+  previousPage(): void {
+    if (this.hasPreviousPage) this.loadEvents(this.currentPage - 1);
   }
 
   get hasNextPage(): boolean {
@@ -110,9 +104,5 @@ export class AdminEventsComponent implements OnInit {
 
   get hasPreviousPage(): boolean {
     return this.currentPage > 0;
-  }
-
-  get filteredEvents(): any[] {
-    return this.filterEvents();
   }
 }

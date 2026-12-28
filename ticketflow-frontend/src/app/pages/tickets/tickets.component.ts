@@ -7,6 +7,7 @@ import { EventService } from '../../services/event.service';
 import { TicketService } from '../../services/ticket.service';
 import { Ticket, TicketGroup } from '../../models/ticket.model';
 import { downloadGroupTicketPdf, downloadTicketPdf } from './ticket-pdf';
+import { downloadCalendarIcs } from '../../services/calendar.util';
 
 @Component({
   standalone: true,
@@ -153,6 +154,37 @@ export class TicketsComponent implements OnInit {
       this.downloadError = { id: key, message: 'Impossible de générer le PDF de groupe.' };
     } finally {
       this.downloading = undefined;
+    }
+  }
+
+  async addToCalendar(ticket: Ticket): Promise<void> {
+    const publicEvent = await firstValueFrom(this.events.getEvent(ticket.eventId).pipe(
+      timeout(3000),
+      catchError(() => of(null))
+    ));
+    if (publicEvent) {
+      downloadCalendarIcs({
+        uid: `ticket-${ticket.ticketCode}`,
+        title: publicEvent.title,
+        description: `Billet TicketFlow ${ticket.ticketCode} (${ticket.ticketTierName || 'Entrée'})`,
+        location: publicEvent.venue ? [publicEvent.venue.name, publicEvent.venue.address, publicEvent.venue.city].filter(Boolean).join(', ') : undefined,
+        startDateTime: publicEvent.startDateTime,
+        endDateTime: publicEvent.endDateTime
+      });
+      return;
+    }
+    const info = await firstValueFrom(this.ticketService.getTicketEventInfo(ticket.id).pipe(
+      timeout(3000),
+      catchError(() => of(null))
+    ));
+    if (info?.startDateTime) {
+      downloadCalendarIcs({
+        uid: `ticket-${ticket.ticketCode}`,
+        title: ticket.eventTitle || `Événement #${ticket.eventId}`,
+        description: `Billet TicketFlow ${ticket.ticketCode} (${ticket.ticketTierName || 'Entrée'})`,
+        location: info.venue || undefined,
+        startDateTime: info.startDateTime
+      });
     }
   }
 

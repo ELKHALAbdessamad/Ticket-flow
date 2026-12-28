@@ -107,12 +107,21 @@
                   <p class="ticket-code">{{ ticket.ticketCode }}</p>
                   @if (ticket.qrCodeData && ticket.status === 'ISSUED') {
                     <img [src]="ticket.qrCodeData" alt="QR code à présenter à l’entrée" width="160" height="160">
-                    <button
-                      type="button"
-                      (click)="download(ticket)"
-                      [disabled]="downloading === 'ticket-' + ticket.id">
-                      {{ downloading === 'ticket-' + ticket.id ? 'Génération…' : 'Télécharger le billet PDF' }}
-                    </button>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                      <button
+                        type="button"
+                        (click)="download(ticket)"
+                        [disabled]="downloading === 'ticket-' + ticket.id">
+                        {{ downloading === 'ticket-' + ticket.id ? 'Génération…' : 'Télécharger le billet PDF' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-toggle"
+                        style="width:auto;margin-top:0;"
+                        (click)="addToCalendar(ticket)">
+                        Calendrier (.ics)
+                      </button>
+                    </div>
                   }
                   @if (downloadError?.id === 'ticket-' + ticket.id) {
                     <p role="alert">{{ downloadError?.message }}</p>

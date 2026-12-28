@@ -1,9 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Event, TicketTier } from '../../models/event.model';
 import { AuthService } from '../../auth/auth.service';
 import { EventService } from '../../services/event.service';
+import { downloadCalendarIcs } from '../../services/calendar.util';
+import { FavoritesService } from '../../services/favorites.service';
 
 @Component({
   selector: 'app-event-detail',
@@ -13,11 +15,37 @@ import { EventService } from '../../services/event.service';
   styleUrls: ['./event-detail.component.scss']
 })
 export class EventDetailComponent implements OnInit {
+  readonly favorites = inject(FavoritesService);
   get canReserve(): boolean { return !this.auth.isAuthenticated || this.auth.workspace === 'CUSTOMER'; }
   event: Event | null = null;
   loading = false;
   selectedTier?: TicketTier;
   quantity = 1;
+  shareCopied = false;
+
+  addToCalendar(): void {
+    if (!this.event) return;
+    downloadCalendarIcs({
+      uid: `event-${this.event.id}`,
+      title: this.event.title,
+      description: this.event.description,
+      location: this.event.venue
+        ? [this.event.venue.name, this.event.venue.address, this.event.venue.city].filter(Boolean).join(', ')
+        : undefined,
+      startDateTime: this.event.startDateTime,
+      endDateTime: this.event.endDateTime
+    });
+  }
+
+  async copyEventLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      this.shareCopied = true;
+      window.setTimeout(() => { this.shareCopied = false; }, 2200);
+    } catch {
+      this.shareCopied = false;
+    }
+  }
 
   isOnSale(tier: TicketTier): boolean {
     const now = Date.now();

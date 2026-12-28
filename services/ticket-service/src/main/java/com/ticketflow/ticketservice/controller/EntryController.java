@@ -2,6 +2,7 @@ package com.ticketflow.ticketservice.controller;
 
 import com.ticketflow.ticketservice.service.EntryControlService;
 import com.ticketflow.ticketservice.service.EntryControlService.EntryAuditRow;
+import com.ticketflow.ticketservice.service.EntryControlService.EntryEventStats;
 import com.ticketflow.ticketservice.service.EntryControlService.EntryLookupResponse;
 import com.ticketflow.ticketservice.service.EntryControlService.EntryMode;
 import com.ticketflow.ticketservice.service.EntryControlService.EntryValidationResponse;
@@ -44,6 +45,12 @@ public class EntryController {
     public List<EntryAuditRow> auditForEvent(@PathVariable Long eventId,
                                              @AuthenticationPrincipal Jwt principal) {
         return entryControl.listAuditForEvent(eventId, principal);
+    }
+
+    @GetMapping("/events/{eventId}/stats")
+    public EntryEventStats statsForEvent(@PathVariable Long eventId,
+                                         @AuthenticationPrincipal Jwt principal) {
+        return entryControl.getStatsForEvent(eventId, principal);
     }
 
     public record LookupRequest(@NotBlank @Size(max = 220) String code) {}

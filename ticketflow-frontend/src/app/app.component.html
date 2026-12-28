@@ -5,22 +5,53 @@
       class="wordmark"
       [routerLink]="auth.workspace === 'ENTRY_AGENT' ? '/controle-entrees' : '/'"
       [attr.aria-label]="auth.workspace === 'ENTRY_AGENT' ? 'TicketFlow, contrôle des entrées' : 'TicketFlow, accueil'">
-      <span class="brand-mark" aria-hidden="true">TF</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 8.2A2.2 2.2 0 0 1 5.2 6h13.6A2.2 2.2 0 0 1 21 8.2v1.6a2.2 2.2 0 0 0 0 4.4v1.6A2.2 2.2 0 0 1 18.8 18H5.2A2.2 2.2 0 0 1 3 15.8v-1.6a2.2 2.2 0 0 0 0-4.4V8.2Z" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M9.5 6.8v10.4" stroke="#f0a8cf" stroke-width="1.5" stroke-dasharray="2 1.8" stroke-linecap="round"/>
+          <path d="M12.8 10.2h4.6M12.8 13.8h3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
       <span>TicketFlow</span>
     </a>
 
     <nav aria-label="Navigation principale">
       @if (auth.workspace !== 'ENTRY_AGENT') {
         <a routerLink="/evenements" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Événements</a>
+        <a routerLink="/agenda" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Agenda</a>
       }
       @if (auth.workspace === 'CUSTOMER') {
         <a routerLink="/reservations" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Réservations</a>
         <a routerLink="/billets" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Billets</a>
+        <a routerLink="/aide" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Aide</a>
       } @else if (auth.workspace === 'ENTRY_AGENT') {
         <a routerLink="/controle-entrees" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Contrôle des entrées</a>
+      } @else if (auth.workspace === 'SUPPORT') {
+        <a routerLink="/support" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Support</a>
       } @else if (auth.workspace === 'ADMIN' || auth.workspace === 'ORGANIZER') {
         <a [routerLink]="auth.workspacePath" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Tableau de bord</a>
       }
+
+      <button
+        type="button"
+        class="theme-toggle"
+        (click)="toggleDarkMode()"
+        [attr.aria-label]="darkMode ? 'Activer le thème clair' : 'Activer le thème sombre'"
+        [attr.aria-pressed]="darkMode">
+        @if (darkMode) {
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          </svg>
+        } @else {
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        }
+      </button>
+
+      <app-notification-bell *ngIf="auth.authenticated$ | async"></app-notification-bell>
 
       <div class="account-dropdown-wrapper" #accountDropdown *ngIf="auth.authenticated$ | async">
         <button

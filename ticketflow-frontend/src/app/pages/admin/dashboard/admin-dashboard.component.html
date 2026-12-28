@@ -92,16 +92,57 @@
       }
 
       <div class="summary-card summary-performance">
-        <h3>Aperçu global</h3>
+        <h3>Indicateurs visuels</h3>
+        <div class="visual-bars" style="display:grid;gap:0.9rem;margin-bottom:1.1rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+              <span class="label">Taux de publication</span>
+              <strong style="font-variant-numeric:tabular-nums;">{{ getPublicationRate() }} %</strong>
+            </div>
+            <div style="height:8px;border-radius:999px;background:#ece5ea;overflow:hidden;">
+              <div style="height:100%;background:#861b5a;transition:width 240ms ease;" [style.width.%]="getPublicationRate()"></div>
+            </div>
+          </div>
+          @if (overview?.tickets?.available && (overview?.tickets?.totalTickets ?? 0) > 0) {
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+                <span class="label">Billets validés à l’entrée</span>
+                <strong style="font-variant-numeric:tabular-nums;">
+                  {{ overview?.tickets?.validatedTickets ?? 0 }} / {{ overview?.tickets?.totalTickets ?? 0 }}
+                </strong>
+              </div>
+              <div style="height:8px;border-radius:999px;background:#ece5ea;overflow:hidden;">
+                <div style="height:100%;background:#1c5c39;transition:width 240ms ease;"
+                     [style.width.%]="((overview?.tickets?.validatedTickets ?? 0) * 100) / (overview?.tickets?.totalTickets || 1)"></div>
+              </div>
+            </div>
+          }
+          @if (overview?.bookings?.available && (overview?.bookings?.totalBookings ?? 0) > 0) {
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+                <span class="label">Réservations confirmées</span>
+                <strong style="font-variant-numeric:tabular-nums;">
+                  {{ overview?.bookings?.confirmedBookings ?? 0 }} / {{ overview?.bookings?.totalBookings ?? 0 }}
+                </strong>
+              </div>
+              <div style="height:8px;border-radius:999px;background:#ece5ea;overflow:hidden;">
+                <div style="height:100%;background:#1b1120;transition:width 240ms ease;"
+                     [style.width.%]="((overview?.bookings?.confirmedBookings ?? 0) * 100) / (overview?.bookings?.totalBookings || 1)"></div>
+              </div>
+            </div>
+          }
+        </div>
         <ul>
-          <li>
-            <span class="label">Taux de publication</span>
-            <span class="value">{{ getPublicationRate() }} %</span>
-          </li>
           @if (overview?.bookings?.available) {
             <li>
               <span class="label">Annulées / expirées</span>
               <span class="value">{{ (overview?.bookings?.cancelledBookings ?? 0) + (overview?.bookings?.expiredBookings ?? 0) }}</span>
+            </li>
+          }
+          @if (overview?.tickets?.available) {
+            <li>
+              <span class="label">Billets actifs (ISSUED)</span>
+              <span class="value">{{ overview?.tickets?.issuedTickets ?? 0 }}</span>
             </li>
           }
         </ul>

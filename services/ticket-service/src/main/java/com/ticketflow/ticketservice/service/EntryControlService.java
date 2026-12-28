@@ -222,6 +222,31 @@ public class EntryControlService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public EntryEventStats getStatsForEvent(Long eventId, Jwt principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        if (!hasRole(principal, "ADMIN")) {
+            requireEntryRole(principal);
+            verifyEntryAccess(eventId, principal);
+        }
+        List<Ticket> tickets = ticketRepository.findByEventId(eventId);
+        int issued = 0;
+        int validated = 0;
+        int cancelled = 0;
+        for (Ticket ticket : tickets) {
+            switch (ticket.getStatus()) {
+                case ISSUED -> issued++;
+                case VALIDATED -> validated++;
+                case CANCELLED -> cancelled++;
+            }
+        }
+        int activeTotal = issued + validated;
+        int recentScans = auditRepository.findTop50ByEventIdOrderByValidatedAtDesc(eventId).size();
+        return new EntryEventStats(eventId, activeTotal, validated, issued, cancelled, recentScans);
+    }
+
     /**
      * Generates or returns distinct opaque group QR codes for a customer's multi-ticket bookings.
      */
@@ -390,6 +415,14 @@ public class EntryControlService {
             String tierSummary,
             String actorName,
             Instant validatedAt) {}
+
+    public record EntryEventStats(
+            Long eventId,
+            int totalActiveTickets,
+            int validatedCount,
+            int remainingCount,
+            int cancelledCount,
+            int recentScansCount) {}
 
     public record TicketGroupResponse(
             Long id,

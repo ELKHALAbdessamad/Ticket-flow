@@ -26,7 +26,7 @@ export class AuthService {
     try {
       const authenticated = await Promise.race([
         this.keycloak.init({ onLoad: 'check-sso', pkceMethod: 'S256', silentCheckSsoRedirectUri: `${window.location.origin}/assets/silent-check-sso.html`, checkLoginIframe: false }),
-        new Promise<boolean>(resolve => window.setTimeout(() => resolve(false), 5000))
+        new Promise<boolean>(resolve => window.setTimeout(() => resolve(false), 2500))
       ]);
       this.authenticatedSubject.next(authenticated);
       if (authenticated) await this.loadProfile();
@@ -36,14 +36,15 @@ export class AuthService {
     }
   }
 
-  get workspace(): 'ADMIN' | 'ORGANIZER' | 'ENTRY_AGENT' | 'CUSTOMER' | undefined {
-    return (['ADMIN', 'ORGANIZER', 'ENTRY_AGENT', 'CUSTOMER'] as const).find(role => this.hasRole(role));
+  get workspace(): 'ADMIN' | 'ORGANIZER' | 'ENTRY_AGENT' | 'SUPPORT' | 'CUSTOMER' | undefined {
+    return (['ADMIN', 'ORGANIZER', 'ENTRY_AGENT', 'SUPPORT', 'CUSTOMER'] as const).find(role => this.hasRole(role));
   }
 
   get workspacePath(): string {
     if (this.workspace === 'ADMIN') return '/administration';
     if (this.workspace === 'ORGANIZER') return '/organizer/dashboard';
     if (this.workspace === 'ENTRY_AGENT') return '/controle-entrees';
+    if (this.workspace === 'SUPPORT') return '/support';
     return '/evenements';
   }
 

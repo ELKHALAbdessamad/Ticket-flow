@@ -10,7 +10,7 @@ public class BookingServiceClient {
     private final WebClient webClient;
 
     public BookingServiceClient(WebClient.Builder webClientBuilder,
-                               @Value("${booking.service.url:http://booking-service:8080}") String bookingServiceUrl) {
+                               @Value("${booking.service.url:http://booking-service:8083}") String bookingServiceUrl) {
         this.webClient = webClientBuilder.clone().baseUrl(bookingServiceUrl).build();
     }
 

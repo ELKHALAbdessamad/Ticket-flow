@@ -36,7 +36,7 @@ spring:
               predicates:
                 - Path=/api/v1/tickets/**
             - id: assistant
-              uri: lb://ai-assistant-service
+              uri: ${AI_ASSISTANT_URL:http://ai-assistant-service:8091}
               predicates:
                 - Path=/api/assistant/**
             - id: administration
@@ -46,4 +46,8 @@ spring:
             - id: entries
               uri: lb://ticket-service
               predicates:
-                - Path=/api/v1/entries/**
+                - Path=/api/v1/entries/**,/api/v1/support/**
+            - id: notifications
+              uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8087}
+              predicates:
+                - Path=/api/v1/notifications/**

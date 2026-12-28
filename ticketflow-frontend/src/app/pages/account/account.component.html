@@ -2,27 +2,92 @@
   <header class="account-heading">
     <p class="eyebrow">Espace personnel</p>
     <h1>Mon profil</h1>
-    <p>Consultez et modifiez les informations associées à votre compte TicketFlow.</p>
+    <p>Consultez et complétez vos informations directement sur cette page.</p>
   </header>
 
   <section class="profile-card surface" aria-label="Informations personnelles">
     <div class="profile-top">
-      <div class="profile-avatar" aria-hidden="true">{{ fullName.slice(0, 1).toUpperCase() }}</div>
+      @if (avatarDataUrl) {
+        <img [src]="avatarDataUrl" alt="Photo de profil" class="profile-avatar" style="object-fit:cover;">
+      } @else {
+        <div class="profile-avatar" aria-hidden="true">{{ fullName.slice(0, 1).toUpperCase() }}</div>
+      }
       <div>
         <h2>{{ fullName }}</h2>
         <span class="role-badge">{{ roleLabel }}</span>
       </div>
+      <button type="button" class="btn btn-secondary" style="margin-left:auto;" (click)="inlineEditing = !inlineEditing">
+        {{ inlineEditing ? 'Annuler' : 'Modifier sur cette page' }}
+      </button>
     </div>
-    <dl class="profile-info">
-      <div class="info-row"><dt>Prénom</dt><dd>{{ auth.firstName || '—' }}</dd></div>
-      <div class="info-row"><dt>Nom</dt><dd>{{ auth.lastName || '—' }}</dd></div>
-      <div class="info-row"><dt>Adresse e-mail</dt><dd>{{ auth.email || '—' }}</dd></div>
-      <div class="info-row"><dt>Identifiant</dt><dd>{{ auth.username || '—' }}</dd></div>
-    </dl>
-    <p class="security-note">La modification s’effectue via la page sécurisée de votre compte d’identité (sans édition de mot de passe ici).</p>
-    <button type="button" class="btn btn-primary" (click)="editProfile()" [disabled]="editing">
-      {{ editing ? 'Ouverture…' : 'Modifier mes informations' }}
-    </button>
+
+    @if (!inlineEditing) {
+      <dl class="profile-info">
+        <div class="info-row"><dt>Prénom</dt><dd>{{ auth.firstName || '—' }}</dd></div>
+        <div class="info-row"><dt>Nom</dt><dd>{{ auth.lastName || '—' }}</dd></div>
+        <div class="info-row"><dt>Adresse e-mail</dt><dd>{{ auth.email || '—' }}</dd></div>
+        <div class="info-row"><dt>Identifiant</dt><dd>{{ auth.username || '—' }}</dd></div>
+        <div class="info-row"><dt>Téléphone</dt><dd>{{ phone || 'Non renseigné' }}</dd></div>
+        <div class="info-row"><dt>Ville</dt><dd>{{ city || 'Non renseignée' }}</dd></div>
+      </dl>
+      @if (bio) {
+        <p style="font-size:0.92rem;color:var(--text-secondary);margin-bottom:1rem;">{{ bio }}</p>
+      }
+      @if (savedNotice) {
+        <p style="font-size:0.86rem;color:var(--success-color);font-weight:600;margin-bottom:0.85rem;" role="status">{{ savedNotice }}</p>
+      }
+      <p class="security-note">Pour changer votre e-mail ou votre nom officiel vérifié, passez par Keycloak (aucune modification de mot de passe ici).</p>
+      <button type="button" class="btn btn-primary" (click)="editProfile()" [disabled]="editing">
+        {{ editing ? 'Ouverture…' : 'Modifier mon identité Keycloak' }}
+      </button>
+    } @else {
+      <form (ngSubmit)="saveInlineProfile()" style="display:grid;gap:0.85rem;margin-top:0.5rem;">
+        <div class="form-group">
+          <label for="prof-avatar">Photo de profil (optionnelle, max 1,5 Mo)</label>
+          <input id="prof-avatar" type="file" accept="image/*" (change)="onAvatarSelected($event)" class="form-control">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.75rem;">
+          <div class="form-group">
+            <label for="prof-phone">Téléphone</label>
+            <input id="prof-phone" name="phone" [(ngModel)]="phone" placeholder="+212 6 00 00 00 00" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="prof-city">Ville</label>
+            <input id="prof-city" name="city" [(ngModel)]="city" placeholder="Rabat, Casablanca…" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prof-bio">Bio / présentation (optionnelle)</label>
+          <textarea id="prof-bio" name="bio" [(ngModel)]="bio" rows="3" placeholder="Quelques mots…" class="form-control"></textarea>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+          <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+          <button type="button" class="btn btn-secondary" (click)="inlineEditing = false">Annuler</button>
+        </div>
+      </form>
+    }
     @if (error) { <p class="error-inline" role="alert">{{ error }}</p> }
+  </section>
+
+  <section class="profile-card surface" style="margin-top:1.25rem;" aria-labelledby="notif-prefs-title">
+    <h2 id="notif-prefs-title" style="font-size:1.15rem;margin-bottom:0.35rem;color:var(--heading-color);">Préférences de notifications</h2>
+    <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:1rem;">Choisissez les rappels automatiques envoyés avant vos événements (e-mails J-1 et H-2).</p>
+    <div style="display:grid;gap:0.65rem;margin-bottom:1rem;">
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.92rem;cursor:pointer;">
+        <input type="checkbox" [(ngModel)]="emailConfirmations" (change)="savePreferences()">
+        <span>Confirmations de réservation et réception des billets PDF</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.92rem;cursor:pointer;">
+        <input type="checkbox" [(ngModel)]="reminderDayBefore" (change)="savePreferences()">
+        <span>Rappel automatique 24 h avant l’événement (J-1)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.92rem;cursor:pointer;">
+        <input type="checkbox" [(ngModel)]="reminderTwoHours" (change)="savePreferences()">
+        <span>Rappel automatique 2 h avant l’ouverture (H-2)</span>
+      </label>
+    </div>
+    @if (prefsSaved) {
+      <p style="font-size:0.84rem;color:var(--success-color);font-weight:600;" role="status">Préférences enregistrées.</p>
+    }
   </section>
 </main>

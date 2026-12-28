@@ -23,11 +23,12 @@ export class AdminUsersComponent implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private listing?: Subscription;
 
-  readonly editableRoles: EditableRole[] = ['CUSTOMER', 'ORGANIZER', 'ENTRY_AGENT'];
+  readonly editableRoles: EditableRole[] = ['CUSTOMER', 'ORGANIZER', 'ENTRY_AGENT', 'SUPPORT'];
   readonly creatableRoles: { value: CreatableRole; label: string }[] = [
     { value: 'ORGANIZER', label: 'Organisateur' },
     { value: 'ADMIN', label: 'Administrateur' },
-    { value: 'ENTRY_AGENT', label: 'Agent d’entrée' }
+    { value: 'ENTRY_AGENT', label: 'Agent d’entrée' },
+    { value: 'SUPPORT', label: 'Support client' }
   ];
   readonly pageSize = 10;
   users: KeycloakUserDto[] = [];
@@ -179,7 +180,8 @@ export class AdminUsersComponent implements OnInit {
       ADMIN: 'Administrateur',
       ORGANIZER: 'Organisateur',
       CUSTOMER: 'Client',
-      ENTRY_AGENT: 'Agent d’entrée'
+      ENTRY_AGENT: 'Agent d’entrée',
+      SUPPORT: 'Support client'
     };
     return labels[role] ?? role;
   }

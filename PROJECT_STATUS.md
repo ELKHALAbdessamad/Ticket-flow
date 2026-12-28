@@ -1,6 +1,147 @@
 # TicketFlow — État de validation
 
-Branche locale `feature/nihmatouallah-mohamed-amine`. Dernier commit de base `30d82c7` (avec modifications locales non commitées). Pile de référence `compose.yaml`.
+Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
+
+## Lot final vérifié E2E — Gmail SMTP réel, Logo transparent, `SUPPORT` E2E & Assistant IA hybride RAG + Ollama `llama3.2`
+
+- **Gmail SMTP réel activé et confirmé** :
+  - Configuré dans `.env` (ignoré par Git, aucun secret commité) pour `simo.horrovlog2004@gmail.com` (`smtp.gmail.com:587`, STARTTLS).
+  - Envoi réel confirmé depuis l’intérieur de `ticket-flow-notification-service-1` (`healthy`) : `SSL certificate verify ok`, `235 2.7.0 Accepted`, `250 2.0.0 OK` (`gsmtp`).
+- **Logo TicketFlow sans fond** :
+  - Carré magenta/prune retiré dans [app.component.html](ticketflow-frontend/src/app/app.component.html), [app.component.scss](ticketflow-frontend/src/app/app.component.scss), [footer.component.html](ticketflow-frontend/src/app/components/footer/footer.component.html), [footer.component.scss](ticketflow-frontend/src/app/components/footer/footer.component.scss) et [ticketflow-logo.svg](ticketflow-frontend/src/assets/ticketflow-logo.svg). Couleur de navbar `--plum` conservée.
+  - Vérifié visuellement en Chrome Headless CDP (`headerMarkBg = rgba(0, 0, 0, 0)`, `footerMarkBg = rgba(0, 0, 0, 0)`) en mode clair et sombre.
+- **Test E2E complet `SUPPORT` (avec vrais jetons Keycloak JWT)** :
+  - Compte `support.demo` créé dans Keycloak avec le rôle `SUPPORT`.
+  - Flux validé via Gateway : `CUSTOMER POST /incidents` (`200`, `OPEN`), `GET /me` (`200`), `CUSTOMER GET /incidents` (`403`), `SUPPORT GET /incidents` (`200`), `SUPPORT PATCH RESOLVED` (`200`), `GET /support/tickets/lookup?code=TKT-245163B7-6F2A` (`200`, e-mail masqué `cu***@ticketflow`, `hasQrRaw: false`, `hasPrice: false`), `SUPPORT GET /admin/overview` (`403`), `SUPPORT GET /admin/users/keycloak` (`403`).
+  - Compte temporaire `e2e.customer` et incident synthétique nettoyés après validation.
+- **Correction de 2 vrais bugs IA / MCP & test live hybride RAG + Ollama `llama3.2`** :
+  - Bug 1 : `AssistantService` demandait `size=50` à `mcp-server` alors que `McpHttpController` limitait `size` à `20` (rejet `-32602`). Corrigé dans les deux (`size=20` et plafond relevé à `50`).
+  - Bug 2 : le timeout async Spring MVC par défaut (`30 s`) coupait le premier appel Ollama (`503 AsyncRequestTimeoutException`). Corrigé avec `spring.mvc.async.request-timeout: 75000`, timeout Ollama `60 s`, `keep_alive: 15m` et `num_predict: 140`.
+  - Routage hybride RAG + agrégation par ville dans le message utilisateur :
+    - *« donne mois les date des evenement »* → `HTTP=200` (`5,8 s`), liste exacte des 8 prochaines dates + liens `/events/ID`, `/agenda`, `/evenements`.
+    - *« combien d'evenements sont publies a Marrakech ? »* → `HTTP=200` via **Ollama `llama3.2`**, réponse exacte **`« Il y a 4 événements publiés à Marrakech. »`**.
+    - *« comment telecharger mon billet PDF ? »* → `HTTP=200` (`2,1 s`), procédure complète vers `/billets` et `/reservations`.
+  - Tests Maven : `mcp-server` **7/7**, `ai-assistant-service` **5/5** (**0 échec**). Build Angular : **OK** (`452,24 kB` initial).
+
+## Lot `SUPPORT`, Ollama `llama3.2` live & catalogue enrichi (9 événements publiés)
+
+- **Acteur `SUPPORT` complet (moindre privilège strict)** :
+  - **Backend** :
+    - Migration Flyway `services/ticket-service/src/main/resources/db/migration/V6__support_incidents.sql` (`support_incidents`) appliquée en live dans MySQL (`version=6, success=1`).
+    - `SupportIncidentController.java` : `POST /api/v1/support/incidents`, `GET /api/v1/support/incidents/me`, `GET /api/v1/support/incidents`, `PATCH /api/v1/support/incidents/{id}`, et `GET /api/v1/support/tickets/lookup` (e-mail masqué, **zéro** payload QR brut, **zéro** donnée financière).
+    - Sécurité : `TicketCustomerSecurity.java`, `gateway-api/SecurityConfig.java` & `application-docker.yml` (`/api/v1/support/**` protégé JWT).
+    - `AdminController.java` : rôle `SUPPORT` ajouté à `DISPLAYED_ROLES`, `EditableRole` et `CreatableRole`.
+    - Rôle Keycloak `SUPPORT` vérifié présent dans le realm live `ticketflow`.
+  - **Frontend** :
+    - `pages/support/support-dashboard.component.ts` (`/support`, réservé `SUPPORT`/`ADMIN`) et `pages/support/customer-help.component.ts` (`/aide`, dépôt et suivi des demandes client).
+    - `auth.service.ts` (`workspacePath` → `/support`), `app.routes.ts`, `app.component.html`, `account.component.ts`, `notification-bell.component.ts`.
+    - `admin-users.service.ts`, `admin-users.component.ts` et `admin-users.component.scss` (types, libellé `Support client`, badge `.role-support` ; budget CSS repassé sous `10,00 kB`).
+- **LLM réel branché sur Ollama local** :
+  - `.env` configuré avec `LLM_PROVIDER=ollama`, `LLM_MODEL=llama3.2`, `LLM_API_URL=http://host.docker.internal:11434/api/chat` (+ modèle SMTP Gmail commenté prêt à compléter par l’utilisateur).
+  - Vérifié depuis l’intérieur de `ticket-flow-ai-assistant-service-1` : variables d’environnement présentes et `http://host.docker.internal:11434/api/tags` retourne `llama3.2:latest` et `moondream:latest`.
+- **Catalogue enrichi en base** : 7 événements publiés supplémentaires → **9 `PUBLISHED`** (21 `DRAFT` conservés pour les diagnostics organisateur) sur Rabat, Casablanca et Marrakech.
+- **Tests, déploiement Docker & vérification visuelle observés** :
+  - Maven : `gateway-api` **1/1**, `event-service` **16/16** (+8 MySQL ignorés), `ticket-service` **31/31** (**0 échec**).
+  - Angular : `ng build` **OK (`452,06 kB` initial)** ; `ChromeHeadless` **6/6 OK (`0,443 s`)**.
+  - Docker Compose : pile reconstruite (`ticket-service`, `event-service`, `notification-service`, `mcp-server`, `ai-assistant-service`, `gateway`, etc.) — **16/16 conteneurs actifs et `healthy`**.
+  - Probes Gateway live : `/api/v1/events` → `200`, `/actuator/health` → `200`, `/api/v1/support/incidents`, `/api/v1/support/incidents/me`, `/api/v1/support/tickets/lookup?code=TKT-E935E30D-0079` → **`401`** sans JWT ; `ai-assistant-service:8091/actuator/health` → **`UP`**.
+  - Chrome Headless CDP (`verify-v3.mjs`) : `/evenements` (**9 cartes**, `overflow: false`), `/agenda` (**`février 2027`**, **9 dates**, `overflow: false`), `/support` déconnecté → redirection Keycloak PKCE S256 ; **`0` erreur console**, **`0` erreur HTTP**.
+- **Reste à faire manuellement par l’utilisateur** :
+  - **Gmail SMTP réel** : renseigner votre propre **mot de passe d’application Google** dans `.env` (les lignes commentées `SMTP_*` sont déjà prêtes), puis `docker compose up -d notification-service`.
+  - **Test connecté `SUPPORT` / `/aide`** : créer un compte `SUPPORT` depuis `/admin/users` (le rôle existe déjà dans Keycloak), déposer un incident sur `/aide` avec `customer.demo`, et le traiter + tester le lookup de billet masqué sur `/support`.
+  - Décider si les deux paiements historiques `PAY-TEST-001` / `PAY-TEST-002` doivent être nettoyés, et valider le commit/push propre de ce lot.
+
+## Lot RAG IA, Agenda virtuel `/agenda`, nouveau logo, Dashboard/Stats `ORGANIZER` & Admin lecture seule
+
+- **Assistant IA RAG + LLM (`ai-assistant-service` + `chatbot.component.ts`)** :
+  - `LlmClient.java` : ajout du support **Ollama local** (`LLM_PROVIDER=ollama`, sans clé externe) en plus de **Gemini**, **OpenAI** et **Anthropic**.
+  - `AssistantService.java` : vrai moteur **RAG** ancré dans le catalogue MCP en direct (`search_public_events` taille 50) + base de connaissances TicketFlow (`KB_CHUNKS` : PDF, groupes, annulation, profil, agenda, contrôle d’entrée), normalisation sans accents, anti-stop-words FR et tolérance aux fautes de frappe (`hasFuzzyMatch`). Corrige directement les questions naturelles comme *« donne mois les date des evenement »*, tarifs, lieux et nombre d’événements.
+  - `chatbot.component.ts` : suggestions mises à jour et détection des liens `/agenda` et `/controle-entrees`.
+  - Nouveau test unitaire `ragAnswersEventDatesQueryInFrench()` : **5/5 réussis** dans `AiAssistantApplicationTests`.
+- **Nouveau logo SVG professionnel TicketFlow** : silhouette de billet perforé dans header, footer et `assets/ticketflow-logo.svg`.
+- **Agenda virtuel interactif (`/agenda`)** : `pages/agenda/agenda.component.ts` (grille mensuelle avec saut automatique au prochain événement publié — vérifié en live sur **Février 2027** avec 2 événements — sélection par jour, timeline latérale, export `.ics`, mode clair/sombre et mobile sans débordement).
+- **Refonte `ORGANIZER` Dashboard & Statistiques (single-page)** :
+  - `organizer-dashboard.component.*` : suppression du dump de tous les événements ; nouveaux KPIs, répartition visuelle du portefeuille, bloc **Aide à la décision & diagnostics** (brouillons à publier, événements sans tarifs, échéances 30 jours) et tableau compact **Top 5 « À surveiller »**.
+  - `statistics.component.*` : **vue globale par défaut** sur tous les événements du compte (publiés, brouillons, clôturés/annulés, billets payés, CA confirmé, taux de remplissage, recommandations, comparatif cliquable) + bascule **sur la même page** vers un événement précis.
+- **Administration — Événements en lecture seule** : `admin-events.component.*` — suppression du bouton `Éditer` inutile et remplacement de `alert()` sur `Visualiser` par une vraie **modale en lecture seule** (métadonnées + tarifs).
+- **Profil inline (`/compte`)** : modification sur la même page (photo optionnelle, téléphone, ville, bio) + préférences J-1 / H-2 (compléments locaux), avec lien clair vers Keycloak pour changer l’e-mail/nom officiel vérifié.
+- **SMTP réel (prêt pour Gmail)** : variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `NOTIFICATION_FROM` exposées dans `notification-service/application.yml`, `NotificationSender.java` et `compose.yaml` (Mailpit reste le défaut local).
+- **Tests & déploiement observés** :
+  - Maven : `notification-service` **2/2**, `ai-assistant-service` **5/5** (0 échec).
+  - Docker : `ai-assistant-service` et `notification-service` reconstruits et **`UP` / `healthy`**.
+  - Angular : `ng build` **OK** (`451,29 kB` initial, correction warning `NG8107` appliquée après build), `ChromeHeadless` **6/6 OK (`0,877 s`)**.
+  - Inspection visuelle réelle Chrome CDP (`home-logo.png`, `agenda-desktop.png`, `agenda-dark.png`, `agenda-mobile.png`) : `0` erreur console, `0` débordement desktop/mobile, mode sombre net, logo billet SVG net, `/agenda` positionné automatiquement sur **Février 2027**.
+
+## Lot final — Notifications HTML + cloche header, calendrier `.ics`, stats Jour J, IA/MCP & graphiques
+
+- **Vague 2 ajoutée et testée** :
+  - `notification-service` : rappel automatique **H-2 (`EventReminder2H`)** en plus du rappel **J-1 (`EventReminder`)** dans `NotificationSender.java` et `NotificationController.java`.
+  - `gateway-api` : filtre de **rate limiting** par IP (`RateLimitFilter.java` : 120 req/min sur `/api/v1/entries/**`, 30 req/min sur `/api/assistant/**`, HTTP `429` + `Retry-After`).
+  - `pages/bookings/receipt-pdf.ts` + bouton **« Reçu PDF »** dans `bookings.component.*` (reçu A4 TicketFlow téléchargeable).
+  - `pages/checkout/checkout.component.*` : **compte à rebours `10:00`** avant expiration de la session (alerte rouge sous 2 min).
+  - `services/favorites.service.ts` + cœur favoris sur `event-list.component.*` et `event-detail.component.*`, et **filtres rapides** (`Tous`, `Aujourd’hui`, `Ce week-end`, `Ce mois`, `Places dispo`, `Favoris`).
+  - `pages/account/account.component.*` : section **Préférences de notifications** (confirmations, J-1, H-2). Note : persistées localement côté navigateur en attendant le câblage direct sur `PUT /api/v1/customers/{id}/preferences`.
+  - `pages/organizer/entry/entry.component.ts` : **vibration mobile** (`navigator.vibrate`) + **historique de session** des 6 derniers scans (zéro donnée personnelle/financière).
+  - **Thème sombre aubergine** (`[data-theme='dark']` dans `styles.scss` + bouton lune/soleil dans `app.component.*`).
+  - Suppression des 2 dossiers legacy non routés (`pages/organizer/dashboard/` et `pages/organizer/reservations-tracking/`).
+  - Nouveau `README.md` avec **schéma Mermaid**, tableau des acteurs, URLs locales et **scénario de démo jury en 5 minutes**.
+  - Tests rejoués : `gateway-api` **1/1 OK**, `notification-service` **2/2 OK**, Angular `ng build` **OK (`449,60 kB` initial, 0 warning budget CSS)**, Angular `ChromeHeadless` **6/6 OK (`0,68 s`)**.
+- **Vague 3 (finitions & validation live Docker — 16/16 conteneurs UP)** :
+  - **Duplication d’événement en 1 clic** : bouton `Dupliquer` dans `pages/organizer/event-list/event-list.component.html` → `/organizer/event-form?duplicate={id}` (pré-remplissage en brouillon avec nouveaux tarifs sans `id`).
+  - **Export CSV des admissions** : bouton `Exporter CSV` dans `pages/organizer/entry/entry.component.ts` (via `downloadCsv`, protection anti-injection de formule Excel).
+  - **Filtre `Prix max (€)`** ajouté à côté des pastilles rapides dans `components/event-list/event-list.*`.
+  - Build Angular final : **réussi** (`449,60 kB` initial, 0 warning budget CSS) ; `ChromeHeadless` : **6/6 réussis** (`0,767 s`).
+  - **Déploiement Docker complet réussi** (`docker compose -f compose.yaml up -d --build ticket-service notification-service mcp-server ai-assistant-service gateway`) : **16/16 conteneurs actifs**, dont `mcp-server`, `ai-assistant-service`, `notification-service`, `ticket-service`, `admin-service`, `gateway`, `keycloak`, `mysql`, `kafka`, `smtp` tous **`UP` / `healthy`**.
+  - **Probes live Gateway vérifiées** :
+    - `events`, `categories`, `venues`, `actuator/health` → **`200`**
+    - `notifications/me`, `entries/events/2/stats`, `assistant/conversations`, `admin/overview` → **`401`** (JWT strictement exigé)
+    - `mcp-server:8090/actuator/health` → **`UP`**
+    - `ai-assistant-service:8091/actuator/health` → **`UP`**
+    - `notification-service:8087/actuator/health/readiness` → **`UP`**
+- **Vérification visuelle réelle via Chrome Headless CDP (desktop `1440×1000` + mobile `390×844` + mode sombre + Keycloak)** :
+  - **16/16 conteneurs Docker `healthy`** ; **6/6 services Eureka `UP`** ; CORS Gateway ↔ `http://127.0.0.1:4200` vérifié (`200`) ; `mcp-server`, `ai-assistant-service` et `notification-service` vérifiés (`health=200`, `noauth=401`).
+  - **Rate limiting Gateway vérifié en live** : 35 appels POST consécutifs sur `/api/assistant/conversations` → `29 × 401` (+ 1 sonde initiale = 30/min) puis **`6 × 429 Too Many Requests`**.
+  - **Redirection Keycloak PKCE S256 vérifiée** : `/controle-entrees` non connecté redirige vers `http://127.0.0.1:8180/realms/ticketflow/protocol/openid-connect/auth?...&code_challenge_method=S256` et affiche la page de connexion.
+  - **5 défauts visuels détectés et corrigés à la suite de l’inspection réelle des captures** :
+    1. *Mode sombre cassé* (`--plum` inversé en blanc `#f6edf4`, header et bannière événement illisibles) → `--plum` maintenu aubergine `#1b1120` et création de `--heading-color` (`#1b1120` clair / `#f6edf4` sombre) dans `styles.scss`, `event-detail.component.scss`, `home.component.scss`, `chatbot.component.scss`, `footer.component.scss`.
+    2. *Bouton thème sombre* (cercle blanc choquant dans le header sombre) → intégré avec bordure translucide dans `app.component.html`/`.scss`.
+    3. *Image éditoriale d’accueil trop haute* → recadrée `aspect-ratio: 4 / 3; max-height: 440px` (`home.component.scss`).
+    4. *Titre `/evenements` trop grand* (4 lignes, cartes sous la ligne de flottaison) → compacté pour afficher recherche + filtres + carte au-dessus de la ligne de flottaison (`events.component.scss`).
+    5. *Champ `Prix max (€)` en doublon* à côté des pastilles rapides → retiré de `event-list.component.html` (conservé dans le formulaire de recherche).
+    6. *Timeout `silent-check-sso`* abaissé de `5 s` à `2,5 s` (`auth.service.ts`).
+  - **Résultat final sur les captures** : `0` erreur console, `0` erreur HTTP, `0` débordement horizontal sur desktop (`1440×1000`) et mobile (`390×844`), mode sombre aubergine parfaitement lisible, favoris (`Favoris (0) → Favoris (1)`), sélection de tarif `Normal / VIP / VVIP`, `.ics` / partage / favoris et panneau chatbot non connecté vérifiés visuellement.
+  - **Revalidation finale** : Angular `ng build` **OK (`450,13 kB` initial, 0 warning budget CSS)** ; Angular `ChromeHeadless` **6/6 OK (`0,661 s`)**.
+  - **Reste à tester avec comptes connectés** (les mots de passe ne sont pas stockés ni saisis automatiquement) : cloche de notifications `CUSTOMER`, téléchargement PDF billet/reçu, e-mail HTML dans Mailpit (`:8025`) après nouvelle commande, compteur Jour J `/controle-entrees` (`agent1.demo` / `organizer1.demo`), duplication d’événement (`organizer1.demo`), et échanges chatbot ↔ MCP connecté.
+
+- **Sauvegarde Git réalisée avant ce lot** : commit `85c4215` poussé sur `origin/feature/nihmatouallah-mohamed-amine`. Les anciens fichiers déjà indexés contenant des identifiants de démo ont été volontairement exclus du commit et préservés hors historique GitHub.
+- **Notifications complètes (`notification-service` + `gateway-api` + Angular)** :
+  - `NotificationSender.java` : gabarit **HTML TicketFlow** (aubergine `#1b1120` / vin `#861b5a`) avec titre de l’événement, date, lieu, référence, montant et bouton CTA vers Angular (`/billets?reservation={id}` ou `/reservations`) + alternative texte brut (`MimeMessageHelper` multipart).
+  - `NotificationSecurityConfig.java` + `NotificationController.java` : endpoint sécurisé JWT `GET /api/v1/notifications/me` (filtre strict sur les réservations du client via `booking-service` avec le jeton de l’appelant), routé via `gateway-api` (`/api/v1/notifications/**` → `notification-service:8087`).
+  - `components/notification-bell/notification-bell.component.ts` intégré dans `app.component.*` : icône cloche SVG monochrome dans le header, badge de non-lus, **« Tout lire »** persisté par utilisateur dans `localStorage`, notifications réelles MySQL pour `CUSTOMER` et raccourcis opérationnels par rôle pour `ORGANIZER`, `ADMIN` et `ENTRY_AGENT`.
+- **Expérience client & tableaux de bord** :
+  - `services/calendar.util.ts` : export calendrier **`.ics`** (RFC 5545) branché sur `event-detail.component.*` (avec bouton **« Partager le lien »**) et sur les billets ouverts dans `tickets.component.*`.
+  - Graphiques barres proportionnelles intégrés (sans dépendance externe, `tabular-nums`) dans `admin-dashboard.component.html` (taux de publication, billets validés, réservations confirmées) et `organizer/statistics/statistics.component.html` (répartition Confirmées / En attente / Restantes).
+- **Contrôleur d’entrée (`ticket-service` + `entry.component.ts`)** :
+  - `EntryControlService.java` & `EntryController.java` : ajout de l’endpoint lecture seule `GET /api/v1/entries/events/{eventId}/stats` (aucune modification de `lookup()` ni `validate()`).
+  - `entry.component.ts` : bandeau **Jour J en direct** (`X / Y entrées validées` + barre de progression + `Actualiser`) rafraîchi automatiquement après chaque validation, et option **« Son actif / Son coupé »** (Web Audio API). Style ajusté sous le budget `10 kB`.
+- **Assistant IA & MCP activés** :
+  - `mcp-server` : ports par défaut corrigés (`event-service:8082`, `booking-service:8083`) dans `application.yml`, `EventServiceClient.java` et `BookingServiceClient.java`.
+  - `ai-assistant-service` : ajout du support **Gemini** dans `LlmClient.java` (en plus d’OpenAI et Anthropic) et mode **FAQ française + extraction locale de mots-clés MCP** dans `AssistantService.java` pour fonctionner réellement même sans clé API externe.
+  - `compose.yaml` & `gateway-api/application-docker.yml` : ajout de `mcp-server` et `ai-assistant-service` dans `compose.yaml`, routage direct interne `/api/assistant/**` → `http://ai-assistant-service:8091`.
+  - `chatbot.component.*` : parsing automatique des routes (`/events/:id`, `/evenements`, `/reservations`, `/billets`, `/compte`) en boutons/liens Angular cliquables.
+  - Tests `McpServerApplicationTests` et `AiAssistantApplicationTests` isolés de Keycloak via `@MockitoBean JwtDecoder`.
+- **Résultats de tests observés** :
+  - `gateway-api` : **réussi**.
+  - `ticket-service` : **31/31 réussis, 0 échec, 0 ignoré**.
+  - `notification-service` : **2/2 réussis, 0 échec**.
+  - `mcp-server` : **7/7 réussis, 0 échec**.
+  - `ai-assistant-service` : **4/4 réussis, 0 échec**.
+  - Angular `ng build` : **réussi** (`447,48 kB` initial ; zéro warning de budget CSS ; warnings CommonJS préexistants `jspdf`/`canvg`).
+  - Angular `ChromeHeadless` : **6/6 réussis** (`0,551 s`).
+- **Point d’attention environnement** :
+  - Les conteneurs Docker étaient arrêtés lors de la dernière vérification (`docker ps` vide). Reconstruire et relancer la pile mise à jour avec :
+    `docker compose -f compose.yaml up -d --build notification-service ticket-service gateway mcp-server ai-assistant-service`
+  - Rester à valider en live une fois Docker relancé : e-mails HTML dans Mailpit (`http://127.0.0.1:8025`), cloche de notifications connectée (`CUSTOMER`), compteur Jour J dans `/controle-entrees`, et échanges chatbot ↔ MCP.
 
 ## Audit approfondi front-end, diagnostic chatbot & harmonisation des pages clients
 

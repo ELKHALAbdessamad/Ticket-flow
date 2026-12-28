@@ -25,15 +25,13 @@
   font-size: 1rem;
 }
 .brand-mark {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 5px;
-  background: var(--plum);
-  color: #fff;
-  font-size: .7rem;
-  font-weight: 800;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: transparent;
+  color: var(--heading-color);
+  flex-shrink: 0;
 }
 .footer-links {
   display: flex;
@@ -50,7 +48,7 @@
 .copyright {
   margin: 0;
   font-size: .8rem;
-  color: #776a79;
+  color: var(--text-secondary);
   padding-top: .85rem;
   border-top: 1px solid var(--border-subtle);
 }

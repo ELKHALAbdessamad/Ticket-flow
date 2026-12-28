@@ -1,9 +1,10 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Event, PageResponse, EventSearchParams } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
+import { FavoritesService } from '../../services/favorites.service';
 
 @Component({
   selector: 'app-event-list',
@@ -16,12 +17,48 @@ export class EventListComponent implements OnChanges, OnDestroy {
   @Input() searchParams: EventSearchParams = {};
   @Output() pageChange = new EventEmitter<number>();
 
+  readonly favorites = inject(FavoritesService);
   private search?: Subscription;
 
   events: Event[] = [];
+  quickFilter: 'ALL' | 'TODAY' | 'WEEKEND' | 'MONTH' | 'FAVORITES' | 'AVAILABLE' = 'ALL';
+  maxPrice: number | null = null;
   loading = false;
   error: string | null = null;
   pageResponse: PageResponse<Event> | null = null;
+
+  get filteredEvents(): Event[] {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const endOfToday = startOfToday + 86_400_000;
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).getTime();
+
+    return this.events.filter(ev => {
+      if (this.maxPrice !== null && this.maxPrice >= 0 && ev.ticketTiers?.length) {
+        if (this.getMinPrice(ev) > this.maxPrice) return false;
+      }
+      if (this.quickFilter === 'FAVORITES') return this.favorites.has(ev.id);
+      if (this.quickFilter === 'AVAILABLE') {
+        return (ev.ticketTiers ?? []).some(t => t.quantity > 0);
+      }
+      const evTime = Date.parse(ev.startDateTime);
+      if (Number.isNaN(evTime)) return this.quickFilter === 'ALL';
+      if (this.quickFilter === 'TODAY') return evTime >= startOfToday && evTime < endOfToday;
+      if (this.quickFilter === 'WEEKEND') {
+        const day = new Date(evTime).getDay();
+        const diffDays = (evTime - startOfToday) / 86_400_000;
+        return diffDays >= 0 && diffDays <= 7 && (day === 0 || day === 6 || day === 5);
+      }
+      if (this.quickFilter === 'MONTH') return evTime >= startOfToday && evTime <= endOfMonth;
+      return true;
+    });
+  }
+
+  toggleFavorite(eventId: number, domEvent: MouseEvent): void {
+    domEvent.preventDefault();
+    domEvent.stopPropagation();
+    this.favorites.toggle(eventId);
+  }
 
   constructor(private eventService: EventService) {}
 

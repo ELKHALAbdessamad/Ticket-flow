@@ -5,7 +5,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/ticketflow}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8180/realms/ticketflow}
 
 eureka:
   client:
@@ -22,13 +22,13 @@ server:
 
 event:
   service:
-    url: ${EVENT_SERVICE_URL:http://event-service:8080}
+    url: ${EVENT_SERVICE_URL:http://event-service:8082}
 
 booking:
   service:
-    url: ${BOOKING_SERVICE_URL:http://booking-service:8080}
+    url: ${BOOKING_SERVICE_URL:http://booking-service:8083}
 
 logging:
   level:
-    com.ticketflow: DEBUG
-    org.springframework.security: DEBUG
+    com.ticketflow: INFO
+    org.springframework.security: INFO

@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BookingService } from '../../services/booking.service';
 import { Booking } from '../../models/booking.model';
+import { AuthService } from '../../auth/auth.service';
+import { downloadBookingReceiptPdf } from './receipt-pdf';
 
 @Component({
   standalone: true,
@@ -12,6 +14,7 @@ import { Booking } from '../../models/booking.model';
 })
 export class BookingsComponent implements OnInit {
   private readonly bookingService = inject(BookingService);
+  private readonly auth = inject(AuthService);
   bookings: Booking[] = [];
   loading = true;
   cancellingId?: number;
@@ -122,6 +125,11 @@ export class BookingsComponent implements OnInit {
         this.cancellingId = undefined;
       }
     });
+  }
+
+  downloadReceipt(booking: Booking): void {
+    const label = [this.auth.firstName, this.auth.lastName].filter(Boolean).join(' ') || this.auth.email || undefined;
+    downloadBookingReceiptPdf(booking, label);
   }
 
   canCancel(booking: Booking): boolean {

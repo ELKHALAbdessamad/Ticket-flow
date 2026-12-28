@@ -41,7 +41,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
-    private static final Set<String> DISPLAYED_ROLES = Set.of("CUSTOMER", "ORGANIZER", "ADMIN", "ENTRY_AGENT");
+    private static final Set<String> DISPLAYED_ROLES = Set.of("CUSTOMER", "ORGANIZER", "ADMIN", "ENTRY_AGENT", "SUPPORT");
 
     private final CustomerServiceClient customerClient;
     private final KeycloakRolesClient keycloak;
@@ -167,8 +167,8 @@ public class AdminController {
         return roles.stream().map(Role::name).filter(DISPLAYED_ROLES::contains).distinct().sorted().toList();
     }
 
-    public enum EditableRole { CUSTOMER, ORGANIZER, ENTRY_AGENT }
-    public enum CreatableRole { ORGANIZER, ADMIN, ENTRY_AGENT }
+    public enum EditableRole { CUSTOMER, ORGANIZER, ENTRY_AGENT, SUPPORT }
+    public enum CreatableRole { ORGANIZER, ADMIN, ENTRY_AGENT, SUPPORT }
     public record RoleChange(@NotNull Boolean assigned) {}
     public record CreateUserRequest(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{3,50}", message = "Identifiant invalide (3-50 caractères alphanumériques, . _ -)") String username,

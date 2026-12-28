@@ -70,6 +70,7 @@
             <div class="booking-actions">
               @if (booking.status === 'CONFIRMED') {
                 <a routerLink="/billets" [queryParams]="{ reservation: booking.id }" class="btn btn-primary">Voir mes billets</a>
+                <button type="button" class="btn btn-secondary" (click)="downloadReceipt(booking)">Reçu PDF</button>
               }
               @if (canCancel(booking)) {
                 <button

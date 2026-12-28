@@ -29,7 +29,7 @@ $danger: var(--danger-color, #9e2a2b);
   h1 {
     font-size: clamp(1.45rem, 3vw, 1.9rem);
     font-weight: 760;
-    color: $plum;
+    color: var(--heading-color, #1b1120);
     margin: 0;
     letter-spacing: -0.025em;
   }

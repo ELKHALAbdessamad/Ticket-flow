@@ -16,6 +16,7 @@ class TicketCustomerSecurity {
                         "/api/v1/tickets/customer/me/**",
                         "/api/v1/tickets/*/validate",
                         "/api/v1/entries/**",
+                        "/api/v1/support/**",
                         "/api/v1/admin/**")
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())

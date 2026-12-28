@@ -102,7 +102,7 @@ public class McpHttpController {
                     && value instanceof String text && text.length() <= 100;
             case "page", "size" -> (tool.equals("search_public_events") || tool.equals("get_my_bookings"))
                     && value instanceof Integer number && (key.equals("page")
-                            ? number >= 0 && number <= 1000 : number >= 1 && number <= 20);
+                            ? number >= 0 && number <= 1000 : number >= 1 && number <= 50);
             case "eventId" -> tool.equals("get_public_event") && value instanceof String text
                     && text.matches("[1-9][0-9]{0,17}");
             case "bookingId" -> tool.equals("get_booking_status") && value instanceof String text
