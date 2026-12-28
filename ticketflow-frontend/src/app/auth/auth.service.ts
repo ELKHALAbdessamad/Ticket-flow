@@ -52,6 +52,10 @@ export class AuthService {
     await this.keycloak.login({ action: 'UPDATE_PROFILE', redirectUri: `${window.location.origin}/compte` });
   }
 
+  async changePassword(): Promise<void> {
+    await this.keycloak.login({ action: 'UPDATE_PASSWORD', redirectUri: `${window.location.origin}/compte` });
+  }
+
   async login(returnTo?: string): Promise<void> {
     const redirectUri = new URL('/apres-connexion', window.location.origin);
     if (returnTo) redirectUri.searchParams.set('retour', returnTo);

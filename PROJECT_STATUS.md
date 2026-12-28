@@ -2,6 +2,19 @@
 
 Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
 
+## Thème Keycloak personnalisé `ticketflow` (FR/EN) & pages publiques cohérentes
+
+- **Thème Keycloak `ticketflow` (`infra/themes/ticketflow/`) monté dans `compose.yaml` et activé sur le realm live** :
+  - Pages harmonisées (aubergine `#1b1120`, vin `#861b5a`, fond `#f9f7f8`, logo billet SVG sans fond, mise en page éditoriale 2 colonnes, sélecteur `FR / EN`, lien `← Catalogue` et pied de page assorti) : **Connexion**, **Création de compte client** (`CUSTOMER` uniquement), **Mot de passe oublié**, **Changement de mot de passe**, **Mise à jour du profil**, **Vérification e-mail**, **Confirmation de déconnexion** et **Erreurs**.
+  - **Thème e-mail HTML `ticketflow`** (`infra/themes/ticketflow/email/html/template.ftl`) + configuration **`smtpServer` Gmail** appliquée sur le realm Keycloak live (sans secret commité) pour l’envoi réel des liens « Mot de passe oublié ».
+  - Bouton natif `button[data-password-toggle]` vide masqué proprement dans `ticketflow.css`, ne laissant qu’une seule icône œil fonctionnelle par champ mot de passe.
+- **Pages publiques & sécurité du compte Angular** :
+  - Nouvelles routes [info-page.component.ts](ticketflow-frontend/src/app/pages/info/info-page.component.ts) : **`/a-propos`**, **`/contact`**, **`/conditions`** et **`/confidentialite`**, reliées depuis le footer Angular et le footer Keycloak.
+  - Bouton **« Changer mon mot de passe »** ajouté dans [account.component.html](ticketflow-frontend/src/app/pages/account/account.component.html) via `AuthService.changePassword()` (`action: 'UPDATE_PASSWORD'`).
+  - **Vérification visuelle réelle Chrome Headless CDP** :
+    - Connexion (desktop `1440×960` + mobile `390×844`), Inscription (`Créer un compte client`), Mot de passe oublié (`Mot de passe oublié ?`), et `/a-propos` : `overflow: false`, `0` erreur console, `0` erreur HTTP.
+- **Note `SUPPORT` dans `/administration/utilisateurs`** : déjà pris en charge dans `AdminController.java` (`CreatableRole.SUPPORT`, `EditableRole.SUPPORT`) et dans l’interface Angular `AdminUsersComponent` (création, attribution/retrait et suppression).
+
 ## Lot final vérifié E2E — Gmail SMTP réel, Logo transparent, `SUPPORT` E2E & Assistant IA hybride RAG + Ollama `llama3.2`
 
 - **Gmail SMTP réel activé et confirmé** :

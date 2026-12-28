@@ -72,6 +72,8 @@ Les pages et boutons suivent cette matrice. Vérifier aussi les API, y compris l
 - [x] Acteur **`SUPPORT`** implémenté et validé **E2E** avec vrais jetons Keycloak JWT (`support.demo`, `/aide` → `/support` → `RESOLVED`, lookup billet e-mail masqué sans QR brut ni prix, `403/403` sur `/admin/**`).
 - [x] **Gmail SMTP réel** configuré dans `.env` (non commité) et envoi confirmé (`235 2.7.0 Accepted`, `250 2.0.0 OK` gsmtp) vers `simo.horrovlog2004@gmail.com`.
 - [x] **Assistant IA hybride RAG + Ollama `llama3.2`** corrigé (limite `size` MCP + timeout async `75 s`) et vérifié **3/3 en direct** via Gateway.
+- [x] **Thème Keycloak personnalisé `ticketflow` (FR/EN)** : pages connexion, inscription, mot de passe oublié, changement de mot de passe, profil et e-mails HTML harmonisés avec l’application, `smtpServer` configuré sur le realm live, vérifiés visuellement desktop & mobile.
+- [x] **Pages publiques & légales** : `/a-propos`, `/contact`, `/conditions`, `/confidentialite` reliées depuis les footers Angular et Keycloak + bouton « Changer mon mot de passe » dans `/compte`.
 - [ ] Décider si les deux paiements historiques `PAY-TEST-001` / `PAY-TEST-002` doivent être supprimés (laissés intacts par prudence).
 
 ## Prompt à donner à Antigravity

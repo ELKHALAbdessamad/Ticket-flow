@@ -72,6 +72,18 @@ export class AccountComponent {
     }
   }
 
+  async changePassword(): Promise<void> {
+    this.editing = true;
+    this.error = '';
+    try {
+      await this.auth.changePassword();
+    } catch {
+      this.error = 'Impossible d’ouvrir le formulaire de changement de mot de passe Keycloak.';
+    } finally {
+      this.editing = false;
+    }
+  }
+
   savePreferences(): void {
     try {
       localStorage.setItem('tf_pref_email_confirm', this.emailConfirmations ? '1' : '0');

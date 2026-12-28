@@ -1,6 +1,15 @@
 {
   "realm": "ticketflow",
+  "displayName": "TicketFlow",
   "enabled": true,
+  "loginTheme": "ticketflow",
+  "emailTheme": "ticketflow",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
   "registrationAllowed": true,
   "resetPasswordAllowed": true,
   "roles": {

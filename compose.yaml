@@ -448,6 +448,7 @@ services:
       - "127.0.0.1:8180:8080"
     volumes:
       - ./infra/ticketflow-realm.json:/opt/keycloak/data/import/ticketflow-realm.json:ro
+      - ./infra/themes/ticketflow:/opt/keycloak/themes/ticketflow:ro
       - keycloak-data:/opt/keycloak/data
     depends_on:
       - mysql
