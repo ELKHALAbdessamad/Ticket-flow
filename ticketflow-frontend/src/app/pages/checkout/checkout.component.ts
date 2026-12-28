@@ -6,6 +6,7 @@ import { Event, TicketTier } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 import { CheckoutService } from '../../services/checkout.service';
 import { ProFeaturesService, PromoValidation } from '../../services/pro-features.service';
+import { CurrencyService, SupportedCurrency } from '../../services/currency.service';
 
 @Component({ standalone: true, imports: [CommonModule, FormsModule, RouterLink], templateUrl: './checkout.component.html', styleUrl: './checkout.component.scss' })
 export class CheckoutComponent implements OnInit, OnDestroy {
@@ -14,9 +15,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly events = inject(EventService);
   private readonly checkout = inject(CheckoutService);
   private readonly pro = inject(ProFeaturesService);
+  readonly currency = inject(CurrencyService);
   private attempt?: { quantity: number; key: string };
   private countdownTimer?: number;
   remainingSeconds = 600;
+  readonly currencies: SupportedCurrency[] = ['EUR', 'MAD', 'USD'];
+  paymentMethod: 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL' | 'BANK_TRANSFER' = 'CREDIT_CARD';
+  cardHolder = '';
+  cardNumber = '';
+  cardExpiry = '';
+  cardCvc = '';
   promoCode = '';
   promoResult: PromoValidation | null = null;
   promoChecking = false;
@@ -61,6 +69,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }, 1000);
   }
 
+  formatCardNumber(): void {
+    const digits = this.cardNumber.replace(/\D/g, '').slice(0, 16);
+    this.cardNumber = digits.replace(/(.{4})/g, '$1 ').trim();
+  }
+
+  formatExpiry(): void {
+    const digits = this.cardExpiry.replace(/\D/g, '').slice(0, 4);
+    this.cardExpiry = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+  }
+
   isOnSale(tier: TicketTier): boolean { const now = Date.now(); return this.event?.status === 'PUBLISHED' && now < Date.parse(this.event.startDateTime) && now >= Date.parse(tier.salesStartDate) && now < Date.parse(tier.salesEndDate) && tier.quantity > 0; }
   get addonsTotal(): number { return this.addons.filter(a => a.selected).reduce((sum, a) => sum + a.price, 0); }
   get subtotal(): number { return (this.tier ? this.tier.price * this.quantity : 0) + this.addonsTotal; }
@@ -81,7 +99,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (this.attempt?.quantity !== this.quantity) {
       this.attempt = { quantity: this.quantity, key: this.checkout.newAttemptKey() };
     }
-    this.checkout.reserveAndPay(this.event.id, this.tier.id, this.quantity, this.attempt.key).subscribe({ next: result => { this.submitting = false;
+    this.checkout.reserveAndPay(this.event.id, this.tier.id, this.quantity, this.attempt.key, this.paymentMethod).subscribe({ next: result => { this.submitting = false;
       if (result.payment.status === 'SUCCESS') {
         this.success = `Paiement confirmé. Référence : ${result.booking.bookingReference}.`;
         void this.router.navigate(['/billets'], { queryParams: { reservation: result.booking.id }, replaceUrl: true });

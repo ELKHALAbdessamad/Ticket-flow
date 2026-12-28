@@ -2,6 +2,29 @@
 
 Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
 
+## Lot Multi-devises temps réel (`EUR / MAD / USD`), Checkout Stripe-ready, Favoris badge & Audit E2E visuel complet
+
+- **Conversion de devises en temps réel (`CurrencyService`)** :
+  - Nouveau service [currency.service.ts](ticketflow-frontend/src/app/services/currency.service.ts) interrogeant l’API publique gratuite `https://open.er-api.com/v6/latest/EUR` (vérifiée live : `1 EUR = 11,02 DH`, `1 EUR = 1,07 USD`) avec cache `localStorage` (1 h) et taux de secours hors-ligne.
+  - Sélecteur global **`EUR / MAD / USD`** ajouté dans le header (à côté de `FR / EN`). Tous les prix sont convertis en direct dans `/evenements`, `/events/:id` et `/events/:id/checkout` tout en conservant le règlement backend exact en `EUR` (cohérent avec `PaymentService.verifyBooking`).
+- **Checkout inspiré Stripe (`/events/:id/checkout`)** :
+  - Sélecteur de méthode compatible avec l’enum backend `PaymentMethod` (`CREDIT_CARD` Stripe, `DEBIT_CARD` Apple/GPay, `PAYPAL`, `BANK_TRANSFER`).
+  - Formatage automatique du numéro de carte et de l’expiration (`MM/AA`), CVC, titulaire, équivalent temps réel `EUR · MAD · USD` + pill *« Taux en direct »*, options additionnelles et code promo. Prêt à basculer vers Stripe live en ajoutant `STRIPE_SECRET_KEY` côté backend.
+- **Favoris améliorés** :
+  - Badge compteur rose en temps réel sur le lien **`Favoris`** dans le header dès qu’un cœur est cliqué dans `/evenements` ou `/events/:id`, synchronisé avec `/favoris`.
+- **Correction d’un vrai bug détecté en test visuel (`503` sur `/api/v1/admin/overview`)** :
+  - `ADMIN-SERVICE` n’étant pas enregistré dans Eureka, la route `lb://admin-service` dans [application-docker.yml](services/gateway-api/src/main/resources/application-docker.yml) a été basculée vers `${ADMIN_SERVICE_URL:http://admin-service:8092}`. `gateway` reconstruit et **`healthy`** → `httpErrors: []` sur `/administration`.
+- **Audit E2E complet (séquences API, RBAC & Chrome Headless CDP multi-rôles)** :
+  - **Séquences API & RBAC** (`sequence-e2e.mjs`) : FX live `ok=true` ; codes promo (`create=200`, `valid=true`, `finalAmount=80`, `toggle=200`, `validWhenOff=false`) ; liens ambassadeurs (`track=200`, `orgSees=true`) ; liste d’attente & avis vérifiés (`200`/`200`) ; matrice RBAC strictement vérifiée (`403`, `403`, `403`, `403`, `200`, `200`).
+  - **Parcours visuels réels Chrome** :
+    - Public : `À partir de 100,00 €` → **`1 085 DH`** → **`$106,98`**, badge **`Favoris 2`** → `/favoris` affiche **2** cartes, `/carte` clic `Marrakech` → **4 dates**, **`0` erreur console / HTTP**.
+    - `CUSTOMER` : connexion via thème Keycloak `ticketflow`, checkout Stripe-ready **`MAD (1 101,72 DH)`** (`overflow: false`), `/aide` et `/compte/securite` (**`0` erreur console / HTTP**).
+    - `ORGANIZER` : `/organizer/dashboard`, `/organizer/promos` (générateur `?ref=` vérifié visuellement), `/organizer/live`, `/organizer/annonces`.
+    - `ENTRY_AGENT` : isolation stricte vérifiée (`/` et `/evenements` redirigent vers `/controle-entrees`, **`0` erreur console / HTTP**).
+    - `ADMIN` : `/administration` (`503` corrigé, **`0` erreur console / HTTP**) et `/administration/moderation`.
+  - Comptes temporaires `e2e.vis.*` et lignes de test synthétiques nettoyés après audit.
+  - Angular `ng build` : **OK (`468,40 kB` initial)**.
+
 ## Lot SaaS Pro (Packs 1, 2 & 3 complets) — 10 nouvelles pages, Flyway `V7`, QR dynamique HMAC, Broadcast Gmail, Live War Room, i18n `FR / EN`, PWA & Playwright
 
 - **Backend & Base de données** :

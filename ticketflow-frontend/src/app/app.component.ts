@@ -6,6 +6,8 @@ import { FooterComponent } from './components/footer/footer.component';
 import { ChatbotComponent } from './components/chatbot/chatbot.component';
 import { NotificationBellComponent } from './components/notification-bell/notification-bell.component';
 import { I18nService } from './services/i18n.service';
+import { CurrencyService } from './services/currency.service';
+import { FavoritesService } from './services/favorites.service';
 
 @Component({
   selector: 'app-root',
@@ -21,7 +23,12 @@ export class AppComponent implements OnInit {
   lang: 'FR' | 'EN' = this.readLang();
   @ViewChild('accountDropdown', { read: ElementRef }) accountDropdown?: ElementRef;
 
-  constructor(public auth: AuthService, public i18n: I18nService) {
+  constructor(
+    public auth: AuthService,
+    public i18n: I18nService,
+    public currency: CurrencyService,
+    public favorites: FavoritesService
+  ) {
     this.applyTheme();
     this.i18n.setLang(this.lang === 'EN' ? 'en' : 'fr');
   }

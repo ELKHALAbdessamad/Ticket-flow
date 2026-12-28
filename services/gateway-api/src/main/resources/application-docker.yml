@@ -40,7 +40,7 @@ spring:
               predicates:
                 - Path=/api/assistant/**
             - id: administration
-              uri: lb://admin-service
+              uri: ${ADMIN_SERVICE_URL:http://admin-service:8092}
               predicates:
                 - Path=/api/v1/admin/health,/api/v1/admin/health/cached,/api/v1/admin/audit-logs,/api/v1/admin/overview
             - id: entries

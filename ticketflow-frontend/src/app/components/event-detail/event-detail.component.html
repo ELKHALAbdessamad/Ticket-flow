@@ -99,7 +99,7 @@
             </div>
             
             <div class="tier-pricing">
-              <div class="price">{{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }}</div>
+              <div class="price">{{ currency.format(tier.price) }}</div>
               <button *ngIf="canReserve && isOnSale(tier)" type="button" class="btn btn-secondary tier-action"
                 [attr.aria-label]="'Sélectionner le tarif ' + tier.name"
                 [attr.aria-pressed]="selectedTier?.id === tier.id" (click)="selectTier(tier)">
@@ -127,7 +127,7 @@
           </div>
           <div class="summary-row">
             <strong>Total estimé</strong>
-            <strong aria-live="polite">{{ tier.price * quantity | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong>
+            <strong aria-live="polite">{{ currency.format(tier.price * quantity) }}</strong>
           </div>
           <p class="summary-note">La disponibilité et le prix final sont confirmés lors de la réservation.</p>
         </aside>

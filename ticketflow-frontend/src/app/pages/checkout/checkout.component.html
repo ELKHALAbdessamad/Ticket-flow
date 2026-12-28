@@ -26,7 +26,23 @@
           }
         </div>
         <h1 id="checkout-title">{{ event.title }}</h1>
-        <p class="checkout-muted">{{ tier.name }} · {{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }} par place</p>
+        <p class="checkout-muted">{{ tier.name }} · {{ currency.format(tier.price) }} par place</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;margin-top:0.65rem;" role="group" aria-label="Devise d’affichage et conversion">
+          <span style="font-size:0.78rem;color:var(--text-secondary);font-weight:650;">Devise :</span>
+          @for (cur of currencies; track cur) {
+            <button
+              type="button"
+              class="btn"
+              [ngClass]="currency.currency === cur ? 'btn-primary' : 'btn-secondary'"
+              style="min-height:30px;padding:0 0.7rem;font-size:0.78rem;border-radius:999px;"
+              (click)="currency.setCurrency(cur)">
+              {{ cur === 'MAD' ? 'MAD (DH)' : cur === 'USD' ? 'USD ($)' : 'EUR (€)' }}
+            </button>
+          }
+          <span style="font-size:0.76rem;color:var(--text-secondary);margin-left:auto;font-variant-numeric:tabular-nums;">
+            {{ currency.rateLabel() }} · {{ currency.isLive ? 'Taux en direct' : 'Taux de référence' }}
+          </span>
+        </div>
       </div>
       <div class="checkout-summary">
         <div class="summary-row">
@@ -45,7 +61,7 @@
                 <input type="checkbox" [(ngModel)]="addon.selected" [name]="addon.id">
                 <span>{{ addon.label }}</span>
               </span>
-              <strong>+{{ addon.price | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong>
+              <strong>+{{ currency.format(addon.price) }}</strong>
             </label>
           }
         </div>
@@ -58,14 +74,49 @@
             {{ promoResult.valid ? 'Code ' + promoResult.code + ' appliqué (-' + promoResult.discountPercent + ' %)' : promoResult.reason }}
           </p>
         }
-        <div class="summary-row total">
-          <strong>Total tout compris</strong>
-          <strong aria-live="polite">{{ total | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong>
+        <div class="summary-row total" style="flex-direction:column;align-items:stretch;gap:0.35rem;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <strong>Total tout compris</strong>
+            <strong aria-live="polite" style="font-size:1.35rem;">{{ currency.format(total) }}</strong>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;font-size:0.78rem;color:var(--text-secondary);font-variant-numeric:tabular-nums;">
+            <span>EUR : {{ currency.format(total, 'EUR') }}</span>
+            <span>·</span>
+            <span>MAD : {{ currency.format(total, 'MAD') }}</span>
+            <span>·</span>
+            <span>USD : {{ currency.format(total, 'USD') }}</span>
+          </div>
         </div>
       </div>
-      <p class="checkout-muted demo-note">Paiement simulé via Payment Service. Après confirmation, vous êtes redirigé automatiquement vers <strong>Mes billets</strong>.</p>
+
+      <section style="display:grid;gap:0.65rem;padding:1rem;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-secondary);" aria-label="Méthode de paiement sécurisée">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <strong style="font-size:0.9rem;">Paiement sécurisé (Stripe Ready)</strong>
+          <span style="font-size:0.74rem;padding:0.15rem 0.5rem;border-radius:999px;background:#eef7f1;color:#175c34;font-weight:700;">TLS · Idempotent</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:0.45rem;">
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'CREDIT_CARD' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'CREDIT_CARD'">Carte (Stripe)</button>
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'DEBIT_CARD' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'DEBIT_CARD'">Apple / GPay</button>
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'PAYPAL' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'PAYPAL'">PayPal</button>
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'BANK_TRANSFER' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'BANK_TRANSFER'">Virement</button>
+        </div>
+        @if (paymentMethod === 'CREDIT_CARD') {
+          <div style="display:grid;gap:0.55rem;">
+            <input type="text" [(ngModel)]="cardHolder" name="cardHolder" placeholder="Titulaire de la carte" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+            <input type="text" [(ngModel)]="cardNumber" (input)="formatCardNumber()" name="cardNumber" inputmode="numeric" placeholder="4242 4242 4242 4242 (test démo)" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font-family:ui-monospace,monospace;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
+              <input type="text" [(ngModel)]="cardExpiry" (input)="formatExpiry()" name="cardExpiry" inputmode="numeric" placeholder="MM/AA" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+              <input type="text" [(ngModel)]="cardCvc" maxlength="4" name="cardCvc" inputmode="numeric" placeholder="CVC" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+            </div>
+          </div>
+        } @else {
+          <p class="checkout-muted" style="margin:0;font-size:0.82rem;">Redirection simulée via {{ paymentMethod === 'DEBIT_CARD' ? 'Apple Pay / Google Pay' : paymentMethod === 'PAYPAL' ? 'PayPal Express' : 'Virement instantané' }}.</p>
+        }
+      </section>
+
+      <p class="checkout-muted demo-note">Règlement enregistré en <strong>EUR</strong> via Payment Service (conversion <strong>MAD / USD</strong> affichée en temps réel). Mode démo actif sans débit réel : ajoutez <code>STRIPE_SECRET_KEY</code> côté backend pour activer le flux Stripe live. Après confirmation, redirection automatique vers <strong>Mes billets</strong>.</p>
       <button class="btn btn-primary pay-btn" type="button" [disabled]="submitting || !!success" (click)="submit()">
-        {{ submitting ? 'Traitement du paiement…' : 'Confirmer et payer' }} ↗
+        {{ submitting ? 'Traitement du paiement…' : 'Payer ' + currency.format(total) + ' maintenant' }} ↗
       </button>
       @if (success) {
         <p class="success" role="status">{{ success }}</p>

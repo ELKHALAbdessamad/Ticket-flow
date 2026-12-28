@@ -7,6 +7,7 @@ import { AuthService } from '../../auth/auth.service';
 import { EventService } from '../../services/event.service';
 import { downloadCalendarIcs } from '../../services/calendar.util';
 import { FavoritesService } from '../../services/favorites.service';
+import { CurrencyService } from '../../services/currency.service';
 import { ProFeaturesService, ReviewDto } from '../../services/pro-features.service';
 
 @Component({
@@ -18,6 +19,7 @@ import { ProFeaturesService, ReviewDto } from '../../services/pro-features.servi
 })
 export class EventDetailComponent implements OnInit {
   readonly favorites = inject(FavoritesService);
+  readonly currency = inject(CurrencyService);
   private readonly pro = inject(ProFeaturesService);
   reviews: ReviewDto[] = [];
   reviewRating = 5;

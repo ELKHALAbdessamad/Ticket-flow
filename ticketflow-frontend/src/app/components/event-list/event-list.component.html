@@ -55,7 +55,7 @@
           <p class="event-venue">{{ event.venue.name }} · {{ event.venue.city }}</p>
 
           <div class="card-footer">
-            <strong class="event-price" *ngIf="event.ticketTiers.length > 0">À partir de {{ getMinPrice(event) }} €</strong>
+            <strong class="event-price" *ngIf="event.ticketTiers.length > 0">À partir de {{ currency.format(getMinPrice(event)) }}</strong>
             <span class="cta-link">Voir →</span>
           </div>
         </div>

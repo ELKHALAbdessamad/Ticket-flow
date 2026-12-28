@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { Event, PageResponse, EventSearchParams } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 import { FavoritesService } from '../../services/favorites.service';
+import { CurrencyService } from '../../services/currency.service';
 
 @Component({
   selector: 'app-event-list',
@@ -18,6 +19,7 @@ export class EventListComponent implements OnChanges, OnDestroy {
   @Output() pageChange = new EventEmitter<number>();
 
   readonly favorites = inject(FavoritesService);
+  readonly currency = inject(CurrencyService);
   private search?: Subscription;
 
   events: Event[] = [];

@@ -20,7 +20,12 @@
         <a routerLink="/evenements" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('events') }}</a>
         <a routerLink="/agenda" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('agenda') }}</a>
         <a routerLink="/carte" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('map') }}</a>
-        <a routerLink="/favoris" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('favorites') }}</a>
+        <a routerLink="/favoris" routerLinkActive="nav-active" ariaCurrentWhenActive="page">
+          {{ i18n.t('favorites') }}
+          @if (favorites.size > 0) {
+            <span style="display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--pink);color:#1b1120;font-size:.7rem;font-weight:800;">{{ favorites.size }}</span>
+          }
+        </a>
       }
       @if (auth.workspace === 'CUSTOMER') {
         <a routerLink="/reservations" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('bookings') }}</a>
@@ -33,6 +38,16 @@
       } @else if (auth.workspace === 'ADMIN' || auth.workspace === 'ORGANIZER') {
         <a [routerLink]="auth.workspacePath" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('dashboard') }}</a>
       }
+
+      <button
+        type="button"
+        class="theme-toggle"
+        style="width:auto;padding:0 .55rem;border-radius:6px;font-size:.74rem;font-weight:750;"
+        (click)="currency.cycle()"
+        [attr.title]="'Devise active : ' + currency.currency + ' (' + currency.rateLabel() + ')'"
+        [attr.aria-label]="'Changer de devise (actuelle : ' + currency.currency + ')'">
+        {{ currency.currency }}
+      </button>
 
       <button
         type="button"
