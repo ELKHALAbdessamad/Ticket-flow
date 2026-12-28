@@ -34,6 +34,15 @@ export class EventDetailComponent implements OnInit {
   quantity = 1;
   shareCopied = false;
 
+  toggleFavorite(): void {
+    if (!this.event) return;
+    if (!this.auth.isAuthenticated) {
+      void this.auth.login(window.location.pathname);
+      return;
+    }
+    this.favorites.toggle(this.event.id);
+  }
+
   addToCalendar(): void {
     if (!this.event) return;
     downloadCalendarIcs({

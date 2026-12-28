@@ -83,24 +83,64 @@ html, body {
   transition: color 140ms, background 140ms;
 }
 .tf-back-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
-.tf-lang-switch {
+.tf-lang-dd { position: relative; }
+.tf-lang-pill {
   display: inline-flex;
-  border: 1px solid rgba(255, 255, 255, .22);
-  border-radius: var(--tf-radius-sm);
+  align-items: center;
+  gap: .45rem;
+  min-height: 36px;
+  padding: 0 .65rem;
+  border-radius: 10px;
+  border: 1px solid #e3dde0;
+  background: #ffffff;
+  color: #166534;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 760;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(27, 17, 32, .12);
+}
+.tf-lang-pill:hover { border-color: #cbd5cf; box-shadow: 0 3px 8px rgba(27, 17, 32, .16); }
+.tf-flag {
+  width: 20px;
+  height: 14px;
+  border-radius: 3px;
   overflow: hidden;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .08);
 }
-.tf-lang-btn {
-  padding: .25rem .5rem;
-  font-size: .74rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  color: rgba(251, 249, 250, .75);
+.tf-lang-chev { opacity: .88; transition: transform 160ms; }
+.tf-lang-pill[aria-expanded="true"] .tf-lang-chev { transform: rotate(180deg); }
+.tf-lang-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .45rem);
+  min-width: 150px;
+  padding: .3rem;
+  background: #ffffff;
+  border: 1px solid var(--tf-border);
+  border-radius: 10px;
+  box-shadow: 0 14px 30px rgba(27, 17, 32, .16);
+  z-index: 60;
+  display: grid;
+  gap: .15rem;
+}
+.tf-lang-menu[hidden] { display: none; }
+.tf-lang-opt {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem .65rem;
+  border-radius: 7px;
+  color: var(--tf-ink);
   text-decoration: none;
+  font-size: .86rem;
+  font-weight: 600;
 }
-.tf-lang-btn.is-active {
-  background: var(--tf-wine);
-  color: #fff;
-}
+.tf-lang-opt:hover { background: var(--tf-bg); }
+.tf-lang-opt.is-active { background: #f4eef2; color: var(--tf-wine); }
+.tf-lang-check { margin-left: auto; font-weight: 800; }
 
 /* Main Shell */
 .tf-auth-main {

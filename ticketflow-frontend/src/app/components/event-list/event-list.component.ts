@@ -6,6 +6,7 @@ import { Event, PageResponse, EventSearchParams } from '../../models/event.model
 import { EventService } from '../../services/event.service';
 import { FavoritesService } from '../../services/favorites.service';
 import { CurrencyService } from '../../services/currency.service';
+import { AuthService } from '../../auth/auth.service';
 
 @Component({
   selector: 'app-event-list',
@@ -20,6 +21,7 @@ export class EventListComponent implements OnChanges, OnDestroy {
 
   readonly favorites = inject(FavoritesService);
   readonly currency = inject(CurrencyService);
+  readonly auth = inject(AuthService);
   private search?: Subscription;
 
   events: Event[] = [];
@@ -59,6 +61,10 @@ export class EventListComponent implements OnChanges, OnDestroy {
   toggleFavorite(eventId: number, domEvent: MouseEvent): void {
     domEvent.preventDefault();
     domEvent.stopPropagation();
+    if (!this.auth.isAuthenticated) {
+      void this.auth.login(window.location.pathname);
+      return;
+    }
     this.favorites.toggle(eventId);
   }
 

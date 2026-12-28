@@ -2,6 +2,32 @@
 
 Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
 
+## Lot Sélecteur de langue à drapeaux (`FR ▾ / EN ▾`), Favoris protégés, Carte réelle du Maroc (Leaflet + Esri + GeoJSON unifié) & Audit navigateur complet 6 acteurs
+
+- **Menu de langue à drapeaux (`FR ▾` / `EN ▾`) unifié Angular & Keycloak** :
+  - Bouton pilule blanc avec drapeau SVG (FR / UK), code langue et chevron `▾` ouvrant le menu **Français / English** (fermeture au clic extérieur et `Escape`), appliqué à l’identique dans l’en-tête Angular ([app.component.html](ticketflow-frontend/src/app/app.component.html), [app.component.ts](ticketflow-frontend/src/app/app.component.ts), [app.component.scss](ticketflow-frontend/src/app/app.component.scss)) pour les visiteurs comme les utilisateurs connectés, ET dans le thème Keycloak ([template.ftl](infra/themes/ticketflow/login/template.ftl), [ticketflow.css](infra/themes/ticketflow/login/resources/css/ticketflow.css)).
+  - **Bug critique corrigé pendant l’audit** : la variable `lt` étant réservée en FreeMarker, Keycloak renvoyait un `500 Internal Server Error`. Renommée en `langTag` et conteneur `ticket-flow-keycloak-1` redémarré (`healthy`) — vérifié visuellement dans Chrome (`00-kc-flag-lang.png`).
+- **Verrouillage strict des favoris (authentification obligatoire + bouton cœur)** :
+  - Lien `/favoris` du header et filtre rapide `Favoris (N)` masqués tant que l’utilisateur n’est pas connecté.
+  - Route `/favoris` protégée par `authGuard` ([app.routes.ts](ticketflow-frontend/src/app/app.routes.ts)) → redirection automatique vers Keycloak `:8180` si déconnecté.
+  - Clic sur le bouton **cœur** (love/like) sur une carte événement ou une fiche détail quand déconnecté → redirection vers Keycloak ; quand connecté, le cœur passe en rouge `#ef4444`, le badge rose `Favoris 1` s’actualise dans le header et `/favoris` affiche l’événement.
+- **Vraie carte interactive du Maroc bornée (`/carte`)** :
+  - Remplacement de l’ancien polygone SVG stylisé par **Leaflet** (`leaflet`, `@types/leaflet`) + **tuiles Esri World Topo Map** (gratuites, sans clé API — après vérification réelle qu’OSM renvoyait un `403 Access blocked` et que CARTO exigeait `API KEY REQUIRED`) + contour réel [morocco.geojson](ticketflow-frontend/src/assets/morocco.geojson) **fusionné en une seule silhouette unifiée du Maroc** (`1 036` points, zéro ligne de séparation interne).
+  - Verrouillage strict aux frontières (`maxBounds: [20.2, -18.0]` → `[36.3, -0.5]`, `maxBoundsViscosity: 1.0`, `minZoom: 5`, `maxZoom: 13`, `noWrap: true`), marqueurs circulaires numérotés avec étiquettes directionnelles anti-chevauchement (`Rabat`, `Casablanca`, `Marrakech`), bouton `Recentrer le Maroc` et prix convertis via `CurrencyService`.
+- **Correction visuelle détectée sur `/administration`** :
+  - Le tableau **Rapprochement réservations / paiements** tronquait légèrement la colonne `Statut` en 1440 px → grille élargie (`minmax(0, 1.45fr) minmax(260px, 1fr)`) et libellés condensés dans [admin-dashboard.component.scss](ticketflow-frontend/src/app/pages/admin/dashboard/admin-dashboard.component.scss) & [admin-dashboard.component.html](ticketflow-frontend/src/app/pages/admin/dashboard/admin-dashboard.component.html) → vérifié **`clips: false` (`605 / 605 px`)**.
+- **Résultats de l’audit navigateur réel 6 acteurs (Chrome Headless CDP)** :
+  - **Visiteur** : 8 pages publiques + `/carte` (`geojsonStatuses: [200]`, **`10/12` tuiles Esri `256×256` chargées**, 3 villes, 3 marqueurs non-chevauchants), `langMenuOpen: true`, `FR → EN` (`Events`), `favNavVisibleLoggedOut: false`, `favQuickFilterLoggedOut: false`, `favRedirectedToKc: true`, `heartRedirectedToKc: true`, `kcHasLangPill: true`, `kcLangMenuOpen: true`, recherche `Jazz` (`1` carte), mobile sombre `overflow: false`, **`0` erreur console / HTTP**.
+  - **`ORGANIZER`** : 10 routes (`dashboard`, `my-events`, `event-form`, `reservations`, `participants`, `promos`, `annonces`, `live`, `statistics`, `controle-entrees`), `promoCreated: true` (`AUD20`), `liveOk` (`2 billets | 1 validé | 50 %`), `overflow: false`, **`0` erreur console / HTTP**.
+  - **`CUSTOMER`** : `favNavVisibleLoggedIn: true`, `favFilterVisibleLoggedIn: true`, `heartFillAfterClick: #ef4444`, `favBadgeText: Favoris 1`, `/favoris`, checkout promo `-20 %` (`80,00 €` / `881,38 DH` / `$85,59`), `/reservations`, `/billets`, `/compte`, `/compte/securite`, cloche de notifications, **`0` erreur console**. *(Note : le compte de test éphémère `audit.customer`, créé sans ligne `customer-service`, a reçu `404`/`500` sur `/bookings/customer/me` et `/tickets/customer/me`, comme attendu pour un compte sans synchronisation profil.)*
+  - **`SUPPORT`** : atterrit sur `/support`, `overflow: false`, **`0` erreur console / HTTP**. *(Le diagnostic billet `TKT-245163B7-6F2A` avait déjà été validé E2E avec JWT réel en `46e6983`.)*
+  - **`ADMIN`** : `/administration` (`loaded: true`, `clips: false`, KPI `11` comptes / `30` événements / `9` publiés / `2` réservations / `435,00 €` paiements), 7 sous-pages (`utilisateurs`, `evenements` + modale `Visualiser`, `moderation`, `categories`, `lieux`, `supervision`, `audit`), **`0` erreur console / HTTP**.
+  - **`ENTRY_AGENT`** : isolation stricte (`/administration` et `/evenements` redirigent vers `/controle-entrees`), `overflow: false`, **`0` erreur console / HTTP**.
+- **Tests, build & nettoyage** :
+  - `ng build` : **OK (`476,78 kB` initial / `126,67 kB` transféré)**.
+  - `ng test --watch=false --browsers=ChromeHeadless` : **6/6 SUCCESS**.
+  - Nettoyage : les 5 comptes temporaires Keycloak (`audit.*`) supprimés (`204`) ainsi que les lignes synthétiques MySQL (`AUD20`, `Audit Browser%`, `audit.org@ticketflow.test`).
+
 ## Lot Multi-devises temps réel (`EUR / MAD / USD`), Checkout Stripe-ready, Favoris badge & Audit E2E visuel complet
 
 - **Conversion de devises en temps réel (`CurrencyService`)** :

@@ -19,9 +19,11 @@ import { FavoritesService } from './services/favorites.service';
 export class AppComponent implements OnInit {
   title = 'TicketFlow';
   isDropdownOpen = false;
+  isLangMenuOpen = false;
   darkMode = this.readDarkMode();
   lang: 'FR' | 'EN' = this.readLang();
   @ViewChild('accountDropdown', { read: ElementRef }) accountDropdown?: ElementRef;
+  @ViewChild('langDropdown', { read: ElementRef }) langDropdown?: ElementRef;
 
   constructor(
     public auth: AuthService,
@@ -39,11 +41,21 @@ export class AppComponent implements OnInit {
     this.applyTheme();
   }
 
+  toggleLangMenu(): void {
+    this.isLangMenuOpen = !this.isLangMenuOpen;
+    if (this.isLangMenuOpen) this.isDropdownOpen = false;
+  }
+
+  selectLang(next: 'FR' | 'EN'): void {
+    this.lang = next;
+    this.i18n.setLang(next === 'EN' ? 'en' : 'fr');
+    try { localStorage.setItem('tf_lang', next); } catch { /* ignore */ }
+    document.documentElement.lang = next.toLowerCase();
+    this.isLangMenuOpen = false;
+  }
+
   toggleLang(): void {
-    this.lang = this.lang === 'FR' ? 'EN' : 'FR';
-    this.i18n.setLang(this.lang === 'EN' ? 'en' : 'fr');
-    try { localStorage.setItem('tf_lang', this.lang); } catch { /* ignore */ }
-    document.documentElement.lang = this.lang.toLowerCase();
+    this.selectLang(this.lang === 'FR' ? 'EN' : 'FR');
   }
 
   private applyTheme(): void {
@@ -83,17 +95,18 @@ export class AppComponent implements OnInit {
   onDocumentClick(event: MouseEvent): void {
     if (this.isDropdownOpen && this.accountDropdown) {
       const clickedInside = this.accountDropdown.nativeElement.contains(event.target);
-      if (!clickedInside) {
-        this.closeDropdown();
-      }
+      if (!clickedInside) this.closeDropdown();
+    }
+    if (this.isLangMenuOpen && this.langDropdown) {
+      const clickedInside = this.langDropdown.nativeElement.contains(event.target);
+      if (!clickedInside) this.isLangMenuOpen = false;
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
-    if (this.isDropdownOpen) {
-      this.closeDropdown();
-    }
+    if (this.isDropdownOpen) this.closeDropdown();
+    if (this.isLangMenuOpen) this.isLangMenuOpen = false;
   }
 
   async login(): Promise<void> {

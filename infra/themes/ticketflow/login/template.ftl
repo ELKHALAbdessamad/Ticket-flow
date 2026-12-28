@@ -33,10 +33,33 @@
       <div class="tf-topbar-right">
         <a class="tf-back-link" href="http://127.0.0.1:4200/evenements">← Catalogue</a>
         <#if realm.internationalizationEnabled && locale.supported?size gt 1>
-          <div class="tf-lang-switch" role="navigation" aria-label="Langue">
-            <#list locale.supported as l>
-              <a class="tf-lang-btn<#if l.label == locale.current> is-active</#if>" href="${l.url}">${l.languageTag?upper_case}</a>
-            </#list>
+          <#assign currentTag = (locale.currentLanguageTag!'fr')?upper_case>
+          <div class="tf-lang-dd" id="tf-lang-dd">
+            <button type="button" class="tf-lang-pill" id="tf-lang-btn" aria-expanded="false" aria-haspopup="menu">
+              <#if currentTag?starts_with('FR')>
+                <svg class="tf-flag" viewBox="0 0 24 16" aria-hidden="true"><rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#FFFFFF"/><rect x="16" width="8" height="16" fill="#ED2939"/></svg>
+                <span>FR</span>
+              <#else>
+                <svg class="tf-flag" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0 L24 16 M24 0 L0 16" stroke="#FFFFFF" stroke-width="3"/><path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" stroke-width="1.5"/><path d="M12 0 V16 M0 8 H24" stroke="#FFFFFF" stroke-width="4.5"/><path d="M12 0 V16 M0 8 H24" stroke="#C8102E" stroke-width="2.5"/></svg>
+                <span>EN</span>
+              </#if>
+              <svg class="tf-lang-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="tf-lang-menu" id="tf-lang-menu" role="menu" hidden>
+              <#list locale.supported as l>
+                <#assign langTag = l.languageTag?upper_case>
+                <a class="tf-lang-opt<#if l.label == locale.current> is-active</#if>" role="menuitem" href="${l.url}">
+                  <#if langTag?starts_with('FR')>
+                    <svg class="tf-flag" viewBox="0 0 24 16" aria-hidden="true"><rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#FFFFFF"/><rect x="16" width="8" height="16" fill="#ED2939"/></svg>
+                    <span>Français</span>
+                  <#else>
+                    <svg class="tf-flag" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0 L24 16 M24 0 L0 16" stroke="#FFFFFF" stroke-width="3"/><path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" stroke-width="1.5"/><path d="M12 0 V16 M0 8 H24" stroke="#FFFFFF" stroke-width="4.5"/><path d="M12 0 V16 M0 8 H24" stroke="#C8102E" stroke-width="2.5"/></svg>
+                    <span>English</span>
+                  </#if>
+                  <#if l.label == locale.current><span class="tf-lang-check">✓</span></#if>
+                </a>
+              </#list>
+            </div>
           </div>
         </#if>
       </div>
@@ -135,6 +158,20 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      var langBtn = document.getElementById('tf-lang-btn');
+      var langMenu = document.getElementById('tf-lang-menu');
+      if (langBtn && langMenu) {
+        langBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var open = langMenu.hasAttribute('hidden');
+          if (open) langMenu.removeAttribute('hidden'); else langMenu.setAttribute('hidden', '');
+          langBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('click', function () {
+          langMenu.setAttribute('hidden', '');
+          langBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
       document.querySelectorAll('input[type="password"]').forEach(function (input) {
         if (input.dataset.tfToggle) return;
         input.dataset.tfToggle = '1';

@@ -20,12 +20,14 @@
         <a routerLink="/evenements" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('events') }}</a>
         <a routerLink="/agenda" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('agenda') }}</a>
         <a routerLink="/carte" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('map') }}</a>
-        <a routerLink="/favoris" routerLinkActive="nav-active" ariaCurrentWhenActive="page">
-          {{ i18n.t('favorites') }}
-          @if (favorites.size > 0) {
-            <span style="display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--pink);color:#1b1120;font-size:.7rem;font-weight:800;">{{ favorites.size }}</span>
-          }
-        </a>
+        @if (auth.authenticated$ | async) {
+          <a routerLink="/favoris" routerLinkActive="nav-active" ariaCurrentWhenActive="page">
+            {{ i18n.t('favorites') }}
+            @if (favorites.size > 0) {
+              <span style="display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--pink);color:#1b1120;font-size:.7rem;font-weight:800;">{{ favorites.size }}</span>
+            }
+          </a>
+        }
       }
       @if (auth.workspace === 'CUSTOMER') {
         <a routerLink="/reservations" routerLinkActive="nav-active" ariaCurrentWhenActive="page">{{ i18n.t('bookings') }}</a>
@@ -49,14 +51,60 @@
         {{ currency.currency }}
       </button>
 
-      <button
-        type="button"
-        class="theme-toggle"
-        style="width:auto;padding:0 .55rem;border-radius:6px;font-size:.74rem;font-weight:750;"
-        (click)="toggleLang()"
-        [attr.aria-label]="lang === 'FR' ? 'Switch language to English' : 'Passer en français'">
-        {{ lang }}
-      </button>
+      <div class="lang-dropdown-wrapper" #langDropdown>
+        <button
+          type="button"
+          class="lang-pill-btn"
+          (click)="toggleLangMenu()"
+          [attr.aria-expanded]="isLangMenuOpen"
+          aria-haspopup="menu"
+          [attr.aria-label]="lang === 'FR' ? 'Langue : Français' : 'Language: English'">
+          @if (lang === 'FR') {
+            <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" fill="#002395"/>
+              <rect x="8" width="8" height="16" fill="#FFFFFF"/>
+              <rect x="16" width="8" height="16" fill="#ED2939"/>
+            </svg>
+          } @else {
+            <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#012169"/>
+              <path d="M0 0 L24 16 M24 0 L0 16" stroke="#FFFFFF" stroke-width="3"/>
+              <path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" stroke-width="1.5"/>
+              <path d="M12 0 V16 M0 8 H24" stroke="#FFFFFF" stroke-width="4.5"/>
+              <path d="M12 0 V16 M0 8 H24" stroke="#C8102E" stroke-width="2.5"/>
+            </svg>
+          }
+          <span class="lang-code">{{ lang }}</span>
+          <svg class="lang-chevron" [class.open]="isLangMenuOpen" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        @if (isLangMenuOpen) {
+          <div class="lang-menu" role="menu">
+            <button type="button" role="menuitem" class="lang-option" [class.active]="lang === 'FR'" (click)="selectLang('FR')">
+              <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
+                <rect width="8" height="16" fill="#002395"/>
+                <rect x="8" width="8" height="16" fill="#FFFFFF"/>
+                <rect x="16" width="8" height="16" fill="#ED2939"/>
+              </svg>
+              <span>Français</span>
+              @if (lang === 'FR') { <span class="check" aria-hidden="true">✓</span> }
+            </button>
+            <button type="button" role="menuitem" class="lang-option" [class.active]="lang === 'EN'" (click)="selectLang('EN')">
+              <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
+                <rect width="24" height="16" fill="#012169"/>
+                <path d="M0 0 L24 16 M24 0 L0 16" stroke="#FFFFFF" stroke-width="3"/>
+                <path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" stroke-width="1.5"/>
+                <path d="M12 0 V16 M0 8 H24" stroke="#FFFFFF" stroke-width="4.5"/>
+                <path d="M12 0 V16 M0 8 H24" stroke="#C8102E" stroke-width="2.5"/>
+              </svg>
+              <span>English</span>
+              @if (lang === 'EN') { <span class="check" aria-hidden="true">✓</span> }
+            </button>
+          </div>
+        }
+      </div>
 
       <button
         type="button"

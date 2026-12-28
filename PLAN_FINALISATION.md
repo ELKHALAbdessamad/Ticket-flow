@@ -32,8 +32,9 @@ Les pages et boutons suivent cette matrice. Vérifier aussi les API, y compris l
 ### 1. Navigation par rôle et refonte CUSTOMER
 
 - [x] Revisiter la redirection Keycloak, les gardes Angular et le header. Après connexion, CUSTOMER arrive sur Événements, ADMIN et ORGANIZER sur leur tableau de bord, ENTRY_AGENT sur Contrôle des entrées. Retour vers `/events/:id/checkout` préservé si CUSTOMER. Correction du `customerOnly` erroné sur `/organizer/reservations` et retrait du doublon `billets` dans `app.routes.ts`.
-- [ ] Faire du catalogue la page principale CUSTOMER. Recherche lisible, filtres accessibles sur mobile, cartes avec date, lieu, prix, état de vente et appel à l’action. (Code prêt ; contrôle visuel ordinateur/mobile bloqué par quota du sous-agent navigateur.)
+- [x] Faire du catalogue la page principale CUSTOMER. Recherche lisible, filtres accessibles sur mobile, cartes avec date, lieu, prix, état de vente et appel à l’action. (Vérifié visuellement en Chrome desktop/mobile clair & sombre.)
 - [x] Déplacer Mes réservations, Mes billets et Profil dans le header CUSTOMER. Page Profil dédiée via Keycloak (`UPDATE_PROFILE`), sans édition de mot de passe.
+- [x] Sélecteur de langue à drapeaux (`FR ▾` / `EN ▾`) unifié Angular & Keycloak (visiteurs & connectés), favoris strictement verrouillés par authentification (route `authGuard`, lien/filtre masqués si déconnecté, bouton cœur redirige vers Keycloak), et vraie carte interactive du Maroc bornée (`Leaflet` + `Esri World Topo` + `morocco.geojson` unifié sans ligne interne).
 - [x] Conserver le tarif et la quantité jusqu’au paiement. Redirection automatique vers Mes billets après succès, reprise idempotente en échec, liens de suivi si paiement en cours. Contrat `bookings.component` aligné sur `BookingResponse` (`lines[]`, `totalAmount`, `currency`, `PENDING_PAYMENT`/`EXPIRED`/`PAYMENT_FAILED`).
 - [x] Liste, fiche, passes de groupe et PDF vertical TicketFlow avec QR officiel du backend (`ticket-pdf.ts`), plus repli sûr `/api/v1/tickets/customer/me/{ticketId}/event-info` si l’événement est clôturé. (Téléchargement PDF réel avec session CUSTOMER à revalider dans le navigateur.)
 

@@ -21,7 +21,7 @@
       <button type="button" class="btn" [ngClass]="quickFilter === 'WEEKEND' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'WEEKEND'">Ce week-end</button>
       <button type="button" class="btn" [ngClass]="quickFilter === 'MONTH' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'MONTH'">Ce mois</button>
       <button type="button" class="btn" [ngClass]="quickFilter === 'AVAILABLE' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'AVAILABLE'">Places dispo</button>
-      <button type="button" class="btn" [ngClass]="quickFilter === 'FAVORITES' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'FAVORITES'">Favoris ({{ favorites.size }})</button>
+      <button *ngIf="auth.isAuthenticated" type="button" class="btn" [ngClass]="quickFilter === 'FAVORITES' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'FAVORITES'">♥ Favoris ({{ favorites.size }})</button>
     </div>
 
     <div *ngIf="filteredEvents.length === 0" class="empty-state">
@@ -37,10 +37,11 @@
           <button
             type="button"
             (click)="toggleFavorite(event.id, $event)"
-            [attr.aria-label]="favorites.has(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-            [attr.aria-pressed]="favorites.has(event.id)"
-            style="position:absolute;top:0.65rem;right:0.65rem;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);background:rgba(27,17,32,0.72);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;">
-            <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="favorites.has(event.id) ? '#f5b6dc' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            [attr.aria-label]="!auth.isAuthenticated ? 'Connectez-vous pour ajouter aux favoris' : (favorites.has(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris')"
+            [attr.title]="!auth.isAuthenticated ? 'Connectez-vous pour ajouter aux favoris' : (favorites.has(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris')"
+            [attr.aria-pressed]="auth.isAuthenticated && favorites.has(event.id)"
+            style="position:absolute;top:0.65rem;right:0.65rem;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(27,17,32,0.78);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform 140ms,background 140ms;">
+            <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="auth.isAuthenticated && favorites.has(event.id) ? '#ef4444' : 'none'" [attr.stroke]="auth.isAuthenticated && favorites.has(event.id) ? '#ef4444' : '#ffffff'" stroke-width="2" aria-hidden="true">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
             </svg>
           </button>

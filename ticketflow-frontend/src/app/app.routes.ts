@@ -31,7 +31,7 @@ export const routes: Routes = [
   { path: 'evenements', canActivate: [entryAgentOnlyRedirect], title: 'Événements | TicketFlow', loadComponent: () => import('./pages/events/events.component').then(module => module.EventsComponent) },
   { path: 'agenda', canActivate: [entryAgentOnlyRedirect], title: 'Agenda | TicketFlow', loadComponent: () => import('./pages/agenda/agenda.component').then(module => module.AgendaComponent) },
   { path: 'carte', canActivate: [entryAgentOnlyRedirect], title: 'Carte des événements | TicketFlow', loadComponent: () => import('./pages/map/map-page.component').then(m => m.MapPageComponent) },
-  { path: 'favoris', canActivate: [entryAgentOnlyRedirect], title: 'Mes favoris | TicketFlow', loadComponent: () => import('./pages/favorites/favorites-page.component').then(m => m.FavoritesPageComponent) },
+  { path: 'favoris', canActivate: [entryAgentOnlyRedirect, authGuard], title: 'Mes favoris | TicketFlow', loadComponent: () => import('./pages/favorites/favorites-page.component').then(m => m.FavoritesPageComponent) },
   { path: 'organisateurs/:id', canActivate: [entryAgentOnlyRedirect], title: 'Organisateur | TicketFlow', loadComponent: () => import('./pages/organizer-public/organizer-public.component').then(m => m.OrganizerPublicComponent) },
   { path: 'a-propos', title: 'À propos | TicketFlow', data: { slug: 'a-propos' }, loadComponent: () => import('./pages/info/info-page.component').then(m => m.InfoPageComponent) },
   { path: 'contact', title: 'Contact | TicketFlow', data: { slug: 'contact' }, loadComponent: () => import('./pages/info/info-page.component').then(m => m.InfoPageComponent) },

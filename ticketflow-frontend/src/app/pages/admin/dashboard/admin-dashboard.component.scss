@@ -165,11 +165,16 @@ $danger: var(--danger-color, #9e2a2b);
 
 .summary-section {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
   gap: 1rem;
   margin-top: 1.25rem;
 
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+
   .summary-card {
+    min-width: 0;
     padding: 1.3rem 1.4rem;
     background: var(--bg-primary, #fff);
     border: 1px solid $border-color;
