@@ -14,6 +14,16 @@ export interface OrganizerBookingRow {
   totalAmount: number;
 }
 
+export interface EventInventoryItem {
+  id: number;
+  eventId: number;
+  ticketTierId: number;
+  totalQuantity: number;
+  reservedQuantity: number;
+  soldQuantity: number;
+  availableQuantity: number;
+}
+
 interface PageResponse<T> {
   content: T[];
   pageNumber: number;
@@ -53,5 +63,9 @@ export class BookingService {
 
   cancelBooking(id: number): Observable<Booking> {
     return this.http.patch<Booking>(`${this.baseUrl}/${id}/cancel`, {});
+  }
+
+  getEventInventory(eventId: number): Observable<EventInventoryItem[]> {
+    return this.http.get<EventInventoryItem[]>(`${environment.apiUrl}/api/v1/inventory/events/${eventId}`);
   }
 }

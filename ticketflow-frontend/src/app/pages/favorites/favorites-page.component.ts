@@ -18,7 +18,10 @@ import { Event } from '../../models/event.model';
           <h1>Favoris &amp; organisateurs suivis</h1>
           <p class="lead">Retrouvez vos événements enregistrés et les scènes que vous suivez pour ne rater aucune ouverture de billetterie.</p>
         </div>
-        <a routerLink="/evenements" class="btn-outline">Explorer le catalogue →</a>
+        <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+          <a routerLink="/agenda" class="btn-outline">Voir dans l’agenda →</a>
+          <a routerLink="/evenements" class="btn-outline">Explorer le catalogue →</a>
+        </div>
       </header>
 
       <section class="fav-section">
@@ -75,8 +78,8 @@ import { Event } from '../../models/event.model';
     .btn-outline { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); text-decoration: none; color: var(--text-primary); font-weight: 620; }
     .fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
     .surface { border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-primary); }
-    .fav-card { padding: 1.15rem; display: grid; gap: .35rem; }
-    .fav-meta { font-size: .74rem; font-weight: 700; color: var(--primary-color); text-transform: uppercase; }
+    .fav-card { padding: 1.15rem; display: grid; gap: .35rem; border-left: 4px solid #e11d48; }
+    .fav-meta { font-size: .74rem; font-weight: 700; color: #e11d48; text-transform: uppercase; }
     .fav-card h3 { margin: 0; font-size: 1.05rem; color: var(--heading-color); }
     .fav-venue { margin: 0 0 .5rem; font-size: .85rem; color: var(--text-secondary); }
     .fav-actions { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }

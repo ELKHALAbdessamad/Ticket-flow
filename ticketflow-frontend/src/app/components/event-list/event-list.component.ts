@@ -7,6 +7,9 @@ import { EventService } from '../../services/event.service';
 import { FavoritesService } from '../../services/favorites.service';
 import { CurrencyService } from '../../services/currency.service';
 import { AuthService } from '../../auth/auth.service';
+import { BookingService } from '../../services/booking.service';
+import { TicketService } from '../../services/ticket.service';
+import { catchError, forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'app-event-list',
@@ -22,10 +25,16 @@ export class EventListComponent implements OnChanges, OnDestroy {
   readonly favorites = inject(FavoritesService);
   readonly currency = inject(CurrencyService);
   readonly auth = inject(AuthService);
+  private readonly bookingService = inject(BookingService);
+  private readonly ticketService = inject(TicketService);
   private search?: Subscription;
 
   events: Event[] = [];
-  quickFilter: 'ALL' | 'TODAY' | 'WEEKEND' | 'MONTH' | 'FAVORITES' | 'AVAILABLE' = 'ALL';
+  bookedEventIds = new Set<number>();
+  stockLowIds = new Set<number>();
+  soldOutIds = new Set<number>();
+  availableMap = new Map<number, number>();
+  quickFilter: 'ALL' | 'TODAY' | 'WEEKEND' | 'MONTH' | 'FAVORITES' | 'BOOKED' | 'LOW_STOCK' | 'AVAILABLE' = 'ALL';
   maxPrice: number | null = null;
   loading = false;
   error: string | null = null;
@@ -42,8 +51,10 @@ export class EventListComponent implements OnChanges, OnDestroy {
         if (this.getMinPrice(ev) > this.maxPrice) return false;
       }
       if (this.quickFilter === 'FAVORITES') return this.favorites.has(ev.id);
+      if (this.quickFilter === 'BOOKED') return this.isBooked(ev.id);
+      if (this.quickFilter === 'LOW_STOCK') return this.isLowStock(ev) || this.isSoldOut(ev);
       if (this.quickFilter === 'AVAILABLE') {
-        return (ev.ticketTiers ?? []).some(t => t.quantity > 0);
+        return !this.isSoldOut(ev) && (ev.ticketTiers ?? []).some(t => t.quantity > 0);
       }
       const evTime = Date.parse(ev.startDateTime);
       if (Number.isNaN(evTime)) return this.quickFilter === 'ALL';
@@ -86,6 +97,9 @@ export class EventListComponent implements OnChanges, OnDestroy {
         this.pageResponse = response;
         this.events = response.content;
         this.loading = false;
+        if (this.auth.isAuthenticated) {
+          this.loadPersonalBadges();
+        }
       },
       error: (error) => {
         console.error('Erreur lors du chargement des événements:', error);
@@ -97,6 +111,71 @@ export class EventListComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.search?.unsubscribe();
+  }
+
+  private loadPersonalBadges(): void {
+    if (this.auth.workspace === 'CUSTOMER') {
+      forkJoin({
+        bookings: this.bookingService.getMyBookings(0, 100).pipe(catchError(() => of([]))),
+        tickets: this.ticketService.getMyTickets().pipe(catchError(() => of([])))
+      }).subscribe(({ bookings, tickets }) => {
+        const ids = new Set<number>();
+        for (const b of bookings) {
+          if (b.status === 'CONFIRMED') {
+            for (const line of b.lines ?? []) ids.add(Number(line.eventId));
+          }
+        }
+        for (const t of tickets) {
+          if (t.status === 'ISSUED' || t.status === 'VALIDATED') ids.add(Number(t.eventId));
+        }
+        this.bookedEventIds = ids;
+      });
+    }
+    const calls = this.events.slice(0, 20).map(ev =>
+      this.bookingService.getEventInventory(ev.id).pipe(catchError(() => of([])))
+    );
+    if (calls.length) {
+      forkJoin(calls).subscribe(results => {
+        const low = new Set<number>();
+        const sold = new Set<number>();
+        const avail = new Map<number, number>();
+        results.forEach((rows, idx) => {
+          const ev = this.events[idx];
+          if (!ev || !rows.length) return;
+          const total = rows.reduce((s, r) => s + (r.totalQuantity ?? 0), 0);
+          const available = rows.reduce((s, r) => s + Math.max(0, r.availableQuantity ?? 0), 0);
+          avail.set(ev.id, available);
+          if (total > 0 && available <= 0) sold.add(ev.id);
+          else if (total > 0 && (available <= 15 || available / total <= 0.2)) low.add(ev.id);
+        });
+        this.stockLowIds = low;
+        this.soldOutIds = sold;
+        this.availableMap = avail;
+      });
+    }
+  }
+
+  isBooked(eventId: number): boolean {
+    return this.auth.isAuthenticated && this.auth.workspace === 'CUSTOMER' && this.bookedEventIds.has(eventId);
+  }
+
+  isSoldOut(ev: Event): boolean {
+    if (this.soldOutIds.has(ev.id)) return true;
+    const total = (ev.ticketTiers ?? []).reduce((s, t) => s + (t.quantity ?? 0), 0);
+    return (ev.ticketTiers ?? []).length > 0 && total <= 0;
+  }
+
+  isLowStock(ev: Event): boolean {
+    if (this.isSoldOut(ev)) return false;
+    if (this.stockLowIds.has(ev.id)) return true;
+    const total = (ev.ticketTiers ?? []).reduce((s, t) => s + (t.quantity ?? 0), 0);
+    return total > 0 && total <= 15;
+  }
+
+  stockBadgeText(ev: Event): string {
+    if (this.isSoldOut(ev)) return 'Complet';
+    const live = this.availableMap.get(ev.id);
+    return live !== undefined ? `⚠ Plus que ${live} place(s)` : '⚠ Stock limité';
   }
 
   trackEvent(_: number, event: Event): number {

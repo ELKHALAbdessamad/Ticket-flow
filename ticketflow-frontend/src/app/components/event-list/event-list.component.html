@@ -21,7 +21,9 @@
       <button type="button" class="btn" [ngClass]="quickFilter === 'WEEKEND' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'WEEKEND'">Ce week-end</button>
       <button type="button" class="btn" [ngClass]="quickFilter === 'MONTH' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'MONTH'">Ce mois</button>
       <button type="button" class="btn" [ngClass]="quickFilter === 'AVAILABLE' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'AVAILABLE'">Places dispo</button>
+      <button type="button" class="btn" [ngClass]="quickFilter === 'LOW_STOCK' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'LOW_STOCK'">⚠ Stock limité</button>
       <button *ngIf="auth.isAuthenticated" type="button" class="btn" [ngClass]="quickFilter === 'FAVORITES' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'FAVORITES'">♥ Favoris ({{ favorites.size }})</button>
+      <button *ngIf="auth.isAuthenticated && auth.workspace === 'CUSTOMER' && bookedEventIds.size > 0" type="button" class="btn" [ngClass]="quickFilter === 'BOOKED' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'BOOKED'">✓ Réservés ({{ bookedEventIds.size }})</button>
     </div>
 
     <div *ngIf="filteredEvents.length === 0" class="empty-state">
@@ -30,10 +32,19 @@
     </div>
 
     <div class="event-grid" *ngIf="filteredEvents.length > 0">
-      <a *ngFor="let event of filteredEvents; trackBy: trackEvent" class="event-card" [routerLink]="['/events', event.id]" style="position:relative;">
+      <a *ngFor="let event of filteredEvents; trackBy: trackEvent" class="event-card"
+        [class.card-booked]="isBooked(event.id)"
+        [class.card-favorite]="auth.isAuthenticated && favorites.has(event.id) && !isBooked(event.id)"
+        [class.card-low-stock]="(isLowStock(event) || isSoldOut(event)) && !isBooked(event.id)"
+        [routerLink]="['/events', event.id]" style="position:relative;">
         <div class="event-image">
           <span class="image-mark" aria-hidden="true">TF</span>
           <img *ngIf="event.imageUrl" [src]="event.imageUrl" [alt]="event.title" loading="lazy" decoding="async">
+          <div class="card-badges">
+            <span *ngIf="isBooked(event.id)" class="status-badge badge-booked">✓ Réservé</span>
+            <span *ngIf="isSoldOut(event)" class="status-badge badge-soldout">Complet</span>
+            <span *ngIf="!isSoldOut(event) && isLowStock(event)" class="status-badge badge-low">{{ stockBadgeText(event) }}</span>
+          </div>
           <button
             type="button"
             (click)="toggleFavorite(event.id, $event)"

@@ -2,6 +2,28 @@
 
 Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
 
+## Lot Planning coloré (`/agenda`), Badges stock limité / réservé, Correctifs concurrence JWT & Cloche mode sombre
+
+- **Différenciation visuelle par couleur cohérente dans `/agenda`, `/evenements` et `/favoris`** :
+  - **Publié** : vin `#861b5a` (`Publié`).
+  - **♥ Favori** *(affiché uniquement si connecté)* : rose-rouge `#e11d48` (bordure de cellule, pastille `♥`, bouton cœur actif, bordure gauche dans la timeline et dans `/favoris` avec lien `Voir dans l’agenda →`).
+  - **✓ Réservé / Payé** *(client connecté)* : vert émeraude `#047857` (alimenté par la fusion `bookingService.getMyBookings()` + `ticketService.getMyTickets()`, avec lien direct `Voir mon billet →`).
+  - **En attente de paiement** : bleu `#1d4ed8` (si réservation `PENDING_PAYMENT`).
+  - **⚠ Stock limité / proche rupture** : ambre `#b45309` (alimenté en direct par `GET /api/v1/inventory/events/{id}` quand connecté, avec repli sûr sur les quantités tarifaires `<= 15`, ou rouge `#991b1b` **`Complet`** si `0` place restante).
+  - Barre de **légende interactive / filtres** dans `/agenda` (`Tous`, `Publié`, `♥ Favori`, `✓ Réservé / Payé`, `En attente`, `Stock limité`, `Complet`) + infobulle titre complet sur chaque pastille calendrier + bouton favori `♡ / ♥` dans la timeline (verrouillé par authentification).
+  - Cartes `/evenements` synchronisées : bordures sémantiques, badges `✓ Réservé`, `⚠ Plus que X place(s)`, `Complet` et filtres rapides `⚠ Stock limité` / `✓ Réservés`.
+- **3 vrais bugs découverts et corrigés pendant l’audit navigateur réel** :
+  1. **Concurrence `updateToken()` Keycloak (`401` ponctuels juste après connexion)** : déduplication de `refreshInFlight` dans [auth.service.ts](ticketflow-frontend/src/app/auth/auth.service.ts) pour éviter que plusieurs appels simultanés fassent échouer le rafraîchissement du jeton.
+  2. **Catalogue public protégé inutilement par `Authorization`** : [auth.interceptor.ts](ticketflow-frontend/src/app/auth/auth.interceptor.ts) n’envoie plus de `Bearer` sur les `GET` strictement publics (`/api/v1/events`, `/api/v1/events/{id}`, `/api/v1/categories`, `/api/v1/venues`, `/api/v1/pro/reviews/event/{id}`) → **100 % des `401` éliminés** (65+ appels `200`/`201` en parcours client réel).
+  3. **Icône cloche invisible en mode sombre** : `color: var(--plum)` → `color: var(--text-primary)` dans [notification-bell.component.ts](ticketflow-frontend/src/app/components/notification-bell/notification-bell.component.ts) (vérifié visuellement sur fond `#1b1120`).
+- **Preuves observées dans Chrome Headless CDP** :
+  - Visiteur `/agenda` : `Tous (9) · Publié (9) · Stock limité (0)`, `hasFavChip: false`, `hasBookedChip: false`, `favRedirectedToKc: true`, `overflow: false`, **`0` erreur console / HTTP**.
+  - Client connecté `/agenda` + `/evenements` (clair & sombre) : **`0` erreur console**, `Publié` en **`rgb(134, 27, 90)`** (`8`), **`♥ Favori`** en **`rgb(225, 29, 72)`** (`1`), paiement complet (`POST /bookings` `201` → `POST /payments` `201` → `POST /payments/{id}/process` `200` → redirection automatique `/billets`), cloche nette en mode sombre.
+- **Limites et points backend découverts honnêtement** :
+  - `GET /api/v1/tickets/customer/me` renvoie **`500`** (au lieu de `200 []`) lorsqu’un compte Keycloak tout neuf n’a pas encore de ligne dans `customer-service` (`customerClient.getByEmail` lève une exception `404` non interceptée dans `TicketController.resolveAuthenticatedCustomerId`). Pour les comptes existants (`customer.demo`), cela renvoie `200`.
+  - Sur le test éphémère `audit4.customer`, `/billets` affichait encore *« Votre paiement est confirmé. Le billet est en cours d’émission. »* au bout de 5 s : la consommation Kafka `PaymentSucceeded` → `booking CONFIRMED` / `ticket ISSUED` mérite d’être vérifiée côté backend dès que Docker Desktop répond normalement.
+  - Les commandes `docker exec` sur MySQL étant restées lentes/bloquées en fin de session, il conviendra de vérifier en base l’absence des lignes synthétiques éventuelles de `audit.org` / `audit3.customer` / `audit4.customer` (et de statuer sur `PAY-TEST-001` / `PAY-TEST-002`).
+
 ## Lot Sélecteur de langue à drapeaux (`FR ▾ / EN ▾`), Favoris protégés, Carte réelle du Maroc (Leaflet + Esri + GeoJSON unifié) & Audit navigateur complet 6 acteurs
 
 - **Menu de langue à drapeaux (`FR ▾` / `EN ▾`) unifié Angular & Keycloak** :

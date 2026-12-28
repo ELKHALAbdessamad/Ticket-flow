@@ -9,6 +9,7 @@ export class AuthService {
   private readonly authenticatedSubject = new BehaviorSubject<boolean>(false);
   readonly authenticated$ = this.authenticatedSubject.asObservable();
   private initialization?: Promise<void>;
+  private refreshInFlight?: Promise<string | undefined>;
   private profile?: KeycloakProfile;
 
   get isAuthenticated(): boolean { return this.authenticatedSubject.value; }
@@ -72,8 +73,20 @@ export class AuthService {
 
   async updateToken(): Promise<string | undefined> {
     if (!this.isAuthenticated) return undefined;
-    try { await this.keycloak.updateToken(30); return this.keycloak.token; }
-    catch (error) { console.warn('Le jeton Keycloak n’a pas pu être renouvelé.', error); this.authenticatedSubject.next(false); return undefined; }
+    if (this.refreshInFlight) return this.refreshInFlight;
+    this.refreshInFlight = (async () => {
+      try {
+        await this.keycloak.updateToken(30);
+        return this.keycloak.token;
+      } catch (error) {
+        console.warn('Le jeton Keycloak n’a pas pu être renouvelé.', error);
+        this.authenticatedSubject.next(false);
+        return undefined;
+      } finally {
+        this.refreshInFlight = undefined;
+      }
+    })();
+    return this.refreshInFlight;
   }
 
   hasRole(role: string): boolean { return (this.keycloak.tokenParsed?.['realm_access']?.['roles'] as string[] | undefined)?.includes(role) ?? false; }

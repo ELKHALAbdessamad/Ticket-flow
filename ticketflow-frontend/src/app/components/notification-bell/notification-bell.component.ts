@@ -110,7 +110,7 @@ interface ApiNotificationItem {
       border-radius: 50%;
       border: 1px solid var(--border-color, #e5dde2);
       background: var(--bg-primary, #fff);
-      color: var(--plum, #1b1120);
+      color: var(--text-primary, #1b1120);
       cursor: pointer;
       transition: background-color 140ms ease, border-color 140ms ease;
     }
