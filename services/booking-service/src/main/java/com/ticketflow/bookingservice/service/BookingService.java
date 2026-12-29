@@ -83,7 +83,7 @@ public class BookingService {
         }
         Map<Long, EventServiceTicketTierResponse> tiers = new HashMap<>();
         for (BookingLineRequest line : request.lines()) {
-            EventServiceTicketTierResponse tier = catalogService.getTicketTier(request.eventId(), line.ticketTierId());
+            EventServiceTicketTierResponse tier = catalogService.getTicketTier(line.ticketTierId());
             validateTier(request.eventId(), line.ticketTierId(), event, tier, now);
             tiers.put(line.ticketTierId(), tier);
         }

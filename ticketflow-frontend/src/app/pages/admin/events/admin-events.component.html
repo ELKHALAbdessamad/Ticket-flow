@@ -1,0 +1,125 @@
+<div class="admin-events">
+  <header class="page-header">
+    <div>
+      <h1>Consultation des événements</h1>
+      <p class="subtitle">Vue de supervision en lecture seule. La création, l’édition et la publication relèvent des organisateurs.</p>
+    </div>
+  </header>
+
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="adm-ev-search">Rechercher</label>
+      <input id="adm-ev-search" type="search" [(ngModel)]="searchKeyword" placeholder="Titre de l’événement…" class="search-input">
+    </div>
+
+    <div class="filter-group">
+      <label for="adm-ev-status">Statut</label>
+      <select id="adm-ev-status" [(ngModel)]="selectedStatus" class="filter-select">
+        <option value="">Tous les statuts</option>
+        <option value="PUBLISHED">Publié</option>
+        <option value="DRAFT">Brouillon</option>
+        <option value="CLOSED">Clôturé</option>
+        <option value="CANCELLED">Annulé</option>
+      </select>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="loading-state" role="status">Chargement des événements…</div>
+  } @else if (error) {
+    <div class="error-state" role="alert">{{ error }}</div>
+  } @else if (filteredEvents.length === 0) {
+    <div class="empty-state">Aucun événement trouvé pour ce filtre.</div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="events-table">
+        <thead>
+          <tr>
+            <th>Titre</th>
+            <th>Date de début</th>
+            <th>Lieu</th>
+            <th>Organisateur</th>
+            <th>Statut</th>
+            <th>Consultation</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (event of filteredEvents; track event.id) {
+            <tr>
+              <td class="title">{{ event.title }}</td>
+              <td>{{ event.startDateTime | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ event.venue?.name || '—' }}</td>
+              <td>{{ event.organizerName || '—' }}</td>
+              <td>
+                <span class="badge" [ngClass]="getStatusClass(event.status)">
+                  {{ getStatusLabel(event.status) }}
+                </span>
+              </td>
+              <td>
+                <button type="button" (click)="viewEvent(event)" class="btn-view">Visualiser</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <button type="button" [disabled]="!hasPreviousPage" (click)="previousPage()" class="pagination-btn">← Précédent</button>
+      <span class="page-info">Page {{ currentPage + 1 }}</span>
+      <button type="button" [disabled]="!hasNextPage" (click)="nextPage()" class="pagination-btn">Suivant →</button>
+    </div>
+  }
+
+  @if (selectedEvent; as ev) {
+    <div class="modal-backdrop" (click)="closeModal()" role="dialog" aria-modal="true" [attr.aria-label]="ev.title">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-head">
+          <div>
+            <span class="badge" [ngClass]="getStatusClass(ev.status)">{{ getStatusLabel(ev.status) }}</span>
+            <h2>{{ ev.title }}</h2>
+          </div>
+          <button type="button" class="close-btn" (click)="closeModal()" aria-label="Fermer">✕</button>
+        </header>
+
+        <dl class="detail-grid">
+          <div><dt>Catégorie</dt><dd>{{ ev.category?.name || '—' }}</dd></div>
+          <div><dt>Organisateur</dt><dd>{{ ev.organizerName || '—' }}</dd></div>
+          <div><dt>Début</dt><dd>{{ ev.startDateTime | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Fin</dt><dd>{{ ev.endDateTime | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Lieu</dt><dd>{{ ev.venue?.name || '—' }} {{ ev.venue?.city ? '· ' + ev.venue.city : '' }}</dd></div>
+          <div><dt>Capacité tarifs</dt><dd>{{ getTierCapacity(ev) }} / {{ ev.capacity || '—' }} places</dd></div>
+        </dl>
+
+        @if (ev.description) {
+          <p class="desc-copy">{{ ev.description }}</p>
+        }
+
+        @if (ev.ticketTiers?.length) {
+          <div class="tiers-box">
+            <h3>Tarifs configurés</h3>
+            <table>
+              <thead>
+                <tr><th>Tarif</th><th>Prix</th><th>Quantité</th></tr>
+              </thead>
+              <tbody>
+                @for (t of ev.ticketTiers; track t.id || t.name) {
+                  <tr>
+                    <td>{{ t.name }}</td>
+                    <td>{{ t.price | currency:'EUR':'symbol':'1.2-2':'fr' }}</td>
+                    <td>{{ t.quantity }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <footer class="modal-foot">
+          <span class="ro-note">Lecture seule — modification réservée à l’organisateur propriétaire.</span>
+          <button type="button" class="pagination-btn" (click)="closeModal()">Fermer</button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

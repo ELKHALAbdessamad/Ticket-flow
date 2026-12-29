@@ -17,4 +17,6 @@ CREATE DATABASE IF NOT EXISTS ticketflow_notification;
 GRANT ALL ON ticketflow_notification.* TO '$MYSQL_USER'@'%';
 CREATE DATABASE IF NOT EXISTS ticketflow_payment;
 GRANT ALL ON ticketflow_payment.* TO '$MYSQL_USER'@'%';
+CREATE DATABASE IF NOT EXISTS ticketflow_admin;
+GRANT ALL ON ticketflow_admin.* TO '$MYSQL_USER'@'%';
 SQL

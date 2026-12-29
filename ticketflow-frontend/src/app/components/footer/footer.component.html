@@ -1,40 +1,26 @@
 <footer class="site-footer">
   <div class="container footer-content">
-    <div class="footer-grid">
-      <!-- TicketFlow -->
-      <div class="footer-section">
-        <div class="footer-brand">
-          <span class="brand-mark" aria-hidden="true">✦</span>
-          <span class="brand-name">TicketFlow</span>
-        </div>
-        <p class="footer-description">
-          Plateforme de billetterie événementielle moderne et sécurisée pour découvrir et réserver vos concerts, festivals et spectacles.
-        </p>
+    <div class="footer-brand-row">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 8.2A2.2 2.2 0 0 1 5.2 6h13.6A2.2 2.2 0 0 1 21 8.2v1.6a2.2 2.2 0 0 0 0 4.4v1.6A2.2 2.2 0 0 1 18.8 18H5.2A2.2 2.2 0 0 1 3 15.8v-1.6a2.2 2.2 0 0 0 0-4.4V8.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+            <path d="M9.5 6.8v10.4" stroke="var(--primary-color)" stroke-width="1.5" stroke-dasharray="2 1.8" stroke-linecap="round"/>
+            <path d="M12.8 10.2h4.6M12.8 13.8h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>TicketFlow</span>
       </div>
-
-      <!-- Navigation -->
-      <div class="footer-section">
-        <h3 class="footer-heading">Navigation</h3>
-        <ul class="footer-links">
-          <li><a routerLink="/">Accueil</a></li>
-          <li><a routerLink="/evenements">Événements</a></li>
-        </ul>
-      </div>
-
-      <!-- Assistance -->
-      <div class="footer-section">
-        <h3 class="footer-heading">Assistance</h3>
-        <ul class="footer-links">
-          <li><a href="mailto:contact@ticketflow.ma">Contact</a></li>
-        </ul>
-      </div>
-
-      <!-- Espace vide pour équilibre visuel -->
-      <div class="footer-section"></div>
+      <nav class="footer-links" aria-label="Pied de page">
+        <a routerLink="/">Accueil</a>
+        <a routerLink="/evenements">Événements</a>
+        <a routerLink="/agenda">Agenda</a>
+        <a routerLink="/a-propos">À propos</a>
+        <a routerLink="/confidentialite">Confidentialité</a>
+        <a routerLink="/conditions">Conditions</a>
+        <a routerLink="/contact">Contact</a>
+      </nav>
     </div>
-
-    <div class="footer-bottom">
-      <p class="copyright">© {{ currentYear }} TicketFlow. Tous droits réservés.</p>
-    </div>
+    <p class="copyright">© {{ currentYear }} TicketFlow — Billetterie et contrôle d’accès.</p>
   </div>
 </footer>

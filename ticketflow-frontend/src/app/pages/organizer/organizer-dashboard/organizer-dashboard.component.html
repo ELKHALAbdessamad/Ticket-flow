@@ -1,0 +1,129 @@
+<div class="organizer-dashboard">
+  <header class="dashboard-header">
+    <div>
+      <h1>Tableau de bord organisateur</h1>
+      <p class="subtitle">Synthèse décisionnelle, diagnostics et raccourcis vers vos opérations clés.</p>
+    </div>
+    <button type="button" (click)="refresh()" class="btn-refresh" [disabled]="loading">Actualiser</button>
+  </header>
+
+  <nav class="quick-shortcuts" aria-label="Raccourcis organisateur">
+    <a routerLink="/organizer/event-form" class="shortcut-primary">+ Nouvel événement</a>
+    <a routerLink="/organizer/my-events">Mes événements ({{ totalEvents }})</a>
+    <a routerLink="/organizer/statistics">Statistiques globales</a>
+    <a routerLink="/organizer/reservations">Réservations</a>
+    <a routerLink="/controle-entrees">Contrôle des entrées</a>
+  </nav>
+
+  @if (error) {
+    <div class="error-message" role="alert">{{ error }}</div>
+  }
+
+  @if (loading) {
+    <div class="loading" role="status">Calcul des indicateurs…</div>
+  } @else if (!error) {
+    <section class="dashboard-grid" aria-label="Indicateurs clés">
+      <article class="stat-card">
+        <h3>Événements gérés</h3>
+        <div class="stat-value">{{ totalEvents }}</div>
+        <p class="stat-note">Périmètre strict de votre compte</p>
+      </article>
+      <article class="stat-card">
+        <h3>Publiés</h3>
+        <div class="stat-value tone-ok">{{ publishedCount }}</div>
+        <p class="stat-note">Taux de publication : {{ publicationRate }} %</p>
+      </article>
+      <article class="stat-card">
+        <h3>Brouillons</h3>
+        <div class="stat-value tone-warn">{{ draftCount }}</div>
+        <p class="stat-note">À relire ou publier</p>
+      </article>
+      <article class="stat-card">
+        <h3>Capacité tarifaire</h3>
+        <div class="stat-value">{{ totalOfferedCapacity }}</div>
+        <p class="stat-note">Places cumulées sur vos tarifs</p>
+      </article>
+    </section>
+
+    <div class="diag-layout">
+      <section class="panel" aria-labelledby="dist-title">
+        <div class="panel-head">
+          <h2 id="dist-title">Répartition du portefeuille</h2>
+          <a routerLink="/organizer/statistics">Analyse détaillée →</a>
+        </div>
+
+        @if (totalEvents > 0) {
+          <div class="stacked-bar" aria-label="Proportion par statut">
+            <div class="seg-ok" [style.width.%]="(publishedCount * 100) / totalEvents" [title]="'Publiés : ' + publishedCount"></div>
+            <div class="seg-warn" [style.width.%]="(draftCount * 100) / totalEvents" [title]="'Brouillons : ' + draftCount"></div>
+            <div class="seg-muted" [style.width.%]="((closedCount + cancelledCount) * 100) / totalEvents" [title]="'Clôturés / annulés : ' + (closedCount + cancelledCount)"></div>
+          </div>
+          <ul class="legend-list">
+            <li><span class="dot seg-ok"></span><span>Publiés</span><strong>{{ publishedCount }} ({{ publicationRate }} %)</strong></li>
+            <li><span class="dot seg-warn"></span><span>Brouillons</span><strong>{{ draftCount }}</strong></li>
+            <li><span class="dot seg-muted"></span><span>Clôturés</span><strong>{{ closedCount }}</strong></li>
+            <li><span class="dot seg-err"></span><span>Annulés</span><strong>{{ cancelledCount }}</strong></li>
+          </ul>
+        } @else {
+          <p class="muted">Créez votre premier événement pour voir apparaître la répartition de votre portefeuille.</p>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="alerts-title">
+        <div class="panel-head">
+          <h2 id="alerts-title">Aide à la décision & diagnostics</h2>
+        </div>
+        <div class="alerts-stack">
+          @for (alert of alerts; track alert.title) {
+            <article class="alert-row" [ngClass]="'level-' + alert.level">
+              <div>
+                <strong>{{ alert.title }}</strong>
+                <p>{{ alert.detail }}</p>
+              </div>
+              <a [routerLink]="alert.link">{{ alert.linkLabel }} →</a>
+            </article>
+          }
+        </div>
+      </section>
+    </div>
+
+    <section class="panel attention-panel" aria-labelledby="attention-title">
+      <div class="panel-head">
+        <h2 id="attention-title">À surveiller en priorité (top 5)</h2>
+        <a routerLink="/organizer/my-events">Voir toute la liste →</a>
+      </div>
+      @if (attentionEvents.length === 0) {
+        <p class="muted">Aucun événement à surveiller pour le moment. <a routerLink="/organizer/event-form">Créer un événement</a>.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Événement</th>
+                <th>Date</th>
+                <th>Lieu</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ev of attentionEvents; track ev.id) {
+                <tr>
+                  <td><strong>{{ ev.title }}</strong></td>
+                  <td>{{ ev.startDateTime | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ ev.venue.name || 'Non assigné' }}</td>
+                  <td><span class="status" [ngClass]="'status-' + ev.status">{{ getStatusLabel(ev.status) }}</span></td>
+                  <td>
+                    <a [routerLink]="ev.status === 'DRAFT' ? ['/organizer/event-form', ev.id] : ['/organizer/event-detail', ev.id]" class="row-link">
+                      {{ ev.status === 'DRAFT' ? 'Éditer' : 'Gérer' }} →
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

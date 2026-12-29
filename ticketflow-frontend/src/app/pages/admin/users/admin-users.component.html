@@ -1,0 +1,160 @@
+<div class="admin-users">
+  <div class="page-header">
+    <div>
+      <h1>Gestion des utilisateurs</h1>
+      <p class="policy-note">L’inscription publique crée uniquement des comptes <strong>Client</strong> (sans choix de rôle). Les comptes <strong>Organisateur</strong> et <strong>Administrateur</strong> sont créés ici.</p>
+    </div>
+    <div class="header-actions">
+      <span class="user-count">{{ totalUsers }} utilisateur(s)</span>
+      <button type="button" class="add-btn" (click)="openCreateDialog(createDialog)">+ Créer un compte</button>
+    </div>
+  </div>
+
+  <div *ngIf="successMessage" class="success-state" role="status">{{ successMessage }}</div>
+  <div *ngIf="loading" class="loading-state">Chargement des utilisateurs…</div>
+
+  <div *ngIf="error && !loading" class="error-state" role="alert">
+    {{ error }}
+    <button class="page-btn" type="button" (click)="loadUsers()">Réessayer</button>
+  </div>
+
+  <div class="filters-section">
+    <form class="filter-group" (ngSubmit)="onSearchChange()">
+      <input
+        type="text"
+        placeholder="Rechercher par email ou nom…"
+        [(ngModel)]="searchQuery"
+        name="search"
+        maxlength="200"
+        aria-label="Rechercher par email ou nom"
+        class="search-input">
+      <button class="page-btn" type="submit">Rechercher</button>
+    </form>
+  </div>
+
+  <div *ngIf="!loading && users.length > 0" class="table-wrapper">
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Nom complet</th>
+          <th>Statut</th>
+          <th>Date de création</th>
+          <th>Rôles</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td class="email">{{ user.email || '—' }}</td>
+          <td class="name">{{ getFullName(user) }}</td>
+          <td class="status">
+            <span class="badge" [ngClass]="user.active ? 'badge-active' : 'badge-inactive'">
+              {{ user.active ? 'Actif' : 'Inactif' }}
+            </span>
+          </td>
+          <td class="date">{{ (user.createdAt | date:'dd/MM/yyyy') || '—' }}</td>
+          <td>
+            <div class="role-pills">
+              <span *ngFor="let role of user.roles" class="role-pill" [ngClass]="'role-' + role.toLowerCase()">
+                {{ getRoleLabel(role) }}
+              </span>
+              <span *ngIf="!user.roles.length">—</span>
+            </div>
+          </td>
+          <td class="actions">
+            <ng-container *ngIf="user.editable; else protectedUser">
+              <button type="button" class="page-btn" (click)="startRoleEdit(user, rolesDialog)">
+                Rôles
+              </button>
+              <button type="button" class="page-btn btn-danger-outline" (click)="deleteUser(user)" [disabled]="deletingId === user.id">
+                Supprimer
+              </button>
+            </ng-container>
+            <ng-template #protectedUser>
+              <span class="protected-label">Compte protégé</span>
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1" class="page-btn">← Précédent</button>
+      <span class="page-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+      <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage >= totalPages" class="page-btn">Suivant →</button>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && users.length === 0 && !error" class="empty-state">
+    <p>Aucun utilisateur trouvé.</p>
+  </div>
+
+  <dialog #createDialog class="roles-dialog" aria-labelledby="create-user-title" (cancel)="creating && $event.preventDefault()">
+    <h2 id="create-user-title">Créer un compte</h2>
+    <p class="dialog-subtitle">Créez un compte Organisateur, Administrateur ou Agent d’entrée.</p>
+    <form (ngSubmit)="submitCreateUser(createDialog)" class="create-user-form">
+      <label for="new-role">Rôle attribué *</label>
+      <select id="new-role" name="newRole" [(ngModel)]="newUser.role" [disabled]="creating">
+        <option *ngFor="let opt of creatableRoles" [ngValue]="opt.value">{{ opt.label }}</option>
+      </select>
+
+      <label for="new-username">Identifiant (username) *</label>
+      <input id="new-username" name="newUsername" [(ngModel)]="newUser.username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]+" placeholder="ex: org3.demo" [disabled]="creating">
+
+      <label for="new-email">Adresse e-mail *</label>
+      <input id="new-email" type="email" name="newEmail" [(ngModel)]="newUser.email" required maxlength="255" placeholder="ex: org3@ticketflow" [disabled]="creating">
+
+      <div class="name-row">
+        <div>
+          <label for="new-first">Prénom *</label>
+          <input id="new-first" name="newFirst" [(ngModel)]="newUser.firstName" required maxlength="100" [disabled]="creating">
+        </div>
+        <div>
+          <label for="new-last">Nom *</label>
+          <input id="new-last" name="newLast" [(ngModel)]="newUser.lastName" required maxlength="100" [disabled]="creating">
+        </div>
+      </div>
+
+      <label for="new-password">Mot de passe initial (min. 8 caractères) *</label>
+      <input id="new-password" type="password" name="newPassword" [(ngModel)]="newUser.password" required minlength="8" maxlength="128" autocomplete="new-password" [disabled]="creating">
+
+      <label class="checkbox-row">
+        <input type="checkbox" name="newTemp" [(ngModel)]="newUser.temporaryPassword" [disabled]="creating">
+        <span>Exiger un changement de mot de passe à la première connexion</span>
+      </label>
+
+      <p *ngIf="createError" class="error-state" role="alert">{{ createError }}</p>
+
+      <div class="dialog-actions">
+        <button type="button" class="page-btn" (click)="createDialog.close()" [disabled]="creating">Annuler</button>
+        <button type="submit" class="add-btn" [disabled]="creating">
+          {{ creating ? 'Création…' : 'Créer le compte' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog #rolesDialog class="roles-dialog" aria-labelledby="roles-title" (cancel)="saving && $event.preventDefault()">
+    <ng-container *ngIf="selectedUser as user">
+      <h2 id="roles-title">Modifier les rôles</h2>
+      <p>{{ getFullName(user) }}</p>
+      <form (ngSubmit)="confirmRoleChange(rolesDialog)">
+        <label for="role-operation">Modification à confirmer</label>
+        <select id="role-operation" name="role" [(ngModel)]="selectedRole" [disabled]="saving">
+          <option [ngValue]="null" disabled>Sélectionner un rôle</option>
+          <option *ngFor="let role of editableRoles" [ngValue]="role" [disabled]="isInherited(user, role)">
+            {{ isInherited(user, role) ? getRoleLabel(role) + ' (hérité)' : getRoleAction(user, role) + ' « ' + getRoleLabel(role) + ' »' }}
+          </option>
+        </select>
+        <p *ngIf="roleError" class="error-state" role="alert">{{ roleError }}</p>
+        <div class="dialog-actions">
+          <button type="button" class="page-btn" (click)="rolesDialog.close()" [disabled]="saving">Annuler</button>
+          <button type="submit" class="page-btn" [disabled]="saving || !selectedRole">
+            {{ saving ? 'Enregistrement…' : 'Confirmer' }}
+          </button>
+        </div>
+      </form>
+    </ng-container>
+  </dialog>
+</div>

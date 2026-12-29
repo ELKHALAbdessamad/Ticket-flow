@@ -1,0 +1,66 @@
+{
+  "realm": "ticketflow",
+  "displayName": "TicketFlow",
+  "enabled": true,
+  "loginTheme": "ticketflow",
+  "emailTheme": "ticketflow",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "registrationAllowed": true,
+  "resetPasswordAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "CUSTOMER"
+      },
+      {
+        "name": "ORGANIZER"
+      },
+      {
+        "name": "ADMIN"
+      },
+      {
+        "name": "SUPPORT"
+      },
+      {
+        "name": "ENTRY_AGENT"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-ticketflow",
+    "composite": true,
+    "composites": {
+      "realm": [
+        "CUSTOMER",
+        "offline_access",
+        "uma_authorization"
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "ticketflow-frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://127.0.0.1:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://127.0.0.1:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://127.0.0.1:4200/*"
+      }
+    }
+  ]
+}

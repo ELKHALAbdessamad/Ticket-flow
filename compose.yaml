@@ -53,8 +53,8 @@ services:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xms32m -Xmx128m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
-      interval: 10s
-      timeout: 10s
+      interval: 30s
+      timeout: 45s
       retries: 12
     networks: [ticketflow]
 
@@ -99,8 +99,14 @@ services:
       EUREKA_CLIENT_ENABLED: "true"
       EUREKA_URI: http://discovery:8761/eureka/
       SPRING_CLOUD_CONFIG_ENABLED: "false"
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8180/realms/ticketflow/protocol/openid-connect/certs}
+      KEYCLOAK_ADMIN_REALM_URL: ${KEYCLOAK_ADMIN_REALM_URL:-http://host.docker.internal:8180/realms/ticketflow}
+      KEYCLOAK_ROLES_CLIENT_ID: ${KEYCLOAK_ROLES_CLIENT_ID:-}
+      KEYCLOAK_ROLES_CLIENT_SECRET: ${KEYCLOAK_ROLES_CLIENT_SECRET:-}
       DB_HOST: mysql
       DB_PORT: 3306
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
       DB_NAME: ticketflow_event
       DB_USERNAME: ${MYSQL_USER:?Set MYSQL_USER in .env}
       DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
@@ -131,6 +137,9 @@ services:
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
       EVENT_SERVICE_URL: http://event-service:8082
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8180/realms/ticketflow/protocol/openid-connect/certs}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       TICKETFLOW_BOOKING_EVENTS_ENABLED: "true"
     ports:
@@ -191,9 +200,13 @@ services:
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
       TICKETFLOW_TICKET_EVENTS_ENABLED: "true"
+      TICKETFLOW_CLIENTS_EVENT_URL: http://event-service:8082
       TICKETFLOW_CLIENTS_BOOKING_URL: http://booking-service:8083
       TICKETFLOW_CLIENTS_CUSTOMER_URL: http://customer-service:8084
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
     ports:
       - "${TICKET_PORT:-8086}:8086"
     depends_on:
@@ -228,13 +241,22 @@ services:
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SMTP_HOST: smtp
+      SMTP_HOST: ${SMTP_HOST:-smtp}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      NOTIFICATION_FROM: ${NOTIFICATION_FROM:-notifications@ticketflow.test}
       MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
       MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: readinessState,db
       BOOKING_SERVICE_URL: http://booking-service:8083
       CUSTOMER_SERVICE_URL: http://customer-service:8084
       EVENT_SERVICE_URL: http://event-service:8082
       TICKET_PUBLIC_URL: http://localhost:${TICKET_PORT:-8086}
+      FRONTEND_PUBLIC_URL: ${FRONTEND_PUBLIC_URL:-http://127.0.0.1:4200}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8180/realms/ticketflow/protocol/openid-connect/certs}
     ports:
       - "${NOTIFICATION_PORT:-8087}:8087"
     depends_on:
@@ -288,6 +310,97 @@ services:
       start_period: 30s
     networks: [ticketflow]
 
+  admin-service:
+    build:
+      context: .
+      dockerfile: services/admin-service/Dockerfile
+    environment:
+      <<: *java-env
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ticketflow_admin
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
+      EUREKA_URL: http://discovery:8761/eureka/
+      EVENT_SERVICE_URL: http://event-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      CUSTOMER_SERVICE_URL: http://customer-service:8084
+      PAYMENT_SERVICE_URL: http://payment-service:8085
+      TICKET_SERVICE_URL: http://ticket-service:8086
+      NOTIFICATION_SERVICE_URL: http://notification-service:8087
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      discovery:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8092/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [ticketflow]
+
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: services/mcp-server/Dockerfile
+    environment:
+      <<: *java-env
+      EUREKA_ENABLED: "false"
+      MCP_SERVER_PORT: 8090
+      EVENT_SERVICE_URL: http://event-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
+    depends_on:
+      event-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks: [ticketflow]
+
+  ai-assistant-service:
+    build:
+      context: .
+      dockerfile: services/ai-assistant-service/Dockerfile
+    environment:
+      <<: *java-env
+      EUREKA_ENABLED: "false"
+      AI_ASSISTANT_PORT: 8091
+      MCP_SERVER_URL: http://mcp-server:8090
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_TOKEN_ISSUER:-http://127.0.0.1:8180/realms/ticketflow}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ticketflow/protocol/openid-connect/certs
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_URL: ${LLM_API_URL:-}
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8091/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks: [ticketflow]
+
   gateway:
     build:
       context: .
@@ -323,9 +436,53 @@ services:
       start_period: 40s
     networks: [ticketflow]
 
+  frontend:
+    build:
+      context: ./ticketflow-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    networks: [ticketflow]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://127.0.0.1:8180}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./infra/ticketflow-realm.json:/opt/keycloak/data/import/ticketflow-realm.json:ro
+      - ./infra/themes/ticketflow:/opt/keycloak/themes/ticketflow:ro
+      - keycloak-data:/opt/keycloak/data
+    depends_on:
+      - mysql
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/localhost/9000; printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3; read -r status <&3; [[ $$status == *200* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    networks: [ticketflow]
+
 volumes:
   mysql-data:
   kafka-data:
+  keycloak-data:
 
 networks:
   ticketflow:

@@ -1,6 +1,9 @@
 package org.example.gateway;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,18 +31,35 @@ import java.util.Map;
 public class SecurityConfig {
 
     @Bean
-    SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http, CorsConfigurationSource corsConfigurationSource) {
         return http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers("/actuator/health", "/actuator/info").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/venues/**", "/api/v1/categories/**", "/api/v1/ticket-tiers/**").permitAll()
-                        .pathMatchers("/api/v1/management/**").hasAnyRole("ORGANIZER", "ADMIN")
-                        .pathMatchers("/api/v1/bookings/**", "/api/v1/inventory/**", "/api/v1/payments/**", "/api/v1/tickets/**", "/api/v1/customers/**", "/api/customers/**").authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/venues/**", "/api/v1/categories/**", "/api/v1/ticket-tiers/**", "/api/v1/ticket-type-templates/**", "/api/v1/pro/reviews/event/**", "/api/v1/pro/promos/validate").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/v1/pro/referrals/track").permitAll()
+                        .pathMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .pathMatchers("/api/v1/management/**").hasAnyRole("ORGANIZER", "ADMIN", "ENTRY_AGENT")
+                        .pathMatchers("/api/v1/entries/**").hasAnyRole("ORGANIZER", "ENTRY_AGENT", "ADMIN")
+                        .pathMatchers("/api/v1/bookings/**", "/api/v1/inventory/**", "/api/v1/payments/**", "/api/v1/tickets/**", "/api/v1/support/**", "/api/v1/pro/**", "/api/v1/notifications/**", "/api/v1/customers/**", "/api/customers/**").authenticated()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${ticketflow.cors.allowed-origins:http://127.0.0.1:4200,http://localhost:4200}") List<String> origins) {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(origins);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setExposedHeaders(List.of("Location", "Content-Disposition"));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
     }
 
     @Bean

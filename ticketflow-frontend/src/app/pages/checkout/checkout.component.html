@@ -1,15 +1,133 @@
 <main id="main-content" class="container checkout" tabindex="-1">
   <a class="btn btn-back" [routerLink]="event ? ['/events', event.id] : ['/evenements']">← Retour à l’événement</a>
-  @if (loading) { <div class="loading" role="status">Chargement de la réservation…</div> }
-  @else if (error && !event) { <div class="error" role="alert">{{ error }}</div> }
-  @else if (event && tier) {
+
+  <ol class="checkout-steps" aria-label="Étapes de réservation">
+    <li class="done"><span>1</span> Tarif & places</li>
+    <li class="current" aria-current="step"><span>2</span> Confirmation & paiement</li>
+    <li><span>3</span> Billets PDF & QR</li>
+  </ol>
+
+  @if (loading) {
+    <div class="loading" role="status"><div class="spinner" aria-hidden="true"></div><p>Chargement de la réservation…</p></div>
+  } @else if (error && !event) {
+    <div class="error" role="alert">{{ error }}</div>
+  } @else if (event && tier) {
     <section class="checkout-card surface" aria-labelledby="checkout-title">
-      <div><p class="eyebrow">TICKETFLOW · RÉSERVATION</p><h1 id="checkout-title">{{ event.title }}</h1><p class="checkout-muted">{{ tier.name }} · {{ tier.price | currency:'EUR':'symbol':'1.2-2':'fr' }} par place</p></div>
-      <div class="checkout-summary"><div class="summary-row"><span>Places</span><div class="quantity"><button class="btn btn-secondary" type="button" aria-label="Retirer une place" [disabled]="quantity === 1" (click)="changeQuantity(-1)">−</button><output>{{ quantity }}</output><button class="btn btn-secondary" type="button" aria-label="Ajouter une place" [disabled]="quantity >= tier.quantity" (click)="changeQuantity(1)">+</button></div></div><div class="summary-row total"><strong>Total</strong><strong>{{ total | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong></div></div>
-      <p class="checkout-muted">Le paiement de démonstration est traité par Payment Service.</p>
-      <button class="btn btn-primary" type="button" [disabled]="submitting" (click)="submit()">{{ submitting ? 'Traitement…' : 'Réserver et payer' }} ↗</button>
-      @if (success) { <p class="success" role="status">{{ success }} <a routerLink="/billets">Voir mes billets</a></p> }
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <p class="eyebrow">TicketFlow · Réservation sécurisée</p>
+          @if (!success) {
+            <span
+              role="timer"
+              [style.color]="remainingSeconds < 120 ? '#9e2a2b' : '#5f5361'"
+              style="font-size:0.82rem;font-weight:650;font-variant-numeric:tabular-nums;padding:0.2rem 0.6rem;border:1px solid #e5dde2;border-radius:999px;background:#f9f7f8;">
+              {{ remainingSeconds > 0 ? 'Session : ' + countdownLabel : 'Session expirée' }}
+            </span>
+          }
+        </div>
+        <h1 id="checkout-title">{{ event.title }}</h1>
+        <p class="checkout-muted">{{ tier.name }} · {{ currency.format(tier.price) }} par place</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;margin-top:0.65rem;" role="group" aria-label="Devise d’affichage et conversion">
+          <span style="font-size:0.78rem;color:var(--text-secondary);font-weight:650;">Devise :</span>
+          @for (cur of currencies; track cur) {
+            <button
+              type="button"
+              class="btn"
+              [ngClass]="currency.currency === cur ? 'btn-primary' : 'btn-secondary'"
+              style="min-height:30px;padding:0 0.7rem;font-size:0.78rem;border-radius:999px;"
+              (click)="currency.setCurrency(cur)">
+              {{ cur === 'MAD' ? 'MAD (DH)' : cur === 'USD' ? 'USD ($)' : 'EUR (€)' }}
+            </button>
+          }
+          <span style="font-size:0.76rem;color:var(--text-secondary);margin-left:auto;font-variant-numeric:tabular-nums;">
+            {{ currency.rateLabel() }} · {{ currency.isLive ? 'Taux en direct' : 'Taux de référence' }}
+          </span>
+        </div>
+      </div>
+      <div class="checkout-summary">
+        <div class="summary-row">
+          <span>Nombre de places</span>
+          <div class="quantity">
+            <button class="btn btn-secondary" type="button" aria-label="Retirer une place" [disabled]="quantity === 1" (click)="changeQuantity(-1)">−</button>
+            <output aria-live="polite">{{ quantity }}</output>
+            <button class="btn btn-secondary" type="button" aria-label="Ajouter une place" [disabled]="quantity >= tier.quantity" (click)="changeQuantity(1)">+</button>
+          </div>
+        </div>
+        <div style="display:grid;gap:0.45rem;padding:0.75rem 0;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);">
+          <strong style="font-size:0.86rem;">Options additionnelles (optionnelles)</strong>
+          @for (addon of addons; track addon.id) {
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.88rem;cursor:pointer;">
+              <span style="display:inline-flex;align-items:center;gap:0.5rem;">
+                <input type="checkbox" [(ngModel)]="addon.selected" [name]="addon.id">
+                <span>{{ addon.label }}</span>
+              </span>
+              <strong>+{{ currency.format(addon.price) }}</strong>
+            </label>
+          }
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;padding:0.65rem 0;">
+          <input type="text" [(ngModel)]="promoCode" name="promoCode" placeholder="Code promo (ex. EARLYBIRD)" style="flex:1;min-width:11rem;min-height:38px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+          <button type="button" class="btn btn-secondary" (click)="applyPromo()" [disabled]="promoChecking">{{ promoChecking ? '…' : 'Appliquer' }}</button>
+        </div>
+        @if (promoResult) {
+          <p [style.color]="promoResult.valid ? 'var(--success-color)' : 'var(--danger-color)'" style="margin:0;font-size:0.84rem;font-weight:600;">
+            {{ promoResult.valid ? 'Code ' + promoResult.code + ' appliqué (-' + promoResult.discountPercent + ' %)' : promoResult.reason }}
+          </p>
+        }
+        <div class="summary-row total" style="flex-direction:column;align-items:stretch;gap:0.35rem;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <strong>Total tout compris</strong>
+            <strong aria-live="polite" style="font-size:1.35rem;">{{ currency.format(total) }}</strong>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;font-size:0.78rem;color:var(--text-secondary);font-variant-numeric:tabular-nums;">
+            <span>EUR : {{ currency.format(total, 'EUR') }}</span>
+            <span>·</span>
+            <span>MAD : {{ currency.format(total, 'MAD') }}</span>
+            <span>·</span>
+            <span>USD : {{ currency.format(total, 'USD') }}</span>
+          </div>
+        </div>
+      </div>
+
+      <section style="display:grid;gap:0.65rem;padding:1rem;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-secondary);" aria-label="Méthode de paiement sécurisée">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <strong style="font-size:0.9rem;">Paiement sécurisé (Stripe Ready)</strong>
+          <span style="font-size:0.74rem;padding:0.15rem 0.5rem;border-radius:999px;background:#eef7f1;color:#175c34;font-weight:700;">TLS · Idempotent</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:0.45rem;">
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'CREDIT_CARD' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'CREDIT_CARD'">Carte (Stripe)</button>
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'DEBIT_CARD' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'DEBIT_CARD'">Apple / GPay</button>
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'PAYPAL' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'PAYPAL'">PayPal</button>
+          <button type="button" class="btn" [ngClass]="paymentMethod === 'BANK_TRANSFER' ? 'btn-primary' : 'btn-secondary'" style="min-height:36px;font-size:0.8rem;" (click)="paymentMethod = 'BANK_TRANSFER'">Virement</button>
+        </div>
+        @if (paymentMethod === 'CREDIT_CARD') {
+          <div style="display:grid;gap:0.55rem;">
+            <input type="text" [(ngModel)]="cardHolder" name="cardHolder" placeholder="Titulaire de la carte" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+            <input type="text" [(ngModel)]="cardNumber" (input)="formatCardNumber()" name="cardNumber" inputmode="numeric" placeholder="4242 4242 4242 4242 (test démo)" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font-family:ui-monospace,monospace;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
+              <input type="text" [(ngModel)]="cardExpiry" (input)="formatExpiry()" name="cardExpiry" inputmode="numeric" placeholder="MM/AA" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+              <input type="text" [(ngModel)]="cardCvc" maxlength="4" name="cardCvc" inputmode="numeric" placeholder="CVC" style="min-height:40px;padding:0 0.7rem;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary);font:inherit;">
+            </div>
+          </div>
+        } @else {
+          <p class="checkout-muted" style="margin:0;font-size:0.82rem;">Redirection simulée via {{ paymentMethod === 'DEBIT_CARD' ? 'Apple Pay / Google Pay' : paymentMethod === 'PAYPAL' ? 'PayPal Express' : 'Virement instantané' }}.</p>
+        }
+      </section>
+
+      <p class="checkout-muted demo-note">Règlement enregistré en <strong>EUR</strong> via Payment Service (conversion <strong>MAD / USD</strong> affichée en temps réel). Mode démo actif sans débit réel : ajoutez <code>STRIPE_SECRET_KEY</code> côté backend pour activer le flux Stripe live. Après confirmation, redirection automatique vers <strong>Mes billets</strong>.</p>
+      <button class="btn btn-primary pay-btn" type="button" [disabled]="submitting || !!success" (click)="submit()">
+        {{ submitting ? 'Traitement du paiement…' : 'Payer ' + currency.format(total) + ' maintenant' }} ↗
+      </button>
+      @if (success) {
+        <p class="success" role="status">{{ success }}</p>
+        <div class="checkout-next-actions">
+          <a class="btn btn-secondary" routerLink="/reservations">Voir mes réservations</a>
+          <a class="btn btn-secondary" routerLink="/billets">Voir mes billets</a>
+        </div>
+      }
       @if (error) { <p class="error" role="alert">{{ error }}</p> }
     </section>
-  } @else { <div class="empty-state">Aucune offre disponible pour cet événement.</div> }
+  } @else {
+    <div class="empty-state">Aucune offre disponible pour cet événement.</div>
+  }
 </main>

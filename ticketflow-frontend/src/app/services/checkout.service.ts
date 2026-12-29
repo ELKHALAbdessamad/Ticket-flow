@@ -35,20 +35,25 @@ export class CheckoutService {
     );
   }
 
-  reserveAndPay(eventId: number, ticketTierId: number, quantity: number): Observable<{ booking: Booking; payment: Payment }> {
+  reserveAndPay(
+    eventId: number,
+    ticketTierId: number,
+    quantity: number,
+    key = this.newAttemptKey(),
+    method: 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL' | 'BANK_TRANSFER' = 'CREDIT_CARD'
+  ): Observable<{ booking: Booking; payment: Payment }> {
     return this.getOrCreateCustomer().pipe(
       switchMap(customer => {
-        const key = this.idempotencyKey();
         const bookingRequest: BookingRequest = { eventId, customerId: customer.id, lines: [{ ticketTierId, quantity }], idempotencyKey: key };
         return this.createBooking(bookingRequest).pipe(
-          switchMap(booking => this.createPayment({ bookingId: booking.id, customerId: customer.id, amount: booking.totalAmount, currency: booking.currency, method: 'CREDIT_CARD', idempotencyKey: key })
+          switchMap(booking => this.createPayment({ bookingId: booking.id, customerId: customer.id, amount: booking.totalAmount, currency: booking.currency, method, idempotencyKey: key })
             .pipe(switchMap(payment => [{ booking, payment }])))
         );
       })
     );
   }
 
-  private idempotencyKey(): string {
+  newAttemptKey(): string {
     return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 }

@@ -38,7 +38,7 @@ public class QRCodeService {
             byte[] qrCodeBytes = outputStream.toByteArray();
 
             String base64QRCode = Base64.getEncoder().encodeToString(qrCodeBytes);
-            log.debug("Generated QR code for data: {}", data);
+            log.debug("Generated QR code image ({} bytes)", qrCodeBytes.length);
             
             return "data:image/png;base64," + base64QRCode;
             

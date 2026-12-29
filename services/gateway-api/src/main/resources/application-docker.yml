@@ -11,6 +11,9 @@ spring:
     gateway:
       server:
         webflux:
+          default-filters:
+            # Browser origins are checked by Gateway security before internal routing.
+            - RemoveRequestHeader=Origin
           routes:
             - id: customers
               uri: lb://customer-service
@@ -23,7 +26,7 @@ spring:
             - id: events
               uri: lb://event-service
               predicates:
-                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/management/events/**
+                - Path=/api/v1/events/**,/api/v1/venues/**,/api/v1/categories/**,/api/v1/ticket-tiers/**,/api/v1/ticket-type-templates/**,/api/v1/management/**,/api/v1/admin/events,/api/v1/admin/users,/api/v1/admin/users/**
             - id: payments
               uri: lb://payment-service
               predicates:
@@ -32,3 +35,19 @@ spring:
               uri: lb://ticket-service
               predicates:
                 - Path=/api/v1/tickets/**
+            - id: assistant
+              uri: ${AI_ASSISTANT_URL:http://ai-assistant-service:8091}
+              predicates:
+                - Path=/api/assistant/**
+            - id: administration
+              uri: ${ADMIN_SERVICE_URL:http://admin-service:8092}
+              predicates:
+                - Path=/api/v1/admin/health,/api/v1/admin/health/cached,/api/v1/admin/audit-logs,/api/v1/admin/overview
+            - id: entries
+              uri: lb://ticket-service
+              predicates:
+                - Path=/api/v1/entries/**,/api/v1/support/**,/api/v1/pro/**
+            - id: notifications
+              uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8087}
+              predicates:
+                - Path=/api/v1/notifications/**

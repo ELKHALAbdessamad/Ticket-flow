@@ -1,0 +1,152 @@
+<div class="admin-dashboard">
+  <header class="dashboard-header">
+    <div>
+      <h1>Tableau de bord d’administration</h1>
+      @if (overview?.generatedAt) {
+        <p class="updated-at">Données actualisées le {{ overview?.generatedAt | date:'dd/MM/yyyy à HH:mm' }}</p>
+      }
+    </div>
+    <button type="button" (click)="refresh()" class="refresh-btn" [disabled]="loading">Actualiser</button>
+  </header>
+
+  <nav class="dashboard-shortcuts" aria-label="Raccourcis d’administration">
+    <a routerLink="/administration/utilisateurs">Utilisateurs</a>
+    <a routerLink="/administration/evenements">Événements</a>
+    <a routerLink="/administration/categories">Catégories</a>
+    <a routerLink="/administration/lieux">Lieux</a>
+    <a routerLink="/administration/supervision">Supervision</a>
+    <a routerLink="/administration/audit">Audit</a>
+  </nav>
+
+  @if (loading) {
+    <div class="loading-state" role="status">
+      <p>Chargement des données…</p>
+    </div>
+  } @else if (error) {
+    <div class="error-state" role="alert">
+      <p>{{ error }}</p>
+    </div>
+  } @else {
+    <section aria-labelledby="catalog-kpi-title">
+      <h2 id="catalog-kpi-title" class="section-title">Comptes & catalogue</h2>
+      <div class="kpi-grid">
+        @for (card of kpiCards; track card.label) {
+          <article class="kpi-card" [ngClass]="'color-' + card.color">
+            <div class="kpi-header"><h3>{{ card.label }}</h3></div>
+            <div class="kpi-value"><span class="value">{{ card.value }}</span></div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="business-kpi-title">
+      <h2 id="business-kpi-title" class="section-title">Ventes, paiements & billetterie</h2>
+      @if (businessCards.length > 0) {
+        <div class="kpi-grid">
+          @for (card of businessCards; track card.label) {
+            <article class="kpi-card" [ngClass]="'color-' + card.color">
+              <div class="kpi-header"><h3>{{ card.label }}</h3></div>
+              <div class="kpi-value"><span class="value">{{ card.value }}</span></div>
+              @if (card.detail) { <p class="kpi-detail">{{ card.detail }}</p> }
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="unavailable-note">Les agrégats globaux de réservations, billets et paiements sont temporairement indisponibles.</p>
+      }
+    </section>
+
+    <div class="summary-section">
+      @if (reconciliationRows.length > 0) {
+        <section class="summary-card summary-revenue" aria-labelledby="reconciliation-title">
+          <h3 id="reconciliation-title">Rapprochement réservations / paiements</h3>
+          <div class="table-scroll">
+            <table class="reconciliation-table">
+              <thead>
+                <tr>
+                  <th>Devise</th>
+                  <th>Réservations</th>
+                  <th>Paiements</th>
+                  <th>Écart</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of reconciliationRows; track row.currency) {
+                  <tr>
+                    <td><strong>{{ row.currency }}</strong></td>
+                    <td>{{ formatCurrency(row.bookedAmount, row.currency) }}</td>
+                    <td>{{ formatCurrency(row.paidAmount, row.currency) }}</td>
+                    <td>{{ formatCurrency(row.difference, row.currency) }}</td>
+                    <td>
+                      <span class="reconcile-badge" [class.reconcile-ok]="row.matched" [class.reconcile-warn]="!row.matched">
+                        {{ row.matched ? 'Rapproché' : 'Écart à vérifier' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <div class="summary-card summary-performance">
+        <h3>Indicateurs visuels</h3>
+        <div class="visual-bars" style="display:grid;gap:0.9rem;margin-bottom:1.1rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+              <span class="label">Taux de publication</span>
+              <strong style="font-variant-numeric:tabular-nums;">{{ getPublicationRate() }} %</strong>
+            </div>
+            <div style="height:8px;border-radius:999px;background:#ece5ea;overflow:hidden;">
+              <div style="height:100%;background:#861b5a;transition:width 240ms ease;" [style.width.%]="getPublicationRate()"></div>
+            </div>
+          </div>
+          @if (overview?.tickets?.available && (overview?.tickets?.totalTickets ?? 0) > 0) {
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+                <span class="label">Billets validés à l’entrée</span>
+                <strong style="font-variant-numeric:tabular-nums;">
+                  {{ overview?.tickets?.validatedTickets ?? 0 }} / {{ overview?.tickets?.totalTickets ?? 0 }}
+                </strong>
+              </div>
+              <div style="height:8px;border-radius:999px;background:#ece5ea;overflow:hidden;">
+                <div style="height:100%;background:#1c5c39;transition:width 240ms ease;"
+                     [style.width.%]="((overview?.tickets?.validatedTickets ?? 0) * 100) / (overview?.tickets?.totalTickets || 1)"></div>
+              </div>
+            </div>
+          }
+          @if (overview?.bookings?.available && (overview?.bookings?.totalBookings ?? 0) > 0) {
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+                <span class="label">Réservations confirmées</span>
+                <strong style="font-variant-numeric:tabular-nums;">
+                  {{ overview?.bookings?.confirmedBookings ?? 0 }} / {{ overview?.bookings?.totalBookings ?? 0 }}
+                </strong>
+              </div>
+              <div style="height:8px;border-radius:999px;background:#ece5ea;overflow:hidden;">
+                <div style="height:100%;background:#1b1120;transition:width 240ms ease;"
+                     [style.width.%]="((overview?.bookings?.confirmedBookings ?? 0) * 100) / (overview?.bookings?.totalBookings || 1)"></div>
+              </div>
+            </div>
+          }
+        </div>
+        <ul>
+          @if (overview?.bookings?.available) {
+            <li>
+              <span class="label">Annulées / expirées</span>
+              <span class="value">{{ (overview?.bookings?.cancelledBookings ?? 0) + (overview?.bookings?.expiredBookings ?? 0) }}</span>
+            </li>
+          }
+          @if (overview?.tickets?.available) {
+            <li>
+              <span class="label">Billets actifs (ISSUED)</span>
+              <span class="value">{{ overview?.tickets?.issuedTickets ?? 0 }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+</div>

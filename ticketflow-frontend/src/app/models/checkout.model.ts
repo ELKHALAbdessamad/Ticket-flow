@@ -25,7 +25,7 @@ export interface PaymentRequest {
   customerId: number;
   amount: number;
   currency: string;
-  method: 'CREDIT_CARD';
+  method: 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL' | 'BANK_TRANSFER';
   idempotencyKey: string;
 }
 export interface Payment { paymentReference: string; status: string; bookingId: number; }

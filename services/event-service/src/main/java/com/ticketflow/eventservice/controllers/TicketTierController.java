@@ -5,6 +5,9 @@ import com.ticketflow.eventservice.dto.response.TicketTierResponse;
 import com.ticketflow.eventservice.service.TicketTierService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.security.Principal;
+import com.ticketflow.eventservice.service.OrganizerIdentity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,8 +26,11 @@ public class TicketTierController {
 
     private final TicketTierService service;
 
-    public TicketTierController(TicketTierService service) {
+    private final OrganizerIdentity organizerIdentity;
+
+    public TicketTierController(TicketTierService service, OrganizerIdentity organizerIdentity) {
         this.service = service;
+        this.organizerIdentity = organizerIdentity;
     }
 
     @GetMapping("/events/{eventId}/ticket-tiers")
@@ -33,9 +39,10 @@ public class TicketTierController {
     }
 
     @PostMapping("/events/{eventId}/ticket-tiers")
+    @PreAuthorize("hasRole('ORGANIZER')")
     public ResponseEntity<TicketTierResponse> create(@PathVariable Long eventId,
-                                                     @Valid @RequestBody TicketTierRequest request) {
-        TicketTierResponse response = TicketTierResponse.from(service.create(eventId, request));
+                                                     @Valid @RequestBody TicketTierRequest request, Principal principal) {
+        TicketTierResponse response = TicketTierResponse.from(service.create(eventId, request, organizerIdentity.requireId(principal)));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(response.id()).toUri();
         return ResponseEntity.created(location).body(response);
@@ -48,18 +55,20 @@ public class TicketTierController {
 
     @GetMapping("/ticket-tiers/{id}")
     public TicketTierResponse get(@PathVariable Long id) {
-        var tier = service.getById(id);
+        var tier = service.getPublicById(id);
         return TicketTierResponse.from(tier);
     }
 
     @PutMapping("/ticket-tiers/{id}")
-    public TicketTierResponse update(@PathVariable Long id, @Valid @RequestBody TicketTierRequest request) {
-        return TicketTierResponse.from(service.update(id, request));
+    @PreAuthorize("hasRole('ORGANIZER')")
+    public TicketTierResponse update(@PathVariable Long id, @Valid @RequestBody TicketTierRequest request, Principal principal) {
+        return TicketTierResponse.from(service.update(id, request, organizerIdentity.requireId(principal)));
     }
 
     @DeleteMapping("/ticket-tiers/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.delete(id);
+    @PreAuthorize("hasRole('ORGANIZER')")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Principal principal) {
+        service.delete(id, organizerIdentity.requireId(principal));
         return ResponseEntity.noContent().build();
     }
 }

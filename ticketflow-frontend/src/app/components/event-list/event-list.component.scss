@@ -1,44 +1,123 @@
-.event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1.35rem;
+}
 .event-card {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: inherit;
   text-decoration: none;
-  transition: transform 160ms, box-shadow 160ms;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+.event-card.card-booked { border-color: #047857; }
+.event-card.card-favorite { border-color: #e11d48; }
+.event-card.card-low-stock { border-color: #d97706; }
+.card-badges {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  z-index: 2;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 760;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.badge-booked { background: #047857; }
+.badge-low { background: #b45309; }
+.badge-soldout { background: #991b1b; }
 @media (hover: hover) {
-  .event-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .event-card:hover {
+    border-color: #c2aebd;
+    box-shadow: var(--shadow-md);
+  }
 }
 .event-image {
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 9;
-  color: var(--pink);
-  background: radial-gradient(ellipse at 90% 0, #8c235d 0, transparent 70%), var(--plum);
+  aspect-ratio: 16 / 10;
+  color: rgba(255, 255, 255, .35);
+  background: var(--plum);
+  overflow: hidden;
 }
-.image-mark { font-size: 3rem; }
-.event-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.event-content { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: .65rem; padding: 1.15rem; }
-.event-category { color: var(--primary-hover); font-size: .78rem; font-weight: 780; }
-.event-title { font-size: clamp(1.45rem, 3vw, 1.75rem); }
-.event-info { margin-top: auto; color: var(--text-secondary); font-size: .9rem; }
-.info-row { display: block; overflow-wrap: anywhere; }
-.card-footer {
+.image-mark { font-size: 2rem; font-weight: 800; letter-spacing: .04em; }
+.event-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.event-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .35rem;
+  padding: 1rem 1.1rem;
+}
+.event-meta-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .8rem;
-  align-self: stretch;
-  border-top: 1px dashed var(--border-color);
-  padding-top: .65rem;
-  font-size: .9rem;
+  gap: .5rem;
+  font-size: .78rem;
 }
-.card-arrow { margin-left: auto; color: var(--primary-hover); font-size: 1.15rem; }
-.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .65rem 1rem; margin-top: 1.5rem; }
-.page-info, .result-info { color: var(--text-secondary); font-size: .9rem; }
-.result-info { margin-top: .85rem; }
+.event-date {
+  color: var(--primary-color);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.event-category {
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-size: .7rem;
+}
+.event-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+.event-venue {
+  color: var(--text-secondary);
+  font-size: .88rem;
+  margin-bottom: .45rem;
+}
+.card-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: .88rem;
+}
+.event-price { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cta-link { color: var(--primary-color); font-weight: 650; }
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  margin-top: 2rem;
+}
+.page-info, .result-info { color: var(--text-secondary); font-size: .86rem; }
+.result-info { margin-top: .75rem; text-align: center; }

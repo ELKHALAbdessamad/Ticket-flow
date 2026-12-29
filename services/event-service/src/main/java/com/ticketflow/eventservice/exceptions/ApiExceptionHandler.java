@@ -55,6 +55,13 @@ public class ApiExceptionHandler {
         return response(HttpStatus.CONFLICT, "The resource conflicts with existing data", request);
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    ResponseEntity<ErrorResponse> handleStatus(org.springframework.web.server.ResponseStatusException exception,
+                                               HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        return response(status, exception.getReason() == null ? status.getReasonPhrase() : exception.getReason(), request);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
         LOGGER.error("Unexpected request failure for {}", request.getRequestURI(), exception);

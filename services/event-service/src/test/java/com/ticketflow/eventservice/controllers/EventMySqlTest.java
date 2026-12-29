@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 // Reuse the HTTP lifecycle tests against Flyway's real MySQL schema.
 @ActiveProfiles(value = "mysql", inheritProfiles = false)
 @EnabledIfEnvironmentVariable(named = "TICKETFLOW_MYSQL_TEST", matches = "true")
+@Transactional
 class EventMySqlTest extends EventControllerTest {
 
     @Autowired
@@ -25,7 +26,7 @@ class EventMySqlTest extends EventControllerTest {
     void appliesMigrationAndUsesMySql() {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("8.4.");
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class)).isEqualTo(1);
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1 AND version = '2'", Integer.class)).isEqualTo(1);
     }
 
     @Test

@@ -6,27 +6,50 @@
     </picture>
     <div class="container hero-inner">
       <div class="hero-copy">
-        <p class="hero-kicker">TICKETFLOW · LA SCÈNE MAROCAINE EN DIRECT</p>
-        <h1 id="hero-title">Vos prochains souvenirs commencent <em>ici.</em></h1>
-        <p>Des concerts, festivals et spectacles qui méritent d’être vécus ensemble.</p>
-        <a class="btn btn-bright" routerLink="/evenements">Trouver un événement <span aria-hidden="true">↗</span></a>
+        <p class="hero-kicker">Billetterie culturelle · Maroc</p>
+        <h1 id="hero-title">Les concerts et festivals à ne pas manquer.</h1>
+        <p class="hero-lead">Réservez vos places en quelques clics, obtenez vos billets PDF avec QR code officiel et entrez sans file d’attente.</p>
+        <div class="hero-actions">
+          <a class="btn btn-bright" routerLink="/evenements">Voir les événements</a>
+          <a class="btn hero-secondary" routerLink="/inscription">Créer un compte</a>
+        </div>
       </div>
     </div>
   </section>
-  <section class="promise container" aria-labelledby="promise-title">
-    <div class="section-heading"><p class="eyebrow">PLUS SIMPLE. PLUS VITE.</p><h2 id="promise-title">Du premier clic au rappel.</h2></div>
-    <div class="promise-grid">
-      <article><span class="step-number">01</span><h3>Trouvez votre moment</h3><p>Une recherche claire, des filtres utiles et les bonnes dates au même endroit.</p></article>
-      <article><span class="step-number">02</span><h3>Réservez en quelques secondes</h3><p>Une sélection fluide, pensée pour le mobile et les décisions prises sur le chemin.</p></article>
-      <article><span class="step-number">03</span><h3>Vivez l’instant</h3><p>Vos billets restent accessibles quand la salle s’allume et que la musique commence.</p></article>
+
+  <section class="steps container" aria-labelledby="steps-title">
+    <header class="section-head">
+      <p class="eyebrow">Comment ça marche</p>
+      <h2 id="steps-title">De la découverte à l’entrée en salle.</h2>
+    </header>
+    <div class="steps-grid">
+      <article class="step">
+        <span class="step-num">1</span>
+        <h3>Trouvez votre date</h3>
+        <p>Filtrez le programme par ville, catégorie, période ou budget depuis un seul écran.</p>
+      </article>
+      <article class="step">
+        <span class="step-num">2</span>
+        <h3>Choisissez vos places</h3>
+        <p>Comparez les tarifs Normal, VIP ou VVIP avec le stock et la période de vente affichés clairement.</p>
+      </article>
+      <article class="step">
+        <span class="step-num">3</span>
+        <h3>Entrez simplement</h3>
+        <p>Présentez un billet PDF individuel ou un pass de groupe unique pour toute votre réservation.</p>
+      </article>
     </div>
   </section>
-  <section class="story container" aria-labelledby="story-title">
-    <div class="story-copy"><p class="eyebrow">DES RYTHMES QUI NOUS RASSEMBLENT</p><h2 id="story-title">La scène marocaine, au premier rang.</h2><p>Des nuits de Casablanca aux festivals de Marrakech, TicketFlow rapproche les artistes, les salles et leur public.</p><a class="text-link" routerLink="/evenements">Voir les prochaines dates <span aria-hidden="true">↗</span></a></div>
-    <figure class="story-photo"><img src="assets/ticketflow-morocco-gnawa.webp" width="900" height="1200" loading="lazy" decoding="async" alt="Musicien marocain jouant du guembri sur scène"></figure>
-  </section>
-  <section class="closing container" aria-labelledby="closing-title">
-    <div><p class="eyebrow">LA PROCHAINE DATE EST PEUT-ÊTRE LA BONNE</p><h2 id="closing-title">Faites de la place au live.</h2></div>
-    <a class="btn btn-bright" routerLink="/evenements">Explorer le programme <span aria-hidden="true">↗</span></a>
+
+  <section class="editorial container" aria-labelledby="editorial-title">
+    <div class="editorial-copy">
+      <p class="eyebrow">La scène en direct</p>
+      <h2 id="editorial-title">Des salles indépendantes aux grands festivals.</h2>
+      <p>TicketFlow accompagne le public, les organisateurs et leurs équipes d’accueil de Casablanca à Marrakech, avec des outils clairs et pensés pour le terrain.</p>
+      <a class="editorial-link" routerLink="/evenements">Parcourir le programme →</a>
+    </div>
+    <figure class="editorial-media">
+      <img src="assets/ticketflow-morocco-gnawa.webp" width="900" height="1200" loading="lazy" decoding="async" alt="Musicien marocain sur scène">
+    </figure>
   </section>
 </main>

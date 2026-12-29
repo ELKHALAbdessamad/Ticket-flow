@@ -114,7 +114,7 @@ class TicketServiceTest {
     void shouldValidateTicketSuccessfully() {
         // Given
         String ticketCode = testTicket.getTicketCode();
-        when(ticketRepository.findByTicketCode(ticketCode)).thenReturn(Optional.of(testTicket));
+        when(ticketRepository.findLockedByTicketCode(ticketCode)).thenReturn(Optional.of(testTicket));
         when(ticketRepository.save(any(Ticket.class))).thenReturn(testTicket);
 
         // When
@@ -123,7 +123,7 @@ class TicketServiceTest {
         // Then
         assertThat(response).isNotNull();
         assertThat(response.status()).isEqualTo(TicketStatus.VALIDATED);
-        verify(ticketRepository).findByTicketCode(ticketCode);
+        verify(ticketRepository).findLockedByTicketCode(ticketCode);
         verify(ticketRepository).save(any(Ticket.class));
     }
 
@@ -132,14 +132,14 @@ class TicketServiceTest {
     void shouldThrowExceptionWhenValidatingNonExistentTicket() {
         // Given
         String ticketCode = "NON-EXISTENT";
-        when(ticketRepository.findByTicketCode(ticketCode)).thenReturn(Optional.empty());
+        when(ticketRepository.findLockedByTicketCode(ticketCode)).thenReturn(Optional.empty());
 
         // When / Then
         assertThatThrownBy(() -> ticketService.validateTicket(ticketCode))
                 .isInstanceOf(TicketException.class)
                 .hasMessageContaining("Ticket not found");
 
-        verify(ticketRepository).findByTicketCode(ticketCode);
+        verify(ticketRepository).findLockedByTicketCode(ticketCode);
         verify(ticketRepository, never()).save(any(Ticket.class));
     }
 

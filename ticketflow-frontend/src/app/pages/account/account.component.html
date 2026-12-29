@@ -1,58 +1,98 @@
 <main id="main-content" class="account-page container" tabindex="-1">
   <header class="account-heading">
-    <p class="eyebrow">VOTRE ESPACE TICKETFLOW</p>
-    <h1>Bonjour, {{ fullName }} 👋</h1>
-    <p>Retrouvez vos billets, vos événements et les outils qui vous accompagnent.</p>
+    <p class="eyebrow">Espace personnel</p>
+    <h1>Mon profil</h1>
+    <p>Consultez et complétez vos informations directement sur cette page.</p>
   </header>
 
-  <!-- Profil utilisateur -->
-  <section class="profile-section" aria-labelledby="profile-heading">
-    <h2 id="profile-heading">Mon profil</h2>
-    <div class="profile-card">
-      <div class="profile-info">
-        <div class="info-row">
-          <span class="info-label">Nom complet</span>
-          <span class="info-value">{{ fullName }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">Email</span>
-          <span class="info-value">{{ auth.email }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">Identifiant</span>
-          <span class="info-value">{{ auth.username }}</span>
-        </div>
+  <section class="profile-card surface" aria-label="Informations personnelles">
+    <div class="profile-top">
+      @if (avatarDataUrl) {
+        <img [src]="avatarDataUrl" alt="Photo de profil" class="profile-avatar" style="object-fit:cover;">
+      } @else {
+        <div class="profile-avatar" aria-hidden="true">{{ fullName.slice(0, 1).toUpperCase() }}</div>
+      }
+      <div>
+        <h2>{{ fullName }}</h2>
+        <span class="role-badge">{{ roleLabel }}</span>
       </div>
-      <p class="profile-notice">
-        Pour modifier vos informations personnelles, rendez-vous sur votre compte Keycloak.
-      </p>
+      <button type="button" class="btn btn-secondary" style="margin-left:auto;" (click)="inlineEditing = !inlineEditing">
+        {{ inlineEditing ? 'Annuler' : 'Modifier sur cette page' }}
+      </button>
     </div>
+
+    @if (!inlineEditing) {
+      <dl class="profile-info">
+        <div class="info-row"><dt>Prénom</dt><dd>{{ auth.firstName || '—' }}</dd></div>
+        <div class="info-row"><dt>Nom</dt><dd>{{ auth.lastName || '—' }}</dd></div>
+        <div class="info-row"><dt>Adresse e-mail</dt><dd>{{ auth.email || '—' }}</dd></div>
+        <div class="info-row"><dt>Identifiant</dt><dd>{{ auth.username || '—' }}</dd></div>
+        <div class="info-row"><dt>Téléphone</dt><dd>{{ phone || 'Non renseigné' }}</dd></div>
+        <div class="info-row"><dt>Ville</dt><dd>{{ city || 'Non renseignée' }}</dd></div>
+      </dl>
+      @if (bio) {
+        <p style="font-size:0.92rem;color:var(--text-secondary);margin-bottom:1rem;">{{ bio }}</p>
+      }
+      @if (savedNotice) {
+        <p style="font-size:0.86rem;color:var(--success-color);font-weight:600;margin-bottom:0.85rem;" role="status">{{ savedNotice }}</p>
+      }
+      <p class="security-note">Votre identité vérifiée et votre mot de passe sont gérés de façon sécurisée sur le portail TicketFlow / Keycloak.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+        <button type="button" class="btn btn-primary" (click)="editProfile()" [disabled]="editing">
+          {{ editing ? 'Ouverture…' : 'Modifier mon identité' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="changePassword()" [disabled]="editing">
+          Changer mon mot de passe
+        </button>
+      </div>
+    } @else {
+      <form (ngSubmit)="saveInlineProfile()" style="display:grid;gap:0.85rem;margin-top:0.5rem;">
+        <div class="form-group">
+          <label for="prof-avatar">Photo de profil (optionnelle, max 1,5 Mo)</label>
+          <input id="prof-avatar" type="file" accept="image/*" (change)="onAvatarSelected($event)" class="form-control">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.75rem;">
+          <div class="form-group">
+            <label for="prof-phone">Téléphone</label>
+            <input id="prof-phone" name="phone" [(ngModel)]="phone" placeholder="+212 6 00 00 00 00" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="prof-city">Ville</label>
+            <input id="prof-city" name="city" [(ngModel)]="city" placeholder="Rabat, Casablanca…" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prof-bio">Bio / présentation (optionnelle)</label>
+          <textarea id="prof-bio" name="bio" [(ngModel)]="bio" rows="3" placeholder="Quelques mots…" class="form-control"></textarea>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+          <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+          <button type="button" class="btn btn-secondary" (click)="inlineEditing = false">Annuler</button>
+        </div>
+      </form>
+    }
+    @if (error) { <p class="error-inline" role="alert">{{ error }}</p> }
   </section>
 
-  <section class="account-grid" aria-label="Espaces TicketFlow">
-    <a class="account-card featured" routerLink="/reservations">
-      <span class="card-index">01</span>
-      <h2>Mes réservations</h2>
-      <p>Consultez l'historique de vos réservations.</p>
-      <span class="card-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="account-card" routerLink="/billets">
-      <span class="card-index">02</span>
-      <h2>Mes billets</h2>
-      <p>Accédez à vos billets et préparez votre prochaine entrée.</p>
-      <span class="card-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="account-card" routerLink="/organisateur">
-      <span class="card-index">03</span>
-      <h2>Espace organisateur</h2>
-      <p>Gérez vos événements et suivez votre billetterie.</p>
-      <span class="card-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="account-card" routerLink="/administration">
-      <span class="card-index">04</span>
-      <h2>Administration</h2>
-      <p>Retrouvez les outils de gestion de la plateforme.</p>
-      <span class="card-arrow" aria-hidden="true">↗</span>
-    </a>
+  <section class="profile-card surface" style="margin-top:1.25rem;" aria-labelledby="notif-prefs-title">
+    <h2 id="notif-prefs-title" style="font-size:1.15rem;margin-bottom:0.35rem;color:var(--heading-color);">Préférences de notifications</h2>
+    <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:1rem;">Choisissez les rappels automatiques envoyés avant vos événements (e-mails J-1 et H-2).</p>
+    <div style="display:grid;gap:0.65rem;margin-bottom:1rem;">
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.92rem;cursor:pointer;">
+        <input type="checkbox" [(ngModel)]="emailConfirmations" (change)="savePreferences()">
+        <span>Confirmations de réservation et réception des billets PDF</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.92rem;cursor:pointer;">
+        <input type="checkbox" [(ngModel)]="reminderDayBefore" (change)="savePreferences()">
+        <span>Rappel automatique 24 h avant l’événement (J-1)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.92rem;cursor:pointer;">
+        <input type="checkbox" [(ngModel)]="reminderTwoHours" (change)="savePreferences()">
+        <span>Rappel automatique 2 h avant l’ouverture (H-2)</span>
+      </label>
+    </div>
+    @if (prefsSaved) {
+      <p style="font-size:0.84rem;color:var(--success-color);font-weight:600;" role="status">Préférences enregistrées.</p>
+    }
   </section>
 </main>

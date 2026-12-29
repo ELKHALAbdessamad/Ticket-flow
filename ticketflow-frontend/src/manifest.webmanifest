@@ -1,0 +1,17 @@
+{
+  "name": "TicketFlow",
+  "short_name": "TicketFlow",
+  "description": "Billetterie culturelle, billets PDF QR et contrôle d’accès en direct.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1b1120",
+  "theme_color": "#1b1120",
+  "icons": [
+    {
+      "src": "assets/ticketflow-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

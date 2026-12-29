@@ -26,16 +26,13 @@ export class EventListComponent implements OnInit {
 
   loadEvents(): void {
     this.loading = true;
-    this.eventService.searchEvents({
-      keyword: this.searchKeyword || undefined,
-      page: 0,
-      size: 100
-    }).subscribe({
+    this.error = '';
+    const keyword = this.searchKeyword.trim().toLocaleLowerCase('fr');
+    this.eventService.getMyEvents(0, 100).subscribe({
       next: (response) => {
-        this.events = response.content;
-        if (this.statusFilter) {
-          this.events = this.events.filter(e => e.status === this.statusFilter);
-        }
+        this.events = response.content.filter(event =>
+          (!keyword || event.title.toLocaleLowerCase('fr').includes(keyword)) &&
+          (!this.statusFilter || event.status === this.statusFilter));
         this.loading = false;
       },
       error: () => {
@@ -72,5 +69,61 @@ export class EventListComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit'
     });
+  }
+
+  publishEvent(event: Event): void {
+    if (!confirm(`Publier l'événement "${event.title}" ?`)) return;
+    this.eventService.publishEvent(event.id).subscribe({
+      next: () => {
+        this.loadEvents();
+      },
+      error: () => {
+        this.error = 'Erreur lors de la publication de l\'événement.';
+      }
+    });
+  }
+
+  closeEvent(event: Event): void {
+    if (!confirm(`Clôturer l'événement "${event.title}" ?`)) return;
+    this.eventService.closeEvent(event.id).subscribe({
+      next: () => {
+        this.loadEvents();
+      },
+      error: () => {
+        this.error = 'Erreur lors de la clôture de l\'événement.';
+      }
+    });
+  }
+
+  cancelEvent(event: Event): void {
+    if (!confirm(`Annuler l'événement "${event.title}" ? Cette action est irréversible.`)) return;
+    this.eventService.cancelEvent(event.id).subscribe({
+      next: () => {
+        this.loadEvents();
+      },
+      error: () => {
+        this.error = 'Erreur lors de l\'annulation de l\'événement.';
+      }
+    });
+  }
+
+  deleteDraft(event: Event): void {
+    if (event.status !== 'DRAFT' || !confirm('Supprimer ce brouillon ?')) return;
+    this.eventService.deleteEvent(event.id).subscribe({
+      next: () => this.loadEvents(),
+      error: () => { this.error = 'Impossible de supprimer ce brouillon.'; }
+    });
+  }
+
+  canPublish(event: Event): boolean {
+    return event.status === 'DRAFT';
+  }
+
+  canClose(event: Event): boolean {
+    return event.status === 'PUBLISHED';
+  }
+
+  canCancel(event: Event): boolean {
+    return event.status === 'DRAFT' || event.status === 'PUBLISHED';
   }
 }

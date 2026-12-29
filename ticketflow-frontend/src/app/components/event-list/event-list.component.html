@@ -1,7 +1,7 @@
 <div class="event-list-container">
   <div *ngIf="loading" class="loading" role="status">
     <div class="spinner"></div>
-    <p>Chargement des événements...</p>
+    <p>Chargement des événements…</p>
   </div>
 
   <div *ngIf="error" class="error" role="alert">
@@ -10,59 +10,76 @@
   </div>
 
   <div *ngIf="!loading && !error && events.length === 0" class="empty-state">
-    <p>Aucun événement trouvé avec ces critères.</p>
-    <p class="hint">Essayez de modifier vos filtres de recherche.</p>
+    <p>Aucun événement ne correspond à votre recherche.</p>
+    <p class="hint">Modifiez ou réinitialisez vos filtres pour voir tout le programme.</p>
   </div>
 
   <div *ngIf="!loading && !error && events.length > 0">
-    <div class="event-grid">
-      <a *ngFor="let event of events; trackBy: trackEvent" class="event-card" [routerLink]="['/events', event.id]">
-        <div class="event-image" aria-hidden="true">
-          <span class="image-mark">✦</span>
-          <img *ngIf="event.imageUrl" [src]="event.imageUrl" alt="" loading="lazy" decoding="async">
+    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:1.1rem;" role="group" aria-label="Filtres rapides">
+      <button type="button" class="btn" [ngClass]="quickFilter === 'ALL' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'ALL'">Tous</button>
+      <button type="button" class="btn" [ngClass]="quickFilter === 'TODAY' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'TODAY'">Aujourd’hui</button>
+      <button type="button" class="btn" [ngClass]="quickFilter === 'WEEKEND' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'WEEKEND'">Ce week-end</button>
+      <button type="button" class="btn" [ngClass]="quickFilter === 'MONTH' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'MONTH'">Ce mois</button>
+      <button type="button" class="btn" [ngClass]="quickFilter === 'AVAILABLE' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'AVAILABLE'">Places dispo</button>
+      <button type="button" class="btn" [ngClass]="quickFilter === 'LOW_STOCK' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'LOW_STOCK'">⚠ Stock limité</button>
+      <button *ngIf="auth.isAuthenticated" type="button" class="btn" [ngClass]="quickFilter === 'FAVORITES' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'FAVORITES'">♥ Favoris ({{ favorites.size }})</button>
+      <button *ngIf="auth.isAuthenticated && auth.workspace === 'CUSTOMER' && bookedEventIds.size > 0" type="button" class="btn" [ngClass]="quickFilter === 'BOOKED' ? 'btn-primary' : 'btn-secondary'" style="min-height:34px;padding:0.25rem 0.75rem;font-size:0.82rem;border-radius:999px;" (click)="quickFilter = 'BOOKED'">✓ Réservés ({{ bookedEventIds.size }})</button>
+    </div>
+
+    <div *ngIf="filteredEvents.length === 0" class="empty-state">
+      <p>Aucun événement ne correspond à ce filtre rapide.</p>
+      <button type="button" class="btn btn-secondary" style="margin-top:0.75rem;" (click)="quickFilter = 'ALL'">Réinitialiser le filtre</button>
+    </div>
+
+    <div class="event-grid" *ngIf="filteredEvents.length > 0">
+      <a *ngFor="let event of filteredEvents; trackBy: trackEvent" class="event-card"
+        [class.card-booked]="isBooked(event.id)"
+        [class.card-favorite]="auth.isAuthenticated && favorites.has(event.id) && !isBooked(event.id)"
+        [class.card-low-stock]="(isLowStock(event) || isSoldOut(event)) && !isBooked(event.id)"
+        [routerLink]="['/events', event.id]" style="position:relative;">
+        <div class="event-image">
+          <span class="image-mark" aria-hidden="true">TF</span>
+          <img *ngIf="event.imageUrl" [src]="event.imageUrl" [alt]="event.title" loading="lazy" decoding="async">
+          <div class="card-badges">
+            <span *ngIf="isBooked(event.id)" class="status-badge badge-booked">✓ Réservé</span>
+            <span *ngIf="isSoldOut(event)" class="status-badge badge-soldout">Complet</span>
+            <span *ngIf="!isSoldOut(event) && isLowStock(event)" class="status-badge badge-low">{{ stockBadgeText(event) }}</span>
+          </div>
+          <button
+            type="button"
+            (click)="toggleFavorite(event.id, $event)"
+            [attr.aria-label]="!auth.isAuthenticated ? 'Connectez-vous pour ajouter aux favoris' : (favorites.has(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris')"
+            [attr.title]="!auth.isAuthenticated ? 'Connectez-vous pour ajouter aux favoris' : (favorites.has(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris')"
+            [attr.aria-pressed]="auth.isAuthenticated && favorites.has(event.id)"
+            style="position:absolute;top:0.65rem;right:0.65rem;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(27,17,32,0.78);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform 140ms,background 140ms;">
+            <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="auth.isAuthenticated && favorites.has(event.id) ? '#ef4444' : 'none'" [attr.stroke]="auth.isAuthenticated && favorites.has(event.id) ? '#ef4444' : '#ffffff'" stroke-width="2" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
         </div>
 
         <div class="event-content">
-          <div class="event-category">{{ event.category.name }}</div>
-          <h3 class="event-title">{{ event.title }}</h3>
-          
-          <div class="event-info">
-            <time class="info-row" [attr.datetime]="event.startDateTime">{{ formatDate(event.startDateTime) }}</time>
-            <div class="info-row">
-              <span>{{ event.venue.name }}, {{ event.venue.city }}</span>
-            </div>
-
+          <div class="event-meta-top">
+            <time class="event-date" [attr.datetime]="event.startDateTime">{{ formatDate(event.startDateTime) }}</time>
+            <span class="event-category">{{ event.category.name }}</span>
           </div>
+          <h3 class="event-title">{{ event.title }}</h3>
+          <p class="event-venue">{{ event.venue.name }} · {{ event.venue.city }}</p>
+
           <div class="card-footer">
-            <strong *ngIf="event.ticketTiers.length > 0">À partir de {{ getMinPrice(event) }} €</strong>
-            <span class="card-arrow" aria-hidden="true">↗</span>
+            <strong class="event-price" *ngIf="event.ticketTiers.length > 0">À partir de {{ currency.format(getMinPrice(event)) }}</strong>
+            <span class="cta-link">Voir →</span>
           </div>
         </div>
       </a>
     </div>
 
     <div class="pagination" *ngIf="pageResponse && pageResponse.totalPages > 1">
-      <button 
-        (click)="onPageChange(pageResponse.page - 1)"
-        [disabled]="pageResponse.first"
-        class="btn btn-secondary">
-        Précédent
-      </button>
-      
-      <span class="page-info">
-        Page {{ pageResponse.page + 1 }} sur {{ pageResponse.totalPages }}
-      </span>
-      
-      <button 
-        (click)="onPageChange(pageResponse.page + 1)"
-        [disabled]="pageResponse.last"
-        class="btn btn-secondary">
-        Suivant
-      </button>
+      <button (click)="onPageChange(pageResponse.page - 1)" [disabled]="pageResponse.first" class="btn btn-secondary">← Précédent</button>
+      <span class="page-info">Page {{ pageResponse.page + 1 }} / {{ pageResponse.totalPages }}</span>
+      <button (click)="onPageChange(pageResponse.page + 1)" [disabled]="pageResponse.last" class="btn btn-secondary">Suivant →</button>
     </div>
 
-    <div class="result-info" role="status">
-      {{ pageResponse?.totalElements }} événement(s) trouvé(s)
-    </div>
+    <p class="result-info" role="status">{{ pageResponse?.totalElements }} événement(s)</p>
   </div>
 </div>

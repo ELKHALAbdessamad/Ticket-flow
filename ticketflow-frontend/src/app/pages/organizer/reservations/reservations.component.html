@@ -1,0 +1,104 @@
+<div class="reservations-container">
+  <!-- Header -->
+  <div class="reservations-header">
+    <h1>Réservations</h1>
+    <p class="subtitle">Gérez toutes les réservations de vos événements</p>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="eventFilter">Événement:</label>
+      <select id="eventFilter" [(ngModel)]="selectedEventId" (change)="loadReservations(0)" class="filter-select">
+        <option [ngValue]="null">Sélectionner un événement</option>
+        <option *ngFor="let event of events" [ngValue]="event.id">
+          {{ event.title }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="statusFilter">Statut:</label>
+      <select id="statusFilter" [(ngModel)]="selectedStatus" (change)="loadReservations(0)" class="filter-select">
+        <option [ngValue]="null">Tous les statuts</option>
+        <option value="CONFIRMED">Confirmée</option>
+        <option value="PENDING_PAYMENT">En attente</option>
+        <option value="CANCELLED">Annulée</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="bookingFrom">Du (UTC)</label>
+      <input id="bookingFrom" type="date" class="filter-select" [(ngModel)]="dateFrom" (change)="loadReservations(0)">
+    </div>
+    <div class="filter-group">
+      <label for="bookingTo">Au (UTC)</label>
+      <input id="bookingTo" type="date" class="filter-select" [(ngModel)]="dateTo" (change)="loadReservations(0)">
+    </div>
+  </div>
+  <button type="button" class="pagination-btn" *ngIf="reservations.length" (click)="exportPage()">
+    Exporter la page en CSV
+  </button>
+  <p *ngIf="lastUpdated">Dernière actualisation {{ lastUpdated | date:'shortTime' }}</p>
+  <button type="button" *ngIf="selectedEventId !== null" (click)="loadReservations(currentPage)">
+    Actualiser
+  </button>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-state">
+    <p>Chargement des réservations...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error" class="error-state">
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="selectedEventId !== null && !loading && !error && reservations.length === 0" class="empty-state">
+    <p>Aucune réservation trouvée</p>
+  </div>
+
+  <!-- Reservations Table -->
+  <div *ngIf="!loading && !error && reservations.length > 0" class="table-wrapper">
+    <table class="reservations-table">
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Date de réservation</th>
+          <th>Quantité</th>
+          <th>Total pour cet événement</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let reservation of reservations" class="reservation-row">
+          <td class="reference">{{ reservation.bookingReference }}</td>
+          <td class="booking-date">{{ reservation.createdAt | date:'short' }}</td>
+          <td class="quantity">{{ reservation.quantity }}</td>
+          <td class="total">{{ reservation.totalAmount | currency:reservation.currency }}</td>
+          <td class="status">
+            <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+              {{ getStatusLabel(reservation.status) }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!loading && !error && reservations.length > 0" class="pagination">
+    <button [disabled]="!hasPreviousPage" (click)="previousPage()" class="pagination-btn">
+      Précédent
+    </button>
+    <span class="page-info">
+      Page {{ currentPage + 1 }}
+    </span>
+    <button [disabled]="!hasNextPage" (click)="nextPage()" class="pagination-btn">
+      Suivant
+    </button>
+  </div>
+</div>

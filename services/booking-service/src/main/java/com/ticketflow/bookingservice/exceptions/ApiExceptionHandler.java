@@ -67,6 +67,13 @@ public class ApiExceptionHandler {
         return response(HttpStatus.NOT_FOUND, "The requested resource was not found", request);
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    ResponseEntity<ErrorResponse> handleStatus(org.springframework.web.server.ResponseStatusException exception,
+                                               HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        return response(status, status.getReasonPhrase(), request);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
         LOGGER.error("Unexpected request failure for {}", request.getRequestURI(), exception);

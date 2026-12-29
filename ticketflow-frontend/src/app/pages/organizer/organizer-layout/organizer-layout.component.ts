@@ -1,20 +1,32 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 
 @Component({
+  selector: 'app-organizer-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [CommonModule, RouterModule],
   templateUrl: './organizer-layout.component.html',
-  styleUrl: './organizer-layout.component.scss'
+  styleUrls: ['./organizer-layout.component.scss']
 })
 export class OrganizerLayoutComponent {
-  sidebarOpen = true;
+  private readonly auth = inject(AuthService);
+  mobileOpen = false;
 
-  constructor(public auth: AuthService) {}
+  get userDisplayName(): string {
+    return this.auth.firstName || this.auth.username;
+  }
 
-  toggleSidebar(): void {
-    this.sidebarOpen = !this.sidebarOpen;
+  toggleMobile(): void {
+    this.mobileOpen = !this.mobileOpen;
+  }
+
+  closeMobile(): void {
+    this.mobileOpen = false;
+  }
+
+  logout(): void {
+    this.auth.logout();
   }
 }

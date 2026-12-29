@@ -22,7 +22,7 @@ public class EventCatalogService {
         return client.getEvent(eventId);
     }
 
-    public EventServiceTicketTierResponse getTicketTier(Long eventId, Long tierId) {
-        return client.getTicketTier(eventId, tierId);
+    public EventServiceTicketTierResponse getTicketTier(Long tierId) {
+        return client.getTicketTier(tierId);
     }
 }
