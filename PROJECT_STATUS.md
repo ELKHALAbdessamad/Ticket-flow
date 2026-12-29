@@ -2,6 +2,20 @@
 
 Branche locale `feature/nihmatouallah-mohamed-amine`. Sauvegarde propre poussée sur `origin/feature/nihmatouallah-mohamed-amine` : commit **`85c4215`** (105 fichiers applicatifs, **sans** les anciens fichiers indexés contenant des mots de passe de démo). Pile de référence `compose.yaml`.
 
+## Lot Conteneurisation complète du front-end Angular (Docker + Nginx reverse-proxy)
+
+- **Image multi-stage légère (`77,1 MB`)** :
+  - [Dockerfile](ticketflow-frontend/Dockerfile) : build production Angular (`node:20-alpine`, `fileReplacements` vers `environment.prod.ts` ajouté dans [angular.json](ticketflow-frontend/angular.json)) puis runtime `nginx:1.27-alpine`.
+  - [nginx.conf](ticketflow-frontend/nginx.conf) : compression gzip, cache long sur les bundles hashés, revalidation `no-cache` sur `html` / `webmanifest` / `geojson`, fallback SPA (`try_files $uri $uri/ /index.html`), healthcheck `/healthz`, et reverse-proxy `/api/` vers `http://gateway:8080` via DNS interne Docker (`resolver 127.0.0.11 valid=30s`) et variable upstream (zéro CORS, démarrage immédiat même si `gateway` redémarre).
+  - [.dockerignore](ticketflow-frontend/.dockerignore) ajouté (contexte de build réduit à ~14 kB).
+- **Intégration `compose.yaml`** :
+  - Nouveau service `frontend` exposé sur `127.0.0.1:${FRONTEND_PORT:-4200}:80`, dépendant de `gateway` (`healthy`) et `keycloak` (`healthy`).
+  - Lancement complet de toute l’application (back-end + Keycloak + MySQL + Kafka + IA + front-end) en une seule commande : `docker compose -f compose.yaml up -d`.
+- **Vérification réelle** :
+  - **17/17 conteneurs actifs et `healthy`** (`ticket-flow-frontend-1` inclus).
+  - Probes HTTP : `healthz=200`, `home=200`, `spa=200` (`/agenda`), `geo=200` (`/assets/morocco.geojson`), `api_events=200`, `api_cats=200`.
+  - Chrome Headless CDP sur `http://127.0.0.1:4200` (conteneur Nginx) : **`apiHosts: ["http://127.0.0.1:4200"]`** (same-origin), `eventsCount: 9`, `agendaDots: 9`, `mapGeoPaths: 1`, **`0` erreur console / HTTP**. Captures `docker-events.png` et `docker-agenda.png` vérifiées visuellement.
+
 ## Lot Planning coloré (`/agenda`), Badges stock limité / réservé, Correctifs concurrence JWT & Cloche mode sombre
 
 - **Différenciation visuelle par couleur cohérente dans `/agenda`, `/evenements` et `/favoris`** :

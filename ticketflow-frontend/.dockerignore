@@ -1,0 +1,11 @@
+node_modules
+dist
+.angular
+.vscode
+.taste-skill
+e2e
+coverage
+*.log
+.git
+.gitignore
+Dockerfile
